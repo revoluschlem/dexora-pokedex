@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dexora — Interactive National Pokédex (All 1,025 Pokémon)</title>
+  <meta name="description" content="Explore every Pokémon from Kanto to Paldea. Searchable National Pokédex with base stats, evolution chains, Pokémon of the Day, and an interactive Who Would Win battle predictor with a 10-second animated battle simulator." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Ccircle cx='18' cy='18' r='16' fill='%23fff' stroke='%2314161a' stroke-width='2.4'/%3E%3Cpath d='M2 18a16 16 0 0 1 32 0H2Z' fill='%23c83b2e'/%3E%3Cpath d='M2 18h32' stroke='%2314161a' stroke-width='2.4'/%3E%3Ccircle cx='18' cy='18' r='5.5' fill='%23fff' stroke='%2314161a' stroke-width='2.4'/%3E%3Ccircle cx='18' cy='18' r='2.2' fill='%2314161a'/%3E%3C/svg%3E" />
+
+  <!-- Prevent theme flash -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('dexora-theme');
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.setAttribute('data-theme', saved || (prefersDark ? 'dark' : 'light'));
+      } catch (e) {}
+    })();
+  </script>
+
+  <!-- Refined Editorial Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- Sticky Top Navigation -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <button class="brand" id="brand-home" type="button" aria-label="Dexora Home">
+        <svg class="brand-mark" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <circle cx="18" cy="18" r="16" stroke="currentColor" stroke-width="2.2" />
+          <path d="M2 18a16 16 0 0 1 32 0H2Z" fill="var(--accent)" />
+          <path d="M2 18h32" stroke="currentColor" stroke-width="2.2" />
+          <circle cx="18" cy="18" r="5.5" fill="var(--surface)" stroke="currentColor" stroke-width="2.2" />
+          <circle cx="18" cy="18" r="2.2" fill="currentColor" />
+        </svg>
+        <span class="brand-text">
+          <span class="brand-name">Dexora</span>
+          <span class="brand-sub">National Pokédex</span>
+        </span>
+      </button>
+
+      <nav class="nav-pills" aria-label="Primary navigation">
+        <button class="nav-btn is-active" id="nav-explore" data-view="explore" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <span>Explore<span class="nav-label-full"> Dex</span></span>
+        </button>
+        <button class="nav-btn" id="nav-battle" data-view="battle" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/><path d="M5 14l4 4"/><path d="m7 17-3 3"/><path d="m3 19 2 2"/></svg>
+          <span>Who Would Win</span>
+        </button>
+      </nav>
+
+      <div class="header-actions">
+        <button class="icon-btn" id="btn-random-pokemon" type="button" title="Random Pokémon" aria-label="Inspect random Pokémon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/></svg>
+        </button>
+        <button class="icon-btn theme-toggle" id="btn-theme-toggle" type="button" title="Toggle light/dark mode" aria-label="Toggle light and dark theme">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ====================================================================
+         VIEW 1: EXPLORE (Pokémon of the Day + Full Searchable Database)
+         ==================================================================== -->
+    <section id="view-explore" class="view-panel is-active">
+      <div class="container hero-section">
+        <!-- Pokémon of the Day Spotlight -->
+        <article class="potd-card" id="potd-card" aria-label="Pokémon of the Day">
+          <div class="potd-watermark" id="potd-watermark">#0025</div>
+
+          <div class="potd-copy">
+            <div class="potd-eyebrow">
+              <strong>Pokémon of the Day</strong>
+              <span class="dot-sep" aria-hidden="true"></span>
+              <span id="potd-date">Daily Feature</span>
+              <span class="dot-sep" aria-hidden="true"></span>
+              <span id="potd-region">Kanto · Gen I</span>
+            </div>
+
+            <h1 class="potd-title" id="potd-name">Loading…</h1>
+
+            <div class="potd-meta-line">
+              <span class="dex-code" id="potd-id">#0000</span>
+              <span class="potd-genus" id="potd-genus"></span>
+              <div class="type-list" id="potd-types"></div>
+            </div>
+
+            <p class="potd-desc" id="potd-desc">Preparing the complete National Pokédex of all 1,025 discovered species.</p>
+
+            <div class="potd-mini-stats" id="potd-stats">
+              <div class="mini-stat"><span class="mini-stat-label">BST</span><span class="mini-stat-val" id="potd-bst">—</span></div>
+              <div class="mini-stat"><span class="mini-stat-label">HP</span><span class="mini-stat-val" id="potd-hp">—</span></div>
+              <div class="mini-stat"><span class="mini-stat-label">ATK</span><span class="mini-stat-val" id="potd-atk">—</span></div>
+              <div class="mini-stat"><span class="mini-stat-label">SPE</span><span class="mini-stat-val" id="potd-spe">—</span></div>
+            </div>
+
+            <div class="potd-actions">
+              <button class="btn btn-primary" id="potd-inspect" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+                Inspect Entry
+              </button>
+              <button class="btn btn-secondary" id="potd-battle" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/></svg>
+                Test in Battle
+              </button>
+              <button class="btn btn-ghost" id="potd-reroll" type="button" title="Preview another Pokémon in the spotlight">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                Preview Another
+              </button>
+            </div>
+          </div>
+
+          <div class="potd-visual">
+            <div class="potd-stage" id="potd-stage" title="Click to inspect details">
+              <div class="potd-ring" aria-hidden="true"></div>
+              <div class="potd-pedestal" aria-hidden="true"></div>
+              <img class="potd-artwork" id="potd-img" alt="Pokémon of the Day artwork" />
+            </div>
+            <div class="potd-visual-tools">
+              <button class="pill-toggle" id="potd-shiny" type="button">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>
+                Shiny Form
+              </button>
+              <button class="pill-toggle" id="potd-cry" type="button">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                Play Cry
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Summary Strip -->
+        <div class="stats-ribbon" aria-label="Database coverage">
+          <div class="ribbon-item"><span class="ribbon-num" id="ribbon-total">1,025</span><span class="ribbon-label">Species Indexed</span></div>
+          <div class="ribbon-item"><span class="ribbon-num">9</span><span class="ribbon-label">Regions (Kanto → Paldea)</span></div>
+          <div class="ribbon-item"><span class="ribbon-num">18</span><span class="ribbon-label">Elemental Types</span></div>
+          <div class="ribbon-item"><span class="ribbon-num">1M+</span><span class="ribbon-label">Battle Matchups</span></div>
+          <button class="ribbon-cta" id="ribbon-go-battle" type="button">
+            Open Battle Predictor
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Searchable Database -->
+      <div class="container catalog-section" id="catalog">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">National Pokédex Database</h2>
+            <p class="section-sub">Filter by name, Pokédex number, ability, region, type, rarity, or base stats.</p>
+          </div>
+          <div class="results-counter" id="results-counter">Showing 0 of 1,025</div>
+        </div>
+
+        <div class="toolbar-panel" role="search">
+          <div class="toolbar-top">
+            <div class="search-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input id="search-input" class="search-input" type="search" placeholder="Search name, #0025, ability, or category…" autocomplete="off" />
+              <button id="search-clear" class="search-clear" type="button" aria-label="Clear search">&times;</button>
+            </div>
+
+            <select id="filter-region" class="select-control" aria-label="Filter by region">
+              <option value="all">All Regions</option>
+              <option value="1">Kanto (Gen I)</option>
+              <option value="2">Johto (Gen II)</option>
+              <option value="3">Hoenn (Gen III)</option>
+              <option value="4">Sinnoh (Gen IV)</option>
+              <option value="5">Unova (Gen V)</option>
+              <option value="6">Kalos (Gen VI)</option>
+              <option value="7">Alola (Gen VII)</option>
+              <option value="8">Galar & Hisui (Gen VIII)</option>
+              <option value="9">Paldea (Gen IX)</option>
+            </select>
+
+            <select id="filter-class" class="select-control" aria-label="Filter by category">
+              <option value="all">All Categories</option>
+              <option value="legendary">Legendary</option>
+              <option value="mythical">Mythical</option>
+              <option value="starter">Starters</option>
+              <option value="baby">Baby Pokémon</option>
+            </select>
+
+            <select id="sort-by" class="select-control" aria-label="Sort Pokémon">
+              <option value="id-asc">Dex # (Low → High)</option>
+              <option value="id-desc">Dex # (High → Low)</option>
+              <option value="name-asc">Name (A → Z)</option>
+              <option value="bst-desc">Total Stats (Highest)</option>
+              <option value="hp-desc">HP (Highest)</option>
+              <option value="atk-desc">Attack (Highest)</option>
+              <option value="spa-desc">Sp. Atk (Highest)</option>
+              <option value="def-desc">Defense (Highest)</option>
+              <option value="spe-desc">Speed (Highest)</option>
+            </select>
+
+            <button class="btn btn-ghost btn-sm" id="btn-reset-filters" type="button">Reset</button>
+          </div>
+
+          <div class="type-filter-row" id="type-filter-row" aria-label="Filter by elemental type">
+            <span class="type-filter-label">Type</span>
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <div class="pokemon-grid" id="pokemon-grid" aria-live="polite"></div>
+
+        <div class="empty-state" id="empty-state" hidden>
+          <h3>No matching Pokémon found</h3>
+          <p>Try clearing a filter or searching by a different name, ability, or Pokédex number.</p>
+          <button class="btn btn-primary btn-sm" id="empty-reset" type="button">Reset all filters</button>
+        </div>
+
+        <div class="load-more-wrap" id="load-more-wrap">
+          <button class="btn btn-secondary" id="btn-load-more" type="button">Load more Pokémon</button>
+          <span class="results-counter" id="load-more-meta"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         VIEW 2: WHO WOULD WIN (Predictor + 10-Second Animated Video Arena)
+         ==================================================================== -->
+    <section id="view-battle" class="view-panel">
+      <div class="container battle-section">
+        <div class="battle-intro">
+          <div>
+            <h1>Who Would Win?</h1>
+            <p>Pick any two of the 1,025 Pokémon to forecast the matchup using type effectiveness, STAB offense, defensive bulk, and speed—then watch a 10-second animated battle and export it as a video.</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-secondary btn-sm" id="btn-random-matchup" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/></svg>
+              Random Matchup
+            </button>
+          </div>
+        </div>
+
+        <div class="preset-strip" aria-label="Popular battle matchups">
+          <span class="preset-label">Featured</span>
+          <button class="preset-btn" data-pair="6,9" type="button">Charizard vs Blastoise</button>
+          <button class="preset-btn" data-pair="25,448" type="button">Pikachu vs Lucario</button>
+          <button class="preset-btn" data-pair="150,384" type="button">Mewtwo vs Rayquaza</button>
+          <button class="preset-btn" data-pair="445,282" type="button">Garchomp vs Gardevoir</button>
+          <button class="preset-btn" data-pair="94,65" type="button">Gengar vs Alakazam</button>
+          <button class="preset-btn" data-pair="1008,1007" type="button">Miraidon vs Koraidon</button>
+        </div>
+
+        <!-- Dual Fighter Selector -->
+        <div class="versus-picker">
+          <div class="fighter-slot" id="slot-left">
+            <div class="fighter-corner-label">
+              <span>Challenger A</span>
+              <span class="winner-ribbon">Favored</span>
+            </div>
+            <div class="combo-wrap">
+              <input id="input-left" class="combo-input" type="text" placeholder="Search Pokémon A…" autocomplete="off" aria-label="Select Challenger A" />
+              <div id="dropdown-left" class="combo-dropdown" role="listbox"></div>
+            </div>
+            <div class="fighter-preview" id="preview-left"></div>
+          </div>
+
+          <div class="versus-center">
+            <div class="vs-emblem" aria-hidden="true">VS</div>
+            <button class="icon-btn" id="btn-swap-fighters" type="button" title="Swap fighters" aria-label="Swap Challenger A and B">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
+            </button>
+          </div>
+
+          <div class="fighter-slot" id="slot-right">
+            <div class="fighter-corner-label">
+              <span>Challenger B</span>
+              <span class="winner-ribbon">Favored</span>
+            </div>
+            <div class="combo-wrap">
+              <input id="input-right" class="combo-input" type="text" placeholder="Search Pokémon B…" autocomplete="off" aria-label="Select Challenger B" />
+              <div id="dropdown-right" class="combo-dropdown" role="listbox"></div>
+            </div>
+            <div class="fighter-preview" id="preview-right"></div>
+          </div>
+        </div>
+
+        <!-- Matchup Prediction Breakdown -->
+        <div class="prediction-card" id="prediction-card">
+          <div class="prediction-head">
+            <div>
+              <h2 class="prediction-verdict" id="prediction-verdict">Calculating matchup…</h2>
+            </div>
+            <span class="dex-code" id="prediction-confidence"></span>
+          </div>
+
+          <div class="prob-bar-wrap">
+            <div class="prob-labels">
+              <span id="prob-label-left">—</span>
+              <span id="prob-label-right">—</span>
+            </div>
+            <div class="prob-track" role="img" aria-label="Predicted win probability">
+              <div class="prob-seg" id="prob-seg-left" style="width:50%"></div>
+              <div class="prob-seg" id="prob-seg-right" style="width:50%"></div>
+            </div>
+          </div>
+
+          <div class="analysis-grid">
+            <div>
+              <h4 style="margin:0 0 12px; font-family:var(--font-display); font-size:0.95rem;">Why This Outcome Happens</h4>
+              <ul class="reasons-list" id="reasons-list"></ul>
+            </div>
+            <div>
+              <h4 style="margin:0 0 12px; font-family:var(--font-display); font-size:0.95rem;">Head-to-Head Base Stats</h4>
+              <div class="compare-bars" id="compare-bars"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 10-Second Animated Battle Simulator & Video Export -->
+        <div class="cinema-card">
+          <div class="cinema-head">
+            <div>
+              <h2>10-Second Battle Simulation</h2>
+              <p>Choreographed in real time from this matchup’s actual moves, speed order, and type effectiveness.</p>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span class="record-status" id="record-status">
+                <span class="rec-dot"></span>
+                <span id="record-status-text">Recording 10s video…</span>
+              </span>
+              <button class="pill-toggle is-on" id="btn-sfx-toggle" type="button">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                Battle SFX
+              </button>
+              <button class="btn btn-primary btn-sm" id="btn-record-video" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Generate &amp; Download 10s Video
+              </button>
+            </div>
+          </div>
+
+          <div class="cinema-frame">
+            <canvas id="battle-canvas" width="1280" height="720" aria-label="10-second animated Pokémon battle"></canvas>
+            <div class="cinema-overlay-start" id="cinema-overlay">
+              <button class="play-big-btn" id="btn-cinema-start" type="button">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+                Watch 10s Battle
+              </button>
+              <span class="cinema-overlay-note" id="cinema-overlay-note">1280 × 720 animated simulation · Exportable to WebM</span>
+            </div>
+          </div>
+
+          <div class="cinema-controls">
+            <button class="btn btn-secondary btn-sm" id="btn-play-pause" type="button">Play</button>
+            <button class="btn btn-ghost btn-sm" id="btn-replay" type="button">Replay</button>
+            <div class="scrubber-wrap">
+              <input id="battle-scrubber" class="scrubber" type="range" min="0" max="10" step="0.02" value="0" aria-label="Battle timeline" />
+              <span class="time-code" id="battle-time">0.0s / 10.0s</span>
+            </div>
+          </div>
+
+          <div class="battle-log-strip" id="battle-log-strip" aria-label="Battle sequence timeline"></div>
+
+          <div class="cinema-disclaimer">
+            <strong>How the 10-second video works:</strong> Rather than calling a paid cloud AI video model, Dexora renders a real-time 1280×720 HTML5 Canvas battle directly in your browser using official artwork, custom elemental attack effects, hit-stop flashes, and synchronized HP bars—and records it straight to a downloadable <strong>.webm</strong> video file with zero external API keys required.
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Detailed Pokémon Modal -->
+  <div class="modal-overlay" id="detail-modal" role="dialog" aria-modal="true" aria-labelledby="modal-name" hidden>
+    <div class="modal-dialog">
+      <div class="modal-topbar">
+        <div class="modal-nav-group">
+          <button class="btn btn-ghost btn-sm" id="modal-prev" type="button" aria-label="Previous Pokémon">← Prev</button>
+          <button class="btn btn-ghost btn-sm" id="modal-next" type="button" aria-label="Next Pokémon">Next →</button>
+        </div>
+        <div class="modal-nav-group">
+          <button class="btn btn-secondary btn-sm" id="modal-send-battle" type="button">Battle with this Pokémon</button>
+          <button class="icon-btn" id="modal-close" type="button" aria-label="Close modal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="modal-scroll" id="modal-scroll">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span><strong>Dexora</strong> — Complete National Pokédex covering all 1,025 species (Generations I–IX).</span>
+      <span>Data &amp; artwork sourced from <a href="https://pokeapi.co/" target="_blank" rel="noopener noreferrer" style="color:var(--ink-secondary); text-decoration:underline;">PokéAPI</a>. Pokémon is © Nintendo / Game Freak / Creatures Inc.</span>
+    </div>
+  </footer>
+
+  <!-- Data & Scripts -->
+  <script src="data/pokemon-data.js"></script>
+  <script src="js/constants.js"></script>
+  <script src="js/battle-engine.js"></script>
+  <script src="js/battle-canvas.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

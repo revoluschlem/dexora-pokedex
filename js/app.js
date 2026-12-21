@@ -1,0 +1,1064 @@
+/* ============================================================================
+   DEXORA — Main Application Controller
+   All 1,025 Pokémon · Instant Search & Filters · Pokémon of the Day
+   Interactive Detail Modal + Evolution Chains · Who Would Win Arena
+   ============================================================================ */
+
+(function () {
+  const {
+    TYPES, TYPE_COLORS, REGIONS, STAT_LABELS, STAT_SHORT, STAT_COLORS,
+    STARTER_IDS, getDefensiveProfile, artworkUrl, miniSpriteUrl, cryUrl,
+    formatDex, formatSlug, getBST, capitalize, escapeHtml
+  } = window.DEX_CONST;
+
+  const DATA = window.POKEDEX_DATA || [];
+  const BY_ID = new Map(DATA.map(p => [p.id, p]));
+  const EVO_CHAINS = new Map();
+  for (const p of DATA) {
+    if (!p.ec) continue;
+    if (!EVO_CHAINS.has(p.ec)) EVO_CHAINS.set(p.ec, []);
+    EVO_CHAINS.get(p.ec).push(p);
+  }
+
+  // Precompute BST percentiles across all 1,025 species
+  const SORTED_BSTS = DATA.map(p => getBST(p)).sort((a, b) => a - b);
+  function getBstPercentile(bst) {
+    let lo = 0, hi = SORTED_BSTS.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (SORTED_BSTS[mid] < bst) lo = mid + 1;
+      else hi = mid;
+    }
+    return Math.round((lo / SORTED_BSTS.length) * 100);
+  }
+
+  // Moves cache (lazy-fetched from PokéAPI REST when opening a detail entry)
+  const MOVES_CACHE = new Map();
+
+  // Application State
+  const state = {
+    view: 'explore',
+    query: '',
+    region: 'all',
+    category: 'all',
+    sort: 'id-asc',
+    types: [], // up to 2 selected types
+    pageSize: 48,
+    visibleCount: 48,
+    filtered: DATA,
+    potdPokemon: null,
+    potdShiny: false,
+    modalId: null,
+    modalShiny: false,
+    modalStatView: 'bar',
+    battleLeftId: 6,   // Charizard
+    battleRightId: 9   // Blastoise
+  };
+
+  let currentAudio = null;
+  let toastTimer = null;
+  let renderer = null;
+
+  // Helpers
+  const $ = (sel) => document.querySelector(sel);
+  const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+  function showToast(msg) {
+    const el = $('#toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('is-open');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('is-open'), 2600);
+  }
+
+  function playCry(id) {
+    try {
+      if (currentAudio) {
+        currentAudio.pause();
+        currentAudio.currentTime = 0;
+      }
+      const audio = new Audio(cryUrl(id));
+      audio.volume = 0.45;
+      currentAudio = audio;
+      audio.play().catch(() => showToast('Cry audio could not play right now.'));
+    } catch {
+      showToast('Cry audio is unavailable in this browser.');
+    }
+  }
+
+  function typeBadgesHtml(types, lg = false) {
+    return types.map(t =>
+      `<span class="type-badge${lg ? ' lg' : ''}" style="--t-color:${TYPE_COLORS[t] || '#888'}"><span class="t-dot"></span>${escapeHtml(t)}</span>`
+    ).join('');
+  }
+
+  // Deterministic daily seed from user's local calendar date (YYYY-MM-DD)
+  function getDailyPokemon() {
+    const now = new Date();
+    const key = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    let hash = 2166136261;
+    for (let i = 0; i < key.length; i++) {
+      hash ^= key.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    const idx = Math.abs(hash) % DATA.length;
+    return {
+      pokemon: DATA[idx],
+      dateLabel: now.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+    };
+  }
+
+  // ==========================================================================
+  // Theme & Navigation
+  // ==========================================================================
+  function initTheme() {
+    $('#btn-theme-toggle').addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme') || 'light';
+      const next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('dexora-theme', next); } catch {}
+    });
+  }
+
+  function switchView(view) {
+    state.view = view;
+    $$('.view-panel').forEach(p => p.classList.toggle('is-active', p.id === `view-${view}`));
+    $$('.nav-btn').forEach(b => b.classList.toggle('is-active', b.dataset.view === view));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (view === 'battle') {
+      ensureBattleInit();
+    } else if (renderer && renderer.playing) {
+      renderer.pause();
+    }
+  }
+
+  function initNav() {
+    $$('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchView(btn.dataset.view));
+    });
+    $('#brand-home').addEventListener('click', () => switchView('explore'));
+    $('#ribbon-go-battle').addEventListener('click', () => switchView('battle'));
+    $('#btn-random-pokemon').addEventListener('click', () => {
+      const pick = DATA[Math.floor(Math.random() * DATA.length)];
+      openModal(pick.id);
+    });
+  }
+
+  // ==========================================================================
+  // Pokémon of the Day Spotlight
+  // ==========================================================================
+  function renderPotd(p, dateLabel, isPreview = false) {
+    state.potdPokemon = p;
+    const tint = TYPE_COLORS[p.t[0]] || '#c83b2e';
+    const card = $('#potd-card');
+    card.style.setProperty('--potd-tint', tint);
+
+    $('#potd-watermark').textContent = formatDex(p.id);
+    if (dateLabel) $('#potd-date').textContent = isPreview ? 'Spotlight Preview' : dateLabel;
+    const reg = REGIONS[p.g] || { name: 'Unknown', gen: `Gen ${p.g}` };
+    $('#potd-region').textContent = `${reg.name} · ${reg.gen}`;
+    $('#potd-name').textContent = p.n;
+    $('#potd-id').textContent = formatDex(p.id);
+    $('#potd-genus').textContent = p.gn || '';
+    $('#potd-types').innerHTML = typeBadgesHtml(p.t, true);
+    $('#potd-desc').textContent = p.d || 'No Pokédex entry recorded yet.';
+    $('#potd-bst').textContent = getBST(p);
+    $('#potd-hp').textContent = p.s[0];
+    $('#potd-atk').textContent = p.s[1];
+    $('#potd-spe').textContent = p.s[5];
+
+    const img = $('#potd-img');
+    img.style.opacity = '0.2';
+    img.alt = `${p.n} official artwork`;
+    img.onload = () => { img.style.opacity = '1'; };
+    img.src = artworkUrl(p.id, state.potdShiny);
+
+    $('#potd-shiny').classList.toggle('is-on', state.potdShiny);
+  }
+
+  function initPotd() {
+    const daily = getDailyPokemon();
+    renderPotd(daily.pokemon, daily.dateLabel, false);
+
+    $('#potd-inspect').addEventListener('click', () => openModal(state.potdPokemon.id));
+    $('#potd-stage').addEventListener('click', () => openModal(state.potdPokemon.id));
+    $('#potd-battle').addEventListener('click', () => {
+      state.battleLeftId = state.potdPokemon.id;
+      // Pick a worthy rival with similar BST
+      const myBst = getBST(state.potdPokemon);
+      const rivals = DATA.filter(x => x.id !== state.potdPokemon.id && Math.abs(getBST(x) - myBst) <= 60);
+      const rival = rivals.length ? rivals[Math.floor(Math.random() * rivals.length)] : BY_ID.get(6);
+      state.battleRightId = rival.id;
+      switchView('battle');
+      updateBattleMatchup();
+    });
+    $('#potd-reroll').addEventListener('click', () => {
+      state.potdShiny = false;
+      const pick = DATA[Math.floor(Math.random() * DATA.length)];
+      renderPotd(pick, 'Preview', true);
+    });
+    $('#potd-shiny').addEventListener('click', () => {
+      state.potdShiny = !state.potdShiny;
+      renderPotd(state.potdPokemon, null, $('#potd-date').textContent === 'Spotlight Preview');
+    });
+    $('#potd-cry').addEventListener('click', () => playCry(state.potdPokemon.id));
+
+    // Subtle 3D tilt hover on spotlight artwork
+    const stage = $('#potd-stage');
+    stage.addEventListener('mousemove', (e) => {
+      const r = stage.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width - 0.5;
+      const py = (e.clientY - r.top) / r.height - 0.5;
+      stage.style.transform = `rotateY(${px * 12}deg) rotateX(${-py * 10}deg)`;
+    });
+    stage.addEventListener('mouseleave', () => {
+      stage.style.transform = 'rotateY(0deg) rotateX(0deg)';
+    });
+  }
+
+  // ==========================================================================
+  // Database Explorer: Search, Filters, Sorting, Card Grid
+  // ==========================================================================
+  function initTypeFilters() {
+    const row = $('#type-filter-row');
+    const html = TYPES.map(t =>
+      `<button class="type-chip" data-type="${t}" style="--chip-color:${TYPE_COLORS[t]}" type="button">
+        <span class="swatch"></span>${escapeHtml(t)}
+      </button>`
+    ).join('');
+    row.insertAdjacentHTML('beforeend', html);
+
+    row.addEventListener('click', (e) => {
+      const chip = e.target.closest('.type-chip');
+      if (!chip) return;
+      const t = chip.dataset.type;
+      const idx = state.types.indexOf(t);
+      if (idx >= 0) {
+        state.types.splice(idx, 1);
+      } else {
+        if (state.types.length >= 2) {
+          state.types.shift();
+          showToast('Filtering up to 2 combined types.');
+        }
+        state.types.push(t);
+      }
+      syncTypeChips();
+      state.visibleCount = state.pageSize;
+      applyFilters();
+    });
+  }
+
+  function syncTypeChips() {
+    $$('.type-chip').forEach(chip => {
+      chip.classList.toggle('is-active', state.types.includes(chip.dataset.type));
+    });
+  }
+
+  function applyFilters() {
+    const q = state.query.trim().toLowerCase().replace(/^#/, '');
+    const reg = state.region;
+    const cat = state.category;
+    const types = state.types;
+
+    let res = DATA.filter(p => {
+      if (reg !== 'all' && String(p.g) !== reg) return false;
+      if (cat === 'legendary' && !p.leg) return false;
+      if (cat === 'mythical' && !p.myth) return false;
+      if (cat === 'starter' && !STARTER_IDS.has(p.id)) return false;
+      if (cat === 'baby' && !p.baby) return false;
+      if (types.length && !types.every(t => p.t.includes(t))) return false;
+      if (q) {
+        const idStr = String(p.id);
+        const padId = idStr.padStart(4, '0');
+        const matchName = p.n.toLowerCase().includes(q) || p.slug.includes(q);
+        const matchId = idStr === q || padId.includes(q);
+        const matchGenus = (p.gn || '').toLowerCase().includes(q);
+        const matchAbility = p.ab.some(a => a[0].replace(/-/g, ' ').includes(q));
+        if (!matchName && !matchId && !matchGenus && !matchAbility) return false;
+      }
+      return true;
+    });
+
+    // Sort
+    const s = state.sort;
+    res = res.slice();
+    if (s === 'id-asc') res.sort((a, b) => a.id - b.id);
+    else if (s === 'id-desc') res.sort((a, b) => b.id - a.id);
+    else if (s === 'name-asc') res.sort((a, b) => a.n.localeCompare(b.n));
+    else if (s === 'bst-desc') res.sort((a, b) => getBST(b) - getBST(a) || a.id - b.id);
+    else if (s === 'hp-desc') res.sort((a, b) => b.s[0] - a.s[0] || a.id - b.id);
+    else if (s === 'atk-desc') res.sort((a, b) => b.s[1] - a.s[1] || a.id - b.id);
+    else if (s === 'def-desc') res.sort((a, b) => b.s[2] - a.s[2] || a.id - b.id);
+    else if (s === 'spa-desc') res.sort((a, b) => b.s[3] - a.s[3] || a.id - b.id);
+    else if (s === 'spe-desc') res.sort((a, b) => b.s[5] - a.s[5] || a.id - b.id);
+
+    state.filtered = res;
+    renderGrid();
+  }
+
+  function renderGrid() {
+    const grid = $('#pokemon-grid');
+    const empty = $('#empty-state');
+    const wrap = $('#load-more-wrap');
+    const total = state.filtered.length;
+    const shown = Math.min(total, state.visibleCount);
+
+    $('#results-counter').textContent = `Showing ${shown.toLocaleString()} of ${total.toLocaleString()}${total < DATA.length ? ` (${DATA.length.toLocaleString()} total)` : ''}`;
+
+    if (total === 0) {
+      grid.innerHTML = '';
+      empty.hidden = false;
+      wrap.style.display = 'none';
+      return;
+    }
+
+    empty.hidden = true;
+    const slice = state.filtered.slice(0, shown);
+    grid.innerHTML = slice.map((p, i) => {
+      const tint = TYPE_COLORS[p.t[0]] || '#888';
+      const flag = p.myth
+        ? `<span class="poke-card-flag is-myth">Mythical</span>`
+        : (p.leg ? `<span class="poke-card-flag is-leg">Legendary</span>` : (STARTER_IDS.has(p.id) ? `<span class="poke-card-flag">Starter</span>` : ''));
+      const delay = Math.min(i % 24, 12) * 18;
+      return `
+        <button class="poke-card" data-id="${p.id}" type="button" style="--c-tint:${tint}; animation-delay:${delay}ms">
+          <div class="poke-card-top">
+            <span class="poke-card-num">${formatDex(p.id)}</span>
+            ${flag}
+          </div>
+          <div class="poke-card-media">
+            <img class="poke-card-img" loading="lazy" decoding="async" src="${artworkUrl(p.id)}" alt="${escapeHtml(p.n)}" />
+          </div>
+          <h3 class="poke-card-name">${escapeHtml(p.n)}</h3>
+          <div class="poke-card-meta">
+            <div class="type-list">${typeBadgesHtml(p.t)}</div>
+            <span class="poke-card-bst">${getBST(p)}</span>
+          </div>
+        </button>`;
+    }).join('');
+
+    if (shown < total) {
+      wrap.style.display = 'flex';
+      const rem = total - shown;
+      $('#btn-load-more').textContent = `Load ${Math.min(state.pageSize, rem)} more Pokémon`;
+      $('#load-more-meta').textContent = `${rem.toLocaleString()} remaining`;
+    } else {
+      wrap.style.display = 'none';
+    }
+  }
+
+  function resetFilters() {
+    state.query = '';
+    state.region = 'all';
+    state.category = 'all';
+    state.sort = 'id-asc';
+    state.types = [];
+    state.visibleCount = state.pageSize;
+    $('#search-input').value = '';
+    $('#search-clear').classList.remove('is-visible');
+    $('#filter-region').value = 'all';
+    $('#filter-class').value = 'all';
+    $('#sort-by').value = 'id-asc';
+    syncTypeChips();
+    applyFilters();
+  }
+
+  function initExplorer() {
+    initTypeFilters();
+    const input = $('#search-input');
+    const clearBtn = $('#search-clear');
+    let debounce = null;
+
+    input.addEventListener('input', () => {
+      state.query = input.value;
+      clearBtn.classList.toggle('is-visible', !!state.query);
+      clearTimeout(debounce);
+      debounce = setTimeout(() => {
+        state.visibleCount = state.pageSize;
+        applyFilters();
+      }, 90);
+    });
+
+    clearBtn.addEventListener('click', () => {
+      input.value = '';
+      state.query = '';
+      clearBtn.classList.remove('is-visible');
+      state.visibleCount = state.pageSize;
+      applyFilters();
+      input.focus();
+    });
+
+    $('#filter-region').addEventListener('change', (e) => {
+      state.region = e.target.value;
+      state.visibleCount = state.pageSize;
+      applyFilters();
+    });
+
+    $('#filter-class').addEventListener('change', (e) => {
+      state.category = e.target.value;
+      state.visibleCount = state.pageSize;
+      applyFilters();
+    });
+
+    $('#sort-by').addEventListener('change', (e) => {
+      state.sort = e.target.value;
+      state.visibleCount = state.pageSize;
+      applyFilters();
+    });
+
+    $('#btn-reset-filters').addEventListener('click', resetFilters);
+    $('#empty-reset').addEventListener('click', resetFilters);
+
+    $('#btn-load-more').addEventListener('click', () => {
+      state.visibleCount += state.pageSize;
+      renderGrid();
+    });
+
+    $('#pokemon-grid').addEventListener('click', (e) => {
+      const card = e.target.closest('.poke-card');
+      if (card) openModal(Number(card.dataset.id));
+    });
+
+    $('#ribbon-total').textContent = DATA.length.toLocaleString();
+    applyFilters();
+  }
+
+  // ==========================================================================
+  // Detailed Pokémon Modal (Stats, Radar, Matchups, Evolution Chain, Moves)
+  // ==========================================================================
+  function openModal(id) {
+    const p = BY_ID.get(id);
+    if (!p) return;
+    state.modalId = id;
+    state.modalShiny = false;
+
+    const modal = $('#detail-modal');
+    modal.hidden = false;
+    requestAnimationFrame(() => modal.classList.add('is-open'));
+    document.body.style.overflow = 'hidden';
+
+    renderModalContent(p);
+  }
+
+  function closeModal() {
+    const modal = $('#detail-modal');
+    modal.classList.remove('is-open');
+    document.body.style.overflow = '';
+    setTimeout(() => {
+      if (!modal.classList.contains('is-open')) modal.hidden = true;
+    }, 240);
+    state.modalId = null;
+  }
+
+  function buildEvolutionTreeHtml(p) {
+    const chainMembers = (EVO_CHAINS.get(p.ec) || [p]).slice().sort((a, b) => a.id - b.id);
+    if (chainMembers.length <= 1) {
+      return `<div class="evo-tree"><span style="font-size:0.88rem; color:var(--ink-muted);">${escapeHtml(p.n)} does not evolve into or from any other Pokémon.</span></div>`;
+    }
+
+    // Build parent -> children map
+    const memberIds = new Set(chainMembers.map(m => m.id));
+    const childrenMap = new Map();
+    const roots = [];
+    for (const m of chainMembers) {
+      if (!m.pf || !memberIds.has(m.pf)) {
+        roots.push(m);
+      } else {
+        if (!childrenMap.has(m.pf)) childrenMap.set(m.pf, []);
+        childrenMap.get(m.pf).push(m);
+      }
+    }
+
+    const nodeHtml = (m) => `
+      <button class="evo-node${m.id === p.id ? ' is-current' : ''}" data-evo-id="${m.id}" type="button">
+        <img src="${artworkUrl(m.id)}" alt="${escapeHtml(m.n)}" loading="lazy" />
+        <div>
+          <span class="evo-node-id">${formatDex(m.id)}</span>
+          <span class="evo-node-name">${escapeHtml(m.n)}</span>
+          ${m.ed ? `<span class="evo-node-cond">${escapeHtml(m.ed)}</span>` : ''}
+        </div>
+      </button>`;
+
+    // Check for wide branching (like Eevee with 8 evolutions)
+    const root = roots[0];
+    const stage2 = childrenMap.get(root.id) || [];
+    if (stage2.length >= 4) {
+      return `
+        <div class="evo-tree" style="flex-direction:column; align-items:stretch;">
+          <div style="display:flex; justify-content:flex-start;">${nodeHtml(root)}</div>
+          <div style="font-size:0.74rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--ink-muted);">Branches into ${stage2.length} evolutions</div>
+          <div class="evo-branch-grid">${stage2.map(nodeHtml).join('')}</div>
+        </div>`;
+    }
+
+    // Standard BFS stages (1 → 2 → 3)
+    const stages = [roots];
+    let frontier = roots;
+    for (let depth = 0; depth < 3; depth++) {
+      const next = [];
+      for (const f of frontier) {
+        const kids = childrenMap.get(f.id) || [];
+        next.push(...kids);
+      }
+      if (!next.length) break;
+      stages.push(next);
+      frontier = next;
+    }
+
+    return `<div class="evo-tree">` + stages.map((st, idx) => {
+      const arrow = idx > 0 ? `<div class="evo-arrow">→</div>` : '';
+      return `${arrow}<div class="evo-stage-group">${st.map(nodeHtml).join('')}</div>`;
+    }).join('') + `</div>`;
+  }
+
+  function buildRadarSvg(stats, color) {
+    const cx = 135, cy = 122, R = 88;
+    const angles = STAT_SHORT.map((_, i) => -Math.PI / 2 + (i * Math.PI * 2) / 6);
+    const pt = (r, a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+
+    const rings = [0.25, 0.5, 0.75, 1].map(f => {
+      const coords = angles.map(a => pt(R * f, a).map(v => v.toFixed(1)).join(',')).join(' ');
+      return `<polygon points="${coords}" fill="none" stroke="var(--border-strong)" stroke-width="1" />`;
+    }).join('');
+
+    const spokes = angles.map(a => {
+      const [x, y] = pt(R, a);
+      return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--border)" stroke-width="1" />`;
+    }).join('');
+
+    const dataPts = stats.map((v, i) => {
+      const norm = Math.max(0.08, Math.min(1, v / 180));
+      return pt(R * norm, angles[i]).map(n => n.toFixed(1)).join(',');
+    }).join(' ');
+
+    const labels = angles.map((a, i) => {
+      const [x, y] = pt(R + 22, a);
+      return `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="middle" fill="var(--ink-muted)" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">${STAT_SHORT[i]} ${stats[i]}</text>`;
+    }).join('');
+
+    return `
+      <svg viewBox="0 0 270 244" width="270" height="244" aria-label="Base stat radar chart">
+        ${rings}
+        ${spokes}
+        <polygon points="${dataPts}" fill="${color}" fill-opacity="0.26" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" />
+        ${stats.map((v, i) => {
+          const [x, y] = pt(R * Math.max(0.08, Math.min(1, v / 180)), angles[i]);
+          return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.5" fill="${color}" />`;
+        }).join('')}
+        ${labels}
+      </svg>`;
+  }
+
+  function renderEffectivenessHtml(types) {
+    const profile = getDefensiveProfile(types);
+    const buckets = {
+      quadWeak: [], weak: [], resist: [], quadResist: [], immune: []
+    };
+    for (const [t, m] of Object.entries(profile)) {
+      if (m === 0) buckets.immune.push(t);
+      else if (m >= 4) buckets.quadWeak.push(t);
+      else if (m >= 2) buckets.weak.push(t);
+      else if (m <= 0.25) buckets.quadResist.push(t);
+      else if (m <= 0.5) buckets.resist.push(t);
+    }
+
+    const row = (label, cls, list) => list.length
+      ? `<div class="eff-group"><span class="eff-label ${cls}">${label}</span>${typeBadgesHtml(list)}</div>`
+      : '';
+
+    return `
+      <div class="eff-groups">
+        ${row('4× Weak', 'is-weak', buckets.quadWeak)}
+        ${row('2× Weak', 'is-weak', buckets.weak)}
+        ${row('½× Resist', 'is-resist', buckets.resist)}
+        ${row('¼× Resist', 'is-resist', buckets.quadResist)}
+        ${row('0× Immune', 'is-immune', buckets.immune)}
+      </div>`;
+  }
+
+  function renderModalContent(p) {
+    const tint = TYPE_COLORS[p.t[0]] || '#c83b2e';
+    const reg = REGIONS[p.g] || { name: 'Unknown', gen: `Gen ${p.g}` };
+    const bst = getBST(p);
+    const pct = getBstPercentile(bst);
+    const heightM = (p.h / 10).toFixed(1);
+    const weightKg = (p.w / 10).toFixed(1);
+    const heightFtIn = (() => {
+      const inches = Math.round((p.h / 10) * 39.3701);
+      return `${Math.floor(inches / 12)}'${String(inches % 12).padStart(2, '0')}"`;
+    })();
+    const weightLbs = ((p.w / 10) * 2.20462).toFixed(1);
+
+    const scroll = $('#modal-scroll');
+    scroll.style.setProperty('--m-tint', tint);
+
+    scroll.innerHTML = `
+      <div class="modal-hero">
+        <div class="modal-art-box">
+          <div class="modal-art-stage">
+            <img class="modal-art-img" id="modal-art-img" src="${artworkUrl(p.id, state.modalShiny)}" alt="${escapeHtml(p.n)}" />
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="pill-toggle${state.modalShiny ? ' is-on' : ''}" id="modal-shiny-btn" type="button">✦ Shiny</button>
+            <button class="pill-toggle" id="modal-cry-btn" type="button">♪ Play Cry</button>
+          </div>
+        </div>
+        <div>
+          <div class="modal-title-row">
+            <h2 class="modal-name" id="modal-name">${escapeHtml(p.n)}</h2>
+            <span class="dex-code" style="font-size:1.05rem;">${formatDex(p.id)}</span>
+          </div>
+          <div class="modal-region-line">${escapeHtml(p.gn || 'Pokémon')} · ${reg.name} Region (${reg.gen})${p.myth ? ' · Mythical' : (p.leg ? ' · Legendary' : '')}</div>
+          <div class="type-list" style="margin-top:12px;">${typeBadgesHtml(p.t, true)}</div>
+          <p class="modal-flavor">${escapeHtml(p.d || 'No Pokédex description available for this entry.')}</p>
+          <div class="modal-quick-specs">
+            <div class="spec-tile"><span class="spec-label">Height</span><span class="spec-val">${heightM} m <small style="color:var(--ink-muted); font-weight:500;">(${heightFtIn})</small></span></div>
+            <div class="spec-tile"><span class="spec-label">Weight</span><span class="spec-val">${weightKg} kg <small style="color:var(--ink-muted); font-weight:500;">(${weightLbs} lb)</small></span></div>
+            <div class="spec-tile"><span class="spec-label">Habitat</span><span class="spec-val is-cap">${escapeHtml(p.hab ? formatSlug(p.hab) : 'Unknown')}</span></div>
+            <div class="spec-tile"><span class="spec-label">Base Exp</span><span class="spec-val">${p.bx || '—'}</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-body">
+        <div class="detail-grid-2">
+          <div class="detail-block">
+            <h4>
+              <span>Base Stats</span>
+              <span class="stat-view-switch">
+                <button type="button" data-sv="bar" class="${state.modalStatView === 'bar' ? 'is-active' : ''}">Bars</button>
+                <button type="button" data-sv="radar" class="${state.modalStatView === 'radar' ? 'is-active' : ''}">Radar</button>
+              </span>
+            </h4>
+            <div id="modal-stats-area">
+              ${renderStatsArea(p, tint)}
+            </div>
+            <div class="stat-total-row">
+              <span><strong>Base Stat Total:</strong> <span style="font-family:var(--font-mono); font-weight:700;">${bst}</span></span>
+              <span style="color:var(--ink-muted); font-size:0.78rem;">Stronger than ${pct}% of all species</span>
+            </div>
+          </div>
+
+          <div class="detail-block">
+            <h4>Abilities &amp; Profile</h4>
+            <div class="ability-list">
+              ${p.ab.map(([slug, hidden]) => `
+                <span class="ability-chip">
+                  ${escapeHtml(formatSlug(slug))}
+                  ${hidden ? `<span class="hid-tag">Hidden</span>` : ''}
+                </span>`).join('')}
+            </div>
+            <div class="kv-list">
+              <div class="kv-item"><span class="k">Capture Rate</span><span class="v">${p.cap} / 255</span></div>
+              <div class="kv-item"><span class="k">Base Happiness</span><span class="v">${p.hap}</span></div>
+              <div class="kv-item"><span class="k">Growth Rate</span><span class="v">${escapeHtml(formatSlug(p.gr))}</span></div>
+              <div class="kv-item"><span class="k">Dex Color</span><span class="v">${escapeHtml(capitalize(p.col))}</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-block">
+          <h4>Defensive Type Matchups</h4>
+          ${renderEffectivenessHtml(p.t)}
+        </div>
+
+        <div class="detail-block">
+          <h4>Evolution Line</h4>
+          ${buildEvolutionTreeHtml(p)}
+        </div>
+
+        <div class="detail-block">
+          <h4>
+            <span>Notable Level-Up Moves</span>
+            <span style="font-size:0.74rem; color:var(--ink-muted); font-weight:500;">Live from PokéAPI</span>
+          </h4>
+          <div class="moves-list" id="modal-moves-area">
+            <span style="font-size:0.84rem; color:var(--ink-muted);">Loading moveset…</span>
+          </div>
+        </div>
+      </div>
+    `;
+
+    scroll.scrollTop = 0;
+
+    // Animate stat bars in
+    if (state.modalStatView === 'bar') {
+      requestAnimationFrame(() => {
+        $$('#modal-stats-area .stat-fill').forEach(bar => {
+          bar.style.width = bar.dataset.w;
+        });
+      });
+    }
+
+    // Wire modal internal controls
+    $('#modal-shiny-btn').addEventListener('click', (e) => {
+      state.modalShiny = !state.modalShiny;
+      e.currentTarget.classList.toggle('is-on', state.modalShiny);
+      $('#modal-art-img').src = artworkUrl(p.id, state.modalShiny);
+    });
+    $('#modal-cry-btn').addEventListener('click', () => playCry(p.id));
+
+    $$('.stat-view-switch button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.modalStatView = btn.dataset.sv;
+        $$('.stat-view-switch button').forEach(b => b.classList.toggle('is-active', b === btn));
+        $('#modal-stats-area').innerHTML = renderStatsArea(p, tint);
+        if (state.modalStatView === 'bar') {
+          requestAnimationFrame(() => {
+            $$('#modal-stats-area .stat-fill').forEach(bar => { bar.style.width = bar.dataset.w; });
+          });
+        }
+      });
+    });
+
+    $$('#modal-scroll .evo-node').forEach(node => {
+      node.addEventListener('click', () => openModal(Number(node.dataset.evoId)));
+    });
+
+    loadLiveMoves(p.id);
+  }
+
+  function renderStatsArea(p, tint) {
+    if (state.modalStatView === 'radar') {
+      return `<div class="radar-wrap">${buildRadarSvg(p.s, tint)}</div>`;
+    }
+    return `<div class="stat-rows">` + p.s.map((val, i) => {
+      const pct = Math.min(100, Math.round((val / 200) * 100));
+      return `
+        <div class="stat-row">
+          <span class="stat-name">${STAT_LABELS[i]}</span>
+          <span class="stat-num">${val}</span>
+          <div class="stat-track">
+            <div class="stat-fill" data-w="${pct}%" style="background:${STAT_COLORS[i]}"></div>
+          </div>
+        </div>`;
+    }).join('') + `</div>`;
+  }
+
+  async function loadLiveMoves(id) {
+    const area = $('#modal-moves-area');
+    if (!area) return;
+    if (MOVES_CACHE.has(id)) {
+      renderMoves(MOVES_CACHE.get(id));
+      return;
+    }
+    try {
+      const resp = await fetch(`https://pokeapi.co/api/v2/pokemon/${id}`);
+      if (!resp.ok) throw new Error('API error');
+      const data = await resp.json();
+      const lvMoves = [];
+      for (const entry of (data.moves || [])) {
+        const lvDetail = (entry.version_group_details || []).find(d => d.move_learn_method && d.move_learn_method.name === 'level-up');
+        if (lvDetail) {
+          lvMoves.push({ name: entry.move.name, lv: lvDetail.level_learned_at });
+        }
+      }
+      lvMoves.sort((a, b) => a.lv - b.lv || a.name.localeCompare(b.name));
+      const trimmed = lvMoves.slice(0, 12);
+      MOVES_CACHE.set(id, trimmed);
+      if (state.modalId === id) renderMoves(trimmed);
+    } catch {
+      if (state.modalId === id) {
+        area.innerHTML = `<span style="font-size:0.84rem; color:var(--ink-muted);">Moves could not be loaded right now.</span>`;
+      }
+    }
+  }
+
+  function renderMoves(list) {
+    const area = $('#modal-moves-area');
+    if (!area) return;
+    if (!list.length) {
+      area.innerHTML = `<span style="font-size:0.84rem; color:var(--ink-muted);">No standard level-up moves listed.</span>`;
+      return;
+    }
+    area.innerHTML = list.map(m =>
+      `<div class="move-pill"><span>${escapeHtml(formatSlug(m.name))}</span><span class="m-lv">Lv. ${m.lv || '—'}</span></div>`
+    ).join('');
+  }
+
+  function initModal() {
+    $('#modal-close').addEventListener('click', closeModal);
+    $('#detail-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'detail-modal') closeModal();
+    });
+    $('#modal-prev').addEventListener('click', () => {
+      if (!state.modalId) return;
+      openModal(state.modalId <= 1 ? DATA.length : state.modalId - 1);
+    });
+    $('#modal-next').addEventListener('click', () => {
+      if (!state.modalId) return;
+      openModal(state.modalId >= DATA.length ? 1 : state.modalId + 1);
+    });
+    $('#modal-send-battle').addEventListener('click', () => {
+      if (!state.modalId) return;
+      state.battleLeftId = state.modalId;
+      closeModal();
+      switchView('battle');
+      updateBattleMatchup();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (state.modalId == null) return;
+      if (e.key === 'Escape') closeModal();
+      else if (e.key === 'ArrowLeft') openModal(state.modalId <= 1 ? DATA.length : state.modalId - 1);
+      else if (e.key === 'ArrowRight') openModal(state.modalId >= DATA.length ? 1 : state.modalId + 1);
+    });
+  }
+
+  // ==========================================================================
+  // Who Would Win — Battle Predictor & 10-Second Animated Video Arena
+  // ==========================================================================
+  let battleInitialized = false;
+
+  function ensureBattleInit() {
+    if (!battleInitialized) {
+      battleInitialized = true;
+      initBattleControls();
+    }
+    updateBattleMatchup();
+  }
+
+  function bindCombo(side) {
+    const input = $(`#input-${side}`);
+    const dropdown = $(`#dropdown-${side}`);
+
+    const renderOpts = (query) => {
+      const q = query.trim().toLowerCase().replace(/^#/, '');
+      const list = q
+        ? DATA.filter(p => p.n.toLowerCase().includes(q) || String(p.id) === q || String(p.id).padStart(4, '0').includes(q)).slice(0, 18)
+        : DATA.slice(0, 18);
+      if (!list.length) {
+        dropdown.innerHTML = `<div style="padding:10px; font-size:0.84rem; color:var(--ink-muted);">No Pokémon found</div>`;
+      } else {
+        dropdown.innerHTML = list.map(p => `
+          <button class="combo-opt" data-id="${p.id}" type="button" role="option">
+            <img src="${miniSpriteUrl(p.id)}" alt="" loading="lazy" />
+            <span class="combo-opt-name">${escapeHtml(p.n)}</span>
+            <span class="combo-opt-num">${formatDex(p.id)}</span>
+          </button>`).join('');
+      }
+      dropdown.classList.add('is-open');
+    };
+
+    input.addEventListener('focus', () => {
+      input.select();
+      renderOpts('');
+    });
+    input.addEventListener('input', () => renderOpts(input.value));
+    dropdown.addEventListener('mousedown', (e) => {
+      const opt = e.target.closest('.combo-opt');
+      if (!opt) return;
+      e.preventDefault();
+      const id = Number(opt.dataset.id);
+      if (side === 'left') state.battleLeftId = id;
+      else state.battleRightId = id;
+      dropdown.classList.remove('is-open');
+      input.blur();
+      updateBattleMatchup();
+    });
+    input.addEventListener('blur', () => {
+      setTimeout(() => {
+        dropdown.classList.remove('is-open');
+        const cur = BY_ID.get(side === 'left' ? state.battleLeftId : state.battleRightId);
+        if (cur) input.value = cur.n;
+      }, 130);
+    });
+  }
+
+  function initBattleControls() {
+    bindCombo('left');
+    bindCombo('right');
+
+    renderer = new window.BattleRenderer($('#battle-canvas'), {
+      onTime: (t, dur) => {
+        $('#battle-scrubber').value = t.toFixed(2);
+        $('#battle-time').textContent = `${t.toFixed(1)}s / ${dur.toFixed(1)}s`;
+        // Highlight current timeline log step
+        const events = renderer.prediction ? renderer.prediction.script.events : [];
+        $$('#battle-log-strip .log-step').forEach((el, idx) => {
+          const ev = events[idx];
+          if (!ev) return;
+          const active = idx < events.length
+            ? (t >= ev.start && t <= ev.end)
+            : false;
+          el.classList.toggle('is-now', active);
+        });
+      },
+      onState: (st) => {
+        const overlay = $('#cinema-overlay');
+        const playBtn = $('#btn-play-pause');
+        if (st === 'playing') {
+          overlay.classList.add('is-hidden');
+          playBtn.textContent = 'Pause';
+        } else if (st === 'paused') {
+          playBtn.textContent = 'Resume';
+        } else if (st === 'ended') {
+          playBtn.textContent = 'Replay';
+          overlay.classList.remove('is-hidden');
+          $('#btn-cinema-start').innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg> Watch Again`;
+        } else {
+          playBtn.textContent = 'Play';
+          overlay.classList.remove('is-hidden');
+          $('#btn-cinema-start').innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg> Watch 10s Battle`;
+        }
+      }
+    });
+
+    $('#btn-swap-fighters').addEventListener('click', () => {
+      [state.battleLeftId, state.battleRightId] = [state.battleRightId, state.battleLeftId];
+      updateBattleMatchup();
+    });
+
+    $('#btn-random-matchup').addEventListener('click', () => {
+      const a = DATA[Math.floor(Math.random() * DATA.length)];
+      let b = DATA[Math.floor(Math.random() * DATA.length)];
+      if (b.id === a.id) b = DATA[(a.id + 42) % DATA.length];
+      state.battleLeftId = a.id;
+      state.battleRightId = b.id;
+      updateBattleMatchup();
+    });
+
+    $$('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [a, b] = btn.dataset.pair.split(',').map(Number);
+        state.battleLeftId = a;
+        state.battleRightId = b;
+        updateBattleMatchup();
+      });
+    });
+
+    $('#btn-cinema-start').addEventListener('click', () => renderer.play(true));
+    $('#btn-play-pause').addEventListener('click', () => {
+      if (renderer.playing) renderer.pause();
+      else renderer.play(renderer.time >= 9.95);
+    });
+    $('#btn-replay').addEventListener('click', () => renderer.play(true));
+
+    $('#battle-scrubber').addEventListener('input', (e) => {
+      if (renderer.playing) renderer.pause();
+      $('#cinema-overlay').classList.add('is-hidden');
+      renderer.seek(Number(e.target.value));
+    });
+
+    $('#btn-sfx-toggle').addEventListener('click', (e) => {
+      const on = !e.currentTarget.classList.contains('is-on');
+      e.currentTarget.classList.toggle('is-on', on);
+      renderer.setSfx(on);
+    });
+
+    $('#btn-record-video').addEventListener('click', () => {
+      const btn = $('#btn-record-video');
+      const status = $('#record-status');
+      const statusText = $('#record-status-text');
+      btn.disabled = true;
+      renderer.recordVideo((phase, msg) => {
+        if (phase === 'recording') {
+          status.classList.add('is-active');
+          statusText.textContent = msg;
+        } else if (phase === 'done') {
+          status.classList.remove('is-active');
+          btn.disabled = false;
+          showToast(msg);
+        } else {
+          status.classList.remove('is-active');
+          btn.disabled = false;
+          showToast(msg);
+        }
+      });
+    });
+  }
+
+  function renderFighterCard(side, p, isWinner) {
+    const slot = $(`#slot-${side}`);
+    const tint = TYPE_COLORS[p.t[0]] || '#888';
+    slot.style.setProperty('--f-tint', tint);
+    slot.classList.toggle('is-winner', isWinner);
+    $(`#input-${side}`).value = p.n;
+
+    const reg = REGIONS[p.g] || { name: 'Unknown' };
+    $(`#preview-${side}`).innerHTML = `
+      <div class="fighter-art-wrap">
+        <img src="${artworkUrl(p.id)}" alt="${escapeHtml(p.n)}" />
+      </div>
+      <div class="fighter-info">
+        <span class="dex-code">${formatDex(p.id)} · ${reg.name}</span>
+        <h3>${escapeHtml(p.n)}</h3>
+        <div class="type-list">${typeBadgesHtml(p.t)}</div>
+        <div class="fighter-bst">BST ${getBST(p)} · SPE ${p.s[5]}</div>
+      </div>`;
+  }
+
+  function updateBattleMatchup() {
+    const a = BY_ID.get(state.battleLeftId) || BY_ID.get(6);
+    const b = BY_ID.get(state.battleRightId) || BY_ID.get(9);
+    const pred = window.DEX_BATTLE.predictMatchup(a, b);
+
+    renderFighterCard('left', a, pred.winnerSide === 'left');
+    renderFighterCard('right', b, pred.winnerSide === 'right');
+
+    const cL = TYPE_COLORS[a.t[0]] || '#e05a2b';
+    const cR = TYPE_COLORS[b.t[0]] || '#2e86de';
+
+    $('#prediction-verdict').innerHTML = `<span>${escapeHtml(pred.winner.n)}</span> holds the edge`;
+    $('#prediction-confidence').textContent = `${pred.confidenceLabel} · ${pred.winProb}% Win Odds`;
+
+    $('#prob-label-left').innerHTML = `${escapeHtml(a.n)} <span class="pct" style="color:${cL}">${pred.probA}%</span>`;
+    $('#prob-label-right').innerHTML = `<span class="pct" style="color:${cR}">${pred.probB}%</span> ${escapeHtml(b.n)}`;
+
+    $('#prob-seg-left').style.width = `${pred.probA}%`;
+    $('#prob-seg-left').style.background = cL;
+    $('#prob-seg-right').style.width = `${pred.probB}%`;
+    $('#prob-seg-right').style.background = cR;
+
+    $('#reasons-list').innerHTML = pred.reasons.map(r => `
+      <li class="reason-item">
+        <span class="reason-icon" aria-hidden="true">${r.icon}</span>
+        <div>
+          <strong>${escapeHtml(r.title)}</strong>
+          <p>${escapeHtml(r.text)}</p>
+        </div>
+      </li>`).join('');
+
+    $('#compare-bars').innerHTML = STAT_SHORT.map((lbl, i) => {
+      const va = a.s[i], vb = b.s[i];
+      const max = Math.max(va, vb, 100);
+      return `
+        <div class="cmp-row">
+          <span class="cmp-val left${va > vb ? ' is-lead' : ''}">${va}</span>
+          <div class="cmp-track left"><div class="cmp-fill" style="width:${Math.round((va / max) * 100)}%; background:${cL}"></div></div>
+          <span class="cmp-label">${lbl}</span>
+          <div class="cmp-track right"><div class="cmp-fill" style="width:${Math.round((vb / max) * 100)}%; background:${cR}"></div></div>
+          <span class="cmp-val right${vb > va ? ' is-lead' : ''}">${vb}</span>
+        </div>`;
+    }).join('');
+
+    // Render battle script timeline steps
+    $('#battle-log-strip').innerHTML = pred.script.events.map(ev => `
+      <div class="log-step">
+        <span class="lt">${ev.start.toFixed(1)}s – ${ev.end.toFixed(1)}s</span>
+        <strong>${escapeHtml(ev.attackerName)} · ${escapeHtml(ev.moveName)}</strong>
+        <span style="color:var(--ink-muted);">${ev.effLabel ? escapeHtml(ev.effLabel) : `-${ev.damageNum} HP`}</span>
+      </div>`).join('');
+
+    if (renderer) renderer.setMatchup(pred);
+  }
+
+  // Boot
+  function init() {
+    if (!DATA.length) {
+      $('#potd-name').textContent = 'Dataset unavailable';
+      return;
+    }
+    initTheme();
+    initNav();
+    initPotd();
+    initExplorer();
+    initModal();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
