@@ -3275,6 +3275,72 @@ html[data-theme='dark'] .profile-gate::before {
   background: var(--danger);
 }
 
+/* Party Updated / Rematch Badge */
+.rematch-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  background: var(--warning-soft);
+  color: var(--warning);
+  border: 1px solid color-mix(in srgb, var(--warning) 30%, transparent);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+}
+
+.rematch-badge .rb-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--warning);
+  flex-shrink: 0;
+  animation: rematchPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes rematchPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.35); opacity: 0.55; }
+}
+
+.profile-card .rematch-badge {
+  margin-top: 12px;
+}
+
+.profile-card.has-update {
+  border-color: color-mix(in srgb, var(--warning) 48%, var(--border));
+}
+
+.trainer-pill {
+  position: relative;
+}
+
+.trainer-update-dot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--warning);
+  border: 2px solid var(--surface);
+  display: none;
+}
+
+.trainer-pill.has-update .trainer-update-dot {
+  display: block;
+}
+
+.party-rematch-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
 </style>
 </head>
 <body>
@@ -3343,6 +3409,7 @@ html[data-theme='dark'] .profile-gate::before {
         <button class="trainer-pill" id="btn-switch-profile" type="button" title="Switch trainer profile">
           <img id="active-avatar-img" alt="" />
           <span id="active-trainer-name">Link</span>
+          <span class="trainer-update-dot" aria-hidden="true"></span>
         </button>
         <button class="icon-btn" id="btn-random-pokemon" type="button" title="Random Pokémon" aria-label="Inspect random Pokémon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/></svg>
@@ -4163,6 +4230,34 @@ window.DEX_FIREBASE_CONFIG = {
   const MAX_PARTY = 6;
   const STORAGE_KEY = 'dexora-parties-v1';
   const PROFILE_KEY = 'dexora-active-profile-v1';
+  const LAST_BATTLE_KEY = 'dexora-last-battle-v1';
+
+  function arraysEqual(a, b) {
+    if (!Array.isArray(a) || !Array.isArray(b)) return false;
+    return a.length === b.length && a.every((v, i) => v === b[i]);
+  }
+
+  function loadLastBattle() {
+    try {
+      const raw = localStorage.getItem(LAST_BATTLE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.link) || !Array.isArray(parsed.rylo)) return null;
+      return {
+        link: parsed.link.map(Number),
+        rylo: parsed.rylo.map(Number),
+        at: parsed.at || null
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  function saveLastBattle(snap) {
+    try {
+      localStorage.setItem(LAST_BATTLE_KEY, JSON.stringify(snap));
+    } catch {}
+  }
 
   const PROFILES = {
     link: {
@@ -4265,6 +4360,7 @@ window.DEX_FIREBASE_CONFIG = {
       this.validIds = new Set(dataList.map(p => p.id));
       this.store = loadFromStorage(this.validIds);
       this.activeId = this.readSavedProfile();
+      this.lastBattle = loadLastBattle();
       this.listeners = new Set();
 
       // Auto-import if opened via a shared #parties=... link
@@ -4326,9 +4422,9 @@ window.DEX_FIREBASE_CONFIG = {
       return () => this.listeners.delete(fn);
     }
 
-    emit() {
+    emit(reason = 'party') {
       for (const fn of this.listeners) {
-        try { fn(this.activeId, this.store); } catch {}
+        try { fn(this.activeId, this.store, reason); } catch {}
       }
     }
 
@@ -4449,6 +4545,36 @@ window.DEX_FIREBASE_CONFIG = {
       this.pushCloud('rylo');
       this.emit();
       return true;
+    }
+
+    recordPartyBattle() {
+      const snap = {
+        link: this.store.link.slice(),
+        rylo: this.store.rylo.slice(),
+        at: Date.now()
+      };
+      this.lastBattle = snap;
+      saveLastBattle(snap);
+      this.emit('battle');
+    }
+
+    getRematchStatus() {
+      if (!this.lastBattle) {
+        return {
+          hasBattled: false,
+          linkUpdated: false,
+          ryloUpdated: false,
+          anyUpdated: false
+        };
+      }
+      const linkUpdated = !arraysEqual(this.store.link, this.lastBattle.link);
+      const ryloUpdated = !arraysEqual(this.store.rylo, this.lastBattle.rylo);
+      return {
+        hasBattled: true,
+        linkUpdated,
+        ryloUpdated,
+        anyUpdated: linkUpdated || ryloUpdated
+      };
     }
   }
 
@@ -7732,12 +7858,18 @@ window.DEX_FIREBASE_CONFIG = {
   // ==========================================================================
   // Profile Selection Gate (Link & Rylo)
   // ==========================================================================
+  function rematchBadgeHtml(text) {
+    return `<span class="rematch-badge"><span class="rb-dot" aria-hidden="true"></span>${escapeHtml(text)}</span>`;
+  }
+
   function renderProfileGate() {
     const wrap = $('#profile-cards');
     if (!wrap) return;
+    const rematch = profileMgr.getRematchStatus();
     wrap.innerHTML = ['link', 'rylo'].map(id => {
       const prof = PROFILES[id];
       const partyIds = profileMgr.getParty(id);
+      const isUpdated = id === 'link' ? rematch.linkUpdated : rematch.ryloUpdated;
       const sprites = Array.from({ length: MAX_PARTY }, (_, i) => {
         const pid = partyIds[i];
         const poke = pid ? BY_ID.get(pid) : null;
@@ -7746,7 +7878,7 @@ window.DEX_FIREBASE_CONFIG = {
           : `<span class="profile-party-pip" aria-hidden="true"></span>`;
       }).join('');
       return `
-        <button class="profile-card" data-profile="${id}" type="button" style="--p-accent:${prof.accent}">
+        <button class="profile-card${isUpdated ? ' has-update' : ''}" data-profile="${id}" type="button" style="--p-accent:${prof.accent}">
           <div class="profile-avatar-ring">
             <img src="${artworkUrl(prof.avatarId)}" alt="${escapeHtml(prof.avatarName)}" />
           </div>
@@ -7754,6 +7886,7 @@ window.DEX_FIREBASE_CONFIG = {
           <span class="profile-card-sub">Partner: ${escapeHtml(prof.avatarName)} · ${escapeHtml(prof.tagline)}</span>
           <div class="profile-party-preview">${sprites}</div>
           <span class="profile-count-label">${partyIds.length} / ${MAX_PARTY} Pokémon in party</span>
+          ${isUpdated ? rematchBadgeHtml('Party updated · Time for a rematch!') : ''}
         </button>`;
     }).join('');
   }
@@ -7772,9 +7905,14 @@ window.DEX_FIREBASE_CONFIG = {
   function syncTrainerChrome() {
     const prof = profileMgr.getProfile();
     const party = profileMgr.getParty();
+    const rematch = profileMgr.getRematchStatus();
     const pill = $('#btn-switch-profile');
     if (pill) {
       pill.style.setProperty('--p-accent', prof.accent);
+      pill.classList.toggle('has-update', rematch.anyUpdated);
+      pill.title = rematch.anyUpdated
+        ? 'A party was updated since the last battle — time for a rematch!'
+        : 'Switch trainer profile';
       $('#active-avatar-img').src = miniSpriteUrl(prof.avatarId);
       $('#active-avatar-img').alt = prof.avatarName;
       $('#active-trainer-name').textContent = prof.name;
@@ -7799,10 +7937,16 @@ window.DEX_FIREBASE_CONFIG = {
 
     $('#btn-switch-profile').addEventListener('click', showProfileGate);
 
-    profileMgr.onChange(() => {
+    profileMgr.onChange((_id, _store, reason) => {
       syncTrainerChrome();
       if (state.view === 'party') renderPartyView();
-      if (state.view === 'battle' && state.battleMode === 'party') renderPartyBattleView();
+      if (state.view === 'battle' && state.battleMode === 'party' && reason !== 'battle') {
+        renderPartyBattleView();
+      }
+      if (reason === 'battle') {
+        // Clear any rematch badges inside the visible party battle cards without resetting canvas
+        $$('.pb-team-card .rematch-badge').forEach(el => el.remove());
+      }
     });
 
     // Always show the profile selection screen FIRST when opening the app
@@ -8031,6 +8175,10 @@ window.DEX_FIREBASE_CONFIG = {
         </div>`;
     }).join('');
 
+    const rematch = profileMgr.getRematchStatus();
+    const selfUpdated = prof.id === 'link' ? rematch.linkUpdated : rematch.ryloUpdated;
+    const rivalUpdated = rival.id === 'link' ? rematch.linkUpdated : rematch.ryloUpdated;
+
     container.innerHTML = `
       <div class="party-hero" style="--p-accent:${prof.accent}">
         <div class="party-hero-left">
@@ -8040,14 +8188,17 @@ window.DEX_FIREBASE_CONFIG = {
           <div>
             <h1>${escapeHtml(prof.name)}’s Party</h1>
             <div class="party-hero-meta">${party.length} of ${MAX_PARTY} Pokémon · Saved to ${escapeHtml(prof.name)}’s profile</div>
-            <div class="cloud-pill is-${escapeHtml(cloudStatus.code)}" id="party-cloud-pill">
-              <span class="cp-dot" aria-hidden="true"></span>
-              <span>${escapeHtml(cloudStatus.message)}</span>
+            <div class="party-rematch-row">
+              <div class="cloud-pill is-${escapeHtml(cloudStatus.code)}" id="party-cloud-pill" style="margin-top:0;">
+                <span class="cp-dot" aria-hidden="true"></span>
+                <span>${escapeHtml(cloudStatus.message)}</span>
+              </div>
+              ${selfUpdated ? rematchBadgeHtml(`Updated since last battle — rematch ${rival.name}!`) : ''}
             </div>
           </div>
         </div>
         <div class="party-hero-actions">
-          <button class="btn btn-primary btn-sm" id="party-launch-battle" type="button">⚔ Battle Link vs Rylo</button>
+          <button class="btn btn-primary btn-sm" id="party-launch-battle" type="button">${rematch.anyUpdated ? '⚔ Rematch Link vs Rylo' : '⚔ Battle Link vs Rylo'}</button>
           <button class="btn btn-secondary btn-sm" id="party-sync-btn" type="button">Share / Sync</button>
           ${party.length ? `<button class="btn btn-ghost btn-sm" id="party-clear-btn" type="button">Clear Party</button>` : ''}
         </div>
@@ -8075,6 +8226,7 @@ window.DEX_FIREBASE_CONFIG = {
 
         <div class="party-box" style="--p-accent:${rival.accent}">
           <h3>${escapeHtml(rival.name)}’s Party (${rivalParty.length}/${MAX_PARTY})</h3>
+          ${rivalUpdated ? `<div style="margin-bottom:8px;">${rematchBadgeHtml(`${rival.name} updated their party — rematch time!`)}</div>` : ''}
           <p>Partner: ${escapeHtml(rival.avatarName)} · Ready for a 20-second team battle?</p>
           <div class="rival-sprites">
             ${rivalParty.length
@@ -8223,6 +8375,7 @@ window.DEX_FIREBASE_CONFIG = {
           playBtn.textContent = 'Replay';
           overlay.classList.remove('is-hidden');
           $('#btn-pb-start').innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg> Watch Again`;
+          profileMgr.recordPartyBattle();
         } else {
           playBtn.textContent = 'Play';
           overlay.classList.remove('is-hidden');
@@ -8283,7 +8436,8 @@ window.DEX_FIREBASE_CONFIG = {
 
     const res = window.DEX_PARTY_BATTLE.simulatePartyBattle(teamA, teamB, PROFILES.link, PROFILES.rylo);
 
-    const renderTeamBox = (prof, teamState, bst, isWinner) => `
+    const rematch = profileMgr.getRematchStatus();
+    const renderTeamBox = (prof, teamState, bst, isWinner, isUpdated) => `
       <div class="pb-team-card${isWinner ? ' is-winner' : ''}" style="--p-accent:${prof.accent}">
         <div class="pb-team-head">
           <img src="${artworkUrl(prof.avatarId)}" alt="${escapeHtml(prof.avatarName)}" />
@@ -8291,7 +8445,10 @@ window.DEX_FIREBASE_CONFIG = {
             <h3>${escapeHtml(prof.name)}’s Party</h3>
             <div class="pb-meta">${teamState.length} Pokémon · ${bst.toLocaleString()} Total BST</div>
           </div>
-          ${isWinner ? `<span class="winner-ribbon" style="display:inline-flex;">Winner</span>` : ''}
+          <div style="display:flex; flex-direction:column; align-items:flex-end; gap:5px;">
+            ${isWinner ? `<span class="winner-ribbon" style="display:inline-flex;">Winner</span>` : ''}
+            ${isUpdated ? rematchBadgeHtml('Updated — Rematch!') : ''}
+          </div>
         </div>
         <div class="pb-roster">
           ${teamState.map(u => `
@@ -8304,9 +8461,9 @@ window.DEX_FIREBASE_CONFIG = {
       </div>`;
 
     $('#party-versus-grid').innerHTML = `
-      ${renderTeamBox(PROFILES.link, res.teamA, res.bstA, res.winnerSide === 'left')}
+      ${renderTeamBox(PROFILES.link, res.teamA, res.bstA, res.winnerSide === 'left', rematch.linkUpdated)}
       <div class="versus-center"><div class="vs-emblem" aria-hidden="true">VS</div></div>
-      ${renderTeamBox(PROFILES.rylo, res.teamB, res.bstB, res.winnerSide === 'right')}
+      ${renderTeamBox(PROFILES.rylo, res.teamB, res.bstB, res.winnerSide === 'right', rematch.ryloUpdated)}
     `;
 
     $('#pb-verdict').innerHTML = `<span>${escapeHtml(res.winnerProfile.name)}</span> wins the party battle!`;

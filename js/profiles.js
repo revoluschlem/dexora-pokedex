@@ -8,6 +8,34 @@
   const MAX_PARTY = 6;
   const STORAGE_KEY = 'dexora-parties-v1';
   const PROFILE_KEY = 'dexora-active-profile-v1';
+  const LAST_BATTLE_KEY = 'dexora-last-battle-v1';
+
+  function arraysEqual(a, b) {
+    if (!Array.isArray(a) || !Array.isArray(b)) return false;
+    return a.length === b.length && a.every((v, i) => v === b[i]);
+  }
+
+  function loadLastBattle() {
+    try {
+      const raw = localStorage.getItem(LAST_BATTLE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.link) || !Array.isArray(parsed.rylo)) return null;
+      return {
+        link: parsed.link.map(Number),
+        rylo: parsed.rylo.map(Number),
+        at: parsed.at || null
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  function saveLastBattle(snap) {
+    try {
+      localStorage.setItem(LAST_BATTLE_KEY, JSON.stringify(snap));
+    } catch {}
+  }
 
   const PROFILES = {
     link: {
@@ -110,6 +138,7 @@
       this.validIds = new Set(dataList.map(p => p.id));
       this.store = loadFromStorage(this.validIds);
       this.activeId = this.readSavedProfile();
+      this.lastBattle = loadLastBattle();
       this.listeners = new Set();
 
       // Auto-import if opened via a shared #parties=... link
@@ -171,9 +200,9 @@
       return () => this.listeners.delete(fn);
     }
 
-    emit() {
+    emit(reason = 'party') {
       for (const fn of this.listeners) {
-        try { fn(this.activeId, this.store); } catch {}
+        try { fn(this.activeId, this.store, reason); } catch {}
       }
     }
 
@@ -294,6 +323,36 @@
       this.pushCloud('rylo');
       this.emit();
       return true;
+    }
+
+    recordPartyBattle() {
+      const snap = {
+        link: this.store.link.slice(),
+        rylo: this.store.rylo.slice(),
+        at: Date.now()
+      };
+      this.lastBattle = snap;
+      saveLastBattle(snap);
+      this.emit('battle');
+    }
+
+    getRematchStatus() {
+      if (!this.lastBattle) {
+        return {
+          hasBattled: false,
+          linkUpdated: false,
+          ryloUpdated: false,
+          anyUpdated: false
+        };
+      }
+      const linkUpdated = !arraysEqual(this.store.link, this.lastBattle.link);
+      const ryloUpdated = !arraysEqual(this.store.rylo, this.lastBattle.rylo);
+      return {
+        hasBattled: true,
+        linkUpdated,
+        ryloUpdated,
+        anyUpdated: linkUpdated || ryloUpdated
+      };
     }
   }
 

@@ -1052,12 +1052,18 @@
   // ==========================================================================
   // Profile Selection Gate (Link & Rylo)
   // ==========================================================================
+  function rematchBadgeHtml(text) {
+    return `<span class="rematch-badge"><span class="rb-dot" aria-hidden="true"></span>${escapeHtml(text)}</span>`;
+  }
+
   function renderProfileGate() {
     const wrap = $('#profile-cards');
     if (!wrap) return;
+    const rematch = profileMgr.getRematchStatus();
     wrap.innerHTML = ['link', 'rylo'].map(id => {
       const prof = PROFILES[id];
       const partyIds = profileMgr.getParty(id);
+      const isUpdated = id === 'link' ? rematch.linkUpdated : rematch.ryloUpdated;
       const sprites = Array.from({ length: MAX_PARTY }, (_, i) => {
         const pid = partyIds[i];
         const poke = pid ? BY_ID.get(pid) : null;
@@ -1066,7 +1072,7 @@
           : `<span class="profile-party-pip" aria-hidden="true"></span>`;
       }).join('');
       return `
-        <button class="profile-card" data-profile="${id}" type="button" style="--p-accent:${prof.accent}">
+        <button class="profile-card${isUpdated ? ' has-update' : ''}" data-profile="${id}" type="button" style="--p-accent:${prof.accent}">
           <div class="profile-avatar-ring">
             <img src="${artworkUrl(prof.avatarId)}" alt="${escapeHtml(prof.avatarName)}" />
           </div>
@@ -1074,6 +1080,7 @@
           <span class="profile-card-sub">Partner: ${escapeHtml(prof.avatarName)} · ${escapeHtml(prof.tagline)}</span>
           <div class="profile-party-preview">${sprites}</div>
           <span class="profile-count-label">${partyIds.length} / ${MAX_PARTY} Pokémon in party</span>
+          ${isUpdated ? rematchBadgeHtml('Party updated · Time for a rematch!') : ''}
         </button>`;
     }).join('');
   }
@@ -1092,9 +1099,14 @@
   function syncTrainerChrome() {
     const prof = profileMgr.getProfile();
     const party = profileMgr.getParty();
+    const rematch = profileMgr.getRematchStatus();
     const pill = $('#btn-switch-profile');
     if (pill) {
       pill.style.setProperty('--p-accent', prof.accent);
+      pill.classList.toggle('has-update', rematch.anyUpdated);
+      pill.title = rematch.anyUpdated
+        ? 'A party was updated since the last battle — time for a rematch!'
+        : 'Switch trainer profile';
       $('#active-avatar-img').src = miniSpriteUrl(prof.avatarId);
       $('#active-avatar-img').alt = prof.avatarName;
       $('#active-trainer-name').textContent = prof.name;
@@ -1119,10 +1131,16 @@
 
     $('#btn-switch-profile').addEventListener('click', showProfileGate);
 
-    profileMgr.onChange(() => {
+    profileMgr.onChange((_id, _store, reason) => {
       syncTrainerChrome();
       if (state.view === 'party') renderPartyView();
-      if (state.view === 'battle' && state.battleMode === 'party') renderPartyBattleView();
+      if (state.view === 'battle' && state.battleMode === 'party' && reason !== 'battle') {
+        renderPartyBattleView();
+      }
+      if (reason === 'battle') {
+        // Clear any rematch badges inside the visible party battle cards without resetting canvas
+        $$('.pb-team-card .rematch-badge').forEach(el => el.remove());
+      }
     });
 
     // Always show the profile selection screen FIRST when opening the app
@@ -1351,6 +1369,10 @@
         </div>`;
     }).join('');
 
+    const rematch = profileMgr.getRematchStatus();
+    const selfUpdated = prof.id === 'link' ? rematch.linkUpdated : rematch.ryloUpdated;
+    const rivalUpdated = rival.id === 'link' ? rematch.linkUpdated : rematch.ryloUpdated;
+
     container.innerHTML = `
       <div class="party-hero" style="--p-accent:${prof.accent}">
         <div class="party-hero-left">
@@ -1360,14 +1382,17 @@
           <div>
             <h1>${escapeHtml(prof.name)}’s Party</h1>
             <div class="party-hero-meta">${party.length} of ${MAX_PARTY} Pokémon · Saved to ${escapeHtml(prof.name)}’s profile</div>
-            <div class="cloud-pill is-${escapeHtml(cloudStatus.code)}" id="party-cloud-pill">
-              <span class="cp-dot" aria-hidden="true"></span>
-              <span>${escapeHtml(cloudStatus.message)}</span>
+            <div class="party-rematch-row">
+              <div class="cloud-pill is-${escapeHtml(cloudStatus.code)}" id="party-cloud-pill" style="margin-top:0;">
+                <span class="cp-dot" aria-hidden="true"></span>
+                <span>${escapeHtml(cloudStatus.message)}</span>
+              </div>
+              ${selfUpdated ? rematchBadgeHtml(`Updated since last battle — rematch ${rival.name}!`) : ''}
             </div>
           </div>
         </div>
         <div class="party-hero-actions">
-          <button class="btn btn-primary btn-sm" id="party-launch-battle" type="button">⚔ Battle Link vs Rylo</button>
+          <button class="btn btn-primary btn-sm" id="party-launch-battle" type="button">${rematch.anyUpdated ? '⚔ Rematch Link vs Rylo' : '⚔ Battle Link vs Rylo'}</button>
           <button class="btn btn-secondary btn-sm" id="party-sync-btn" type="button">Share / Sync</button>
           ${party.length ? `<button class="btn btn-ghost btn-sm" id="party-clear-btn" type="button">Clear Party</button>` : ''}
         </div>
@@ -1395,6 +1420,7 @@
 
         <div class="party-box" style="--p-accent:${rival.accent}">
           <h3>${escapeHtml(rival.name)}’s Party (${rivalParty.length}/${MAX_PARTY})</h3>
+          ${rivalUpdated ? `<div style="margin-bottom:8px;">${rematchBadgeHtml(`${rival.name} updated their party — rematch time!`)}</div>` : ''}
           <p>Partner: ${escapeHtml(rival.avatarName)} · Ready for a 20-second team battle?</p>
           <div class="rival-sprites">
             ${rivalParty.length
@@ -1543,6 +1569,7 @@
           playBtn.textContent = 'Replay';
           overlay.classList.remove('is-hidden');
           $('#btn-pb-start').innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg> Watch Again`;
+          profileMgr.recordPartyBattle();
         } else {
           playBtn.textContent = 'Play';
           overlay.classList.remove('is-hidden');
@@ -1603,7 +1630,8 @@
 
     const res = window.DEX_PARTY_BATTLE.simulatePartyBattle(teamA, teamB, PROFILES.link, PROFILES.rylo);
 
-    const renderTeamBox = (prof, teamState, bst, isWinner) => `
+    const rematch = profileMgr.getRematchStatus();
+    const renderTeamBox = (prof, teamState, bst, isWinner, isUpdated) => `
       <div class="pb-team-card${isWinner ? ' is-winner' : ''}" style="--p-accent:${prof.accent}">
         <div class="pb-team-head">
           <img src="${artworkUrl(prof.avatarId)}" alt="${escapeHtml(prof.avatarName)}" />
@@ -1611,7 +1639,10 @@
             <h3>${escapeHtml(prof.name)}’s Party</h3>
             <div class="pb-meta">${teamState.length} Pokémon · ${bst.toLocaleString()} Total BST</div>
           </div>
-          ${isWinner ? `<span class="winner-ribbon" style="display:inline-flex;">Winner</span>` : ''}
+          <div style="display:flex; flex-direction:column; align-items:flex-end; gap:5px;">
+            ${isWinner ? `<span class="winner-ribbon" style="display:inline-flex;">Winner</span>` : ''}
+            ${isUpdated ? rematchBadgeHtml('Updated — Rematch!') : ''}
+          </div>
         </div>
         <div class="pb-roster">
           ${teamState.map(u => `
@@ -1624,9 +1655,9 @@
       </div>`;
 
     $('#party-versus-grid').innerHTML = `
-      ${renderTeamBox(PROFILES.link, res.teamA, res.bstA, res.winnerSide === 'left')}
+      ${renderTeamBox(PROFILES.link, res.teamA, res.bstA, res.winnerSide === 'left', rematch.linkUpdated)}
       <div class="versus-center"><div class="vs-emblem" aria-hidden="true">VS</div></div>
-      ${renderTeamBox(PROFILES.rylo, res.teamB, res.bstB, res.winnerSide === 'right')}
+      ${renderTeamBox(PROFILES.rylo, res.teamB, res.bstB, res.winnerSide === 'right', rematch.ryloUpdated)}
     `;
 
     $('#pb-verdict').innerHTML = `<span>${escapeHtml(res.winnerProfile.name)}</span> wins the party battle!`;

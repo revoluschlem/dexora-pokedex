@@ -3248,3 +3248,69 @@ html[data-theme='dark'] .profile-gate::before {
 .cloud-pill.is-error .cp-dot {
   background: var(--danger);
 }
+
+/* Party Updated / Rematch Badge */
+.rematch-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  background: var(--warning-soft);
+  color: var(--warning);
+  border: 1px solid color-mix(in srgb, var(--warning) 30%, transparent);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+}
+
+.rematch-badge .rb-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--warning);
+  flex-shrink: 0;
+  animation: rematchPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes rematchPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.35); opacity: 0.55; }
+}
+
+.profile-card .rematch-badge {
+  margin-top: 12px;
+}
+
+.profile-card.has-update {
+  border-color: color-mix(in srgb, var(--warning) 48%, var(--border));
+}
+
+.trainer-pill {
+  position: relative;
+}
+
+.trainer-update-dot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--warning);
+  border: 2px solid var(--surface);
+  display: none;
+}
+
+.trainer-pill.has-update .trainer-update-dot {
+  display: block;
+}
+
+.party-rematch-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
