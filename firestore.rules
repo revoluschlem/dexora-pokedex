@@ -1,0 +1,37 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function validDexId(ids, idx) {
+      return ids.size() <= idx
+        || (ids[idx] is int && ids[idx] >= 1 && ids[idx] <= 1025);
+    }
+
+    function validPartyDoc(data) {
+      return data.keys().hasOnly(['pokemonIds', 'updatedAt'])
+        && data.keys().hasAll(['pokemonIds', 'updatedAt'])
+        && data.pokemonIds is list
+        && data.pokemonIds.size() <= 6
+        && validDexId(data.pokemonIds, 0)
+        && validDexId(data.pokemonIds, 1)
+        && validDexId(data.pokemonIds, 2)
+        && validDexId(data.pokemonIds, 3)
+        && validDexId(data.pokemonIds, 4)
+        && validDexId(data.pokemonIds, 5)
+        && data.updatedAt is timestamp;
+    }
+
+    // Only allow reading and writing the two trainer party documents
+    match /parties/{profileId} {
+      allow read: if profileId in ['link', 'rylo'];
+      allow create, update: if profileId in ['link', 'rylo']
+        && validPartyDoc(request.resource.data);
+      allow delete: if false;
+    }
+
+    // Block all other collections
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

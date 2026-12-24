@@ -59,6 +59,8 @@
 
   const { PROFILES, MAX_PARTY, ProfileManager } = window.DEX_PROFILES;
   const profileMgr = new ProfileManager(DATA);
+  let cloudSync = null;
+  let cloudStatus = { code: 'unconfigured', message: 'Cloud sync pending Firebase setup — saved locally.' };
 
   let currentAudio = null;
   let toastTimer = null;
@@ -1218,6 +1220,12 @@
     const url = profileMgr.getShareUrl();
     $('#sync-share-url').value = url;
     $('#sync-import-input').value = '';
+    const note = $('#sync-cloud-note');
+    if (note) {
+      note.textContent = cloudStatus.code === 'synced'
+        ? 'Connected to Firebase Firestore — Link’s and Rylo’s parties sync automatically across all devices in real time. You can also copy a share link as an extra backup.'
+        : `${cloudStatus.message} You can also copy a share link to move both parties between devices.`;
+    }
     const modal = $('#sync-modal');
     modal.hidden = false;
     requestAnimationFrame(() => modal.classList.add('is-open'));
@@ -1351,7 +1359,11 @@
           </div>
           <div>
             <h1>${escapeHtml(prof.name)}’s Party</h1>
-            <div class="party-hero-meta">${party.length} of ${MAX_PARTY} Pokémon · Saved automatically to ${escapeHtml(prof.name)}’s profile</div>
+            <div class="party-hero-meta">${party.length} of ${MAX_PARTY} Pokémon · Saved to ${escapeHtml(prof.name)}’s profile</div>
+            <div class="cloud-pill is-${escapeHtml(cloudStatus.code)}" id="party-cloud-pill">
+              <span class="cp-dot" aria-hidden="true"></span>
+              <span>${escapeHtml(cloudStatus.message)}</span>
+            </div>
           </div>
         </div>
         <div class="party-hero-actions">
@@ -1666,6 +1678,26 @@
     initBattleModeTabs();
     initProfileGate();
     syncTrainerChrome();
+
+    if (window.DEX_FIREBASE && window.DEX_FIREBASE.FirestoreSync) {
+      cloudSync = new window.DEX_FIREBASE.FirestoreSync(window.DEX_FIREBASE_CONFIG, {
+        onRemoteParty: (profileId, pokemonIds) => {
+          profileMgr.applyRemoteParty(profileId, pokemonIds);
+          renderProfileGate();
+        },
+        onStatus: (code, message) => {
+          cloudStatus = { code, message };
+          const pill = $('#party-cloud-pill');
+          if (pill) {
+            pill.className = `cloud-pill is-${code}`;
+            const span = pill.querySelector('span:last-child');
+            if (span) span.textContent = message;
+          }
+        }
+      });
+      profileMgr.attachCloudSync(cloudSync);
+      cloudSync.init();
+    }
   }
 
   if (document.readyState === 'loading') {

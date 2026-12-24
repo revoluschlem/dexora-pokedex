@@ -1,0 +1,135 @@
+/* ============================================================================
+   DEXORA — Real-Time Firebase Firestore Sync Adapter
+   Syncs Link's and Rylo's parties across separate devices using Cloud Firestore
+   onSnapshot listeners, with graceful localStorage fallback when offline/unset.
+   ============================================================================ */
+
+(function () {
+  const SDK_VERSION = '10.14.1';
+  const ALLOWED_PROFILES = ['link', 'rylo'];
+
+  function hasValidConfig(cfg) {
+    return !!(
+      cfg &&
+      typeof cfg.apiKey === 'string' && cfg.apiKey.trim().length > 10 &&
+      typeof cfg.projectId === 'string' && cfg.projectId.trim().length > 2
+    );
+  }
+
+  class FirestoreSync {
+    constructor(config, callbacks = {}) {
+      this.config = config || null;
+      this.onRemoteParty = callbacks.onRemoteParty || (() => {});
+      this.onStatus = callbacks.onStatus || (() => {});
+      this.configured = hasValidConfig(this.config);
+      this.status = this.configured ? 'connecting' : 'unconfigured';
+      this.statusMessage = this.configured
+        ? 'Connecting to cloud database…'
+        : 'Cloud sync pending Firebase setup (saving locally on this device).';
+      this.db = null;
+      this.fs = null;
+      this.ready = false;
+      this.unsubs = [];
+      this.initPromise = null;
+    }
+
+    setStatus(status, message) {
+      this.status = status;
+      this.statusMessage = message;
+      try { this.onStatus(status, message); } catch {}
+    }
+
+    async init() {
+      if (!this.configured) {
+        this.setStatus('unconfigured', 'Cloud sync not connected yet — saved on this device.');
+        return false;
+      }
+      if (this.initPromise) return this.initPromise;
+
+      this.initPromise = (async () => {
+        try {
+          this.setStatus('connecting', 'Connecting to cloud database…');
+          const [{ initializeApp, getApps }, fs] = await Promise.all([
+            import(`https://www.gstatic.com/firebasejs/${SDK_VERSION}/firebase-app.js`),
+            import(`https://www.gstatic.com/firebasejs/${SDK_VERSION}/firebase-firestore.js`)
+          ]);
+          const app = getApps().length ? getApps()[0] : initializeApp(this.config);
+          this.db = fs.getFirestore(app);
+          this.fs = fs;
+          this.ready = true;
+
+          let initialSnapshots = 0;
+          for (const profileId of ALLOWED_PROFILES) {
+            const ref = fs.doc(this.db, 'parties', profileId);
+            const unsub = fs.onSnapshot(
+              ref,
+              (snap) => {
+                initialSnapshots++;
+                if (snap.exists()) {
+                  const data = snap.data();
+                  if (Array.isArray(data.pokemonIds)) {
+                    this.onRemoteParty(profileId, data.pokemonIds, data.updatedAt || null);
+                  }
+                }
+                if (initialSnapshots >= 1) {
+                  this.setStatus('synced', 'Cloud synced · Live across devices');
+                }
+              },
+              (err) => {
+                console.warn('Firestore listener error:', err);
+                this.setStatus('error', 'Cloud sync interrupted — using local copy.');
+              }
+            );
+            this.unsubs.push(unsub);
+          }
+
+          return true;
+        } catch (err) {
+          console.warn('Firebase init failed:', err);
+          this.setStatus('error', 'Could not reach cloud database — saved locally.');
+          return false;
+        }
+      })();
+
+      return this.initPromise;
+    }
+
+    async saveParty(profileId, pokemonIds) {
+      if (!ALLOWED_PROFILES.includes(profileId)) return false;
+      if (!this.configured) return false;
+      if (!this.ready) await this.init();
+      if (!this.ready || !this.db || !this.fs) return false;
+
+      try {
+        this.setStatus('syncing', 'Saving to cloud…');
+        const cleanIds = pokemonIds
+          .map(Number)
+          .filter(id => Number.isInteger(id) && id >= 1 && id <= 1025)
+          .slice(0, 6);
+        const ref = this.fs.doc(this.db, 'parties', profileId);
+        await this.fs.setDoc(ref, {
+          pokemonIds: cleanIds,
+          updatedAt: this.fs.serverTimestamp()
+        });
+        this.setStatus('synced', 'Cloud synced · Live across devices');
+        return true;
+      } catch (err) {
+        console.warn('Firestore save failed:', err);
+        this.setStatus('error', 'Cloud save failed — kept locally.');
+        return false;
+      }
+    }
+
+    destroy() {
+      for (const unsub of this.unsubs) {
+        try { unsub(); } catch {}
+      }
+      this.unsubs = [];
+    }
+  }
+
+  window.DEX_FIREBASE = {
+    FirestoreSync,
+    hasValidConfig
+  };
+})();

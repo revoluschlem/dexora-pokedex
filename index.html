@@ -522,8 +522,8 @@
   <!-- Share / Sync Parties Modal -->
   <div class="modal-overlay" id="sync-modal" role="dialog" aria-modal="true" aria-labelledby="sync-title" hidden>
     <div class="modal-dialog compact-dialog">
-      <h3 id="sync-title">Save &amp; Share Parties Across Devices</h3>
-      <p>Parties save automatically in this browser’s local storage (no server database is attached to static GitHub Pages hosting). Copy this link to open both Link’s and Rylo’s current parties on another device.</p>
+      <h3 id="sync-title">Cloud Sync &amp; Share Parties</h3>
+      <p id="sync-cloud-note">Parties sync automatically across Link’s and Rylo’s devices once Firebase Firestore is connected. You can also copy a share link as a backup anytime.</p>
       <div style="display:flex; gap:8px;">
         <input id="sync-share-url" class="combo-input" type="text" readonly aria-label="Shareable party link" />
         <button class="btn btn-primary btn-sm" id="sync-copy-btn" type="button">Copy Link</button>
@@ -555,6 +555,8 @@
   <!-- Data & Scripts -->
   <script src="data/pokemon-data.js"></script>
   <script src="js/constants.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/firebase-sync.js"></script>
   <script src="js/profiles.js"></script>
   <script src="js/battle-engine.js"></script>
   <script src="js/battle-canvas.js"></script>

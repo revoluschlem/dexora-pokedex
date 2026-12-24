@@ -3207,3 +3207,44 @@ html[data-theme='dark'] .profile-gate::before {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Cloud Sync Status Pill */
+.cloud-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: var(--surface-inset);
+  color: var(--ink-muted);
+  border: 1px solid var(--border);
+  margin-top: 8px;
+}
+
+.cloud-pill .cp-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink-muted);
+}
+
+.cloud-pill.is-synced {
+  background: var(--success-soft);
+  color: var(--success);
+  border-color: color-mix(in srgb, var(--success) 26%, transparent);
+}
+
+.cloud-pill.is-synced .cp-dot {
+  background: var(--success);
+}
+
+.cloud-pill.is-syncing .cp-dot,
+.cloud-pill.is-connecting .cp-dot {
+  background: var(--warning);
+}
+
+.cloud-pill.is-error .cp-dot {
+  background: var(--danger);
+}

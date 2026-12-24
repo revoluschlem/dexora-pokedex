@@ -145,6 +145,27 @@
       }
     }
 
+    attachCloudSync(sync) {
+      this.cloudSync = sync;
+    }
+
+    pushCloud(key) {
+      if (!this.cloudSync) return;
+      this.cloudSync.saveParty(key, this.store[key]);
+    }
+
+    applyRemoteParty(profileId, pokemonIds) {
+      if (!PROFILES[profileId]) return;
+      const clean = sanitizeIds(pokemonIds, this.validIds);
+      const prev = this.store[profileId];
+      if (prev.length === clean.length && prev.every((v, i) => v === clean[i])) {
+        return;
+      }
+      this.store[profileId] = clean;
+      saveToStorage(this.store);
+      this.emit();
+    }
+
     onChange(fn) {
       this.listeners.add(fn);
       return () => this.listeners.delete(fn);
@@ -194,6 +215,7 @@
       }
       list.push(pid);
       saveToStorage(this.store);
+      this.pushCloud(key);
       this.emit();
       return { ok: true, reason: 'added', party: list.slice() };
     }
@@ -204,6 +226,7 @@
       if (index < 0 || index >= list.length) return false;
       list.splice(index, 1);
       saveToStorage(this.store);
+      this.pushCloud(key);
       this.emit();
       return true;
     }
@@ -226,6 +249,7 @@
       const [item] = list.splice(fromIdx, 1);
       list.splice(toIdx, 0, item);
       saveToStorage(this.store);
+      this.pushCloud(key);
       this.emit();
       return true;
     }
@@ -238,6 +262,7 @@
       const key = PROFILES[id] ? id : 'link';
       this.store[key] = [];
       saveToStorage(this.store);
+      this.pushCloud(key);
       this.emit();
     }
 
@@ -245,6 +270,8 @@
       this.store.link = PROFILES.link.sampleParty.slice();
       this.store.rylo = PROFILES.rylo.sampleParty.slice();
       saveToStorage(this.store);
+      this.pushCloud('link');
+      this.pushCloud('rylo');
       this.emit();
     }
 
@@ -263,6 +290,8 @@
       this.store.link = decoded.link;
       this.store.rylo = decoded.rylo;
       saveToStorage(this.store);
+      this.pushCloud('link');
+      this.pushCloud('rylo');
       this.emit();
       return true;
     }

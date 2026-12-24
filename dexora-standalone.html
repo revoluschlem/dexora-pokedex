@@ -3234,6 +3234,47 @@ html[data-theme='dark'] .profile-gate::before {
   }
 }
 
+/* Cloud Sync Status Pill */
+.cloud-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: var(--surface-inset);
+  color: var(--ink-muted);
+  border: 1px solid var(--border);
+  margin-top: 8px;
+}
+
+.cloud-pill .cp-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink-muted);
+}
+
+.cloud-pill.is-synced {
+  background: var(--success-soft);
+  color: var(--success);
+  border-color: color-mix(in srgb, var(--success) 26%, transparent);
+}
+
+.cloud-pill.is-synced .cp-dot {
+  background: var(--success);
+}
+
+.cloud-pill.is-syncing .cp-dot,
+.cloud-pill.is-connecting .cp-dot {
+  background: var(--warning);
+}
+
+.cloud-pill.is-error .cp-dot {
+  background: var(--danger);
+}
+
 </style>
 </head>
 <body>
@@ -3733,8 +3774,8 @@ html[data-theme='dark'] .profile-gate::before {
   <!-- Share / Sync Parties Modal -->
   <div class="modal-overlay" id="sync-modal" role="dialog" aria-modal="true" aria-labelledby="sync-title" hidden>
     <div class="modal-dialog compact-dialog">
-      <h3 id="sync-title">Save &amp; Share Parties Across Devices</h3>
-      <p>Parties save automatically in this browser’s local storage (no server database is attached to static GitHub Pages hosting). Copy this link to open both Link’s and Rylo’s current parties on another device.</p>
+      <h3 id="sync-title">Cloud Sync &amp; Share Parties</h3>
+      <p id="sync-cloud-note">Parties sync automatically across Link’s and Rylo’s devices once Firebase Firestore is connected. You can also copy a share link as a backup anytime.</p>
       <div style="display:flex; gap:8px;">
         <input id="sync-share-url" class="combo-input" type="text" readonly aria-label="Shareable party link" />
         <button class="btn btn-primary btn-sm" id="sync-copy-btn" type="button">Copy Link</button>
@@ -3959,6 +4000,162 @@ window.POKEDEX_DATA = [{"id":1,"slug":"bulbasaur","n":"Bulbasaur","g":1,"t":["gr
 </script>
   <script>
 /* ============================================================================
+   DEXORA — Firebase Configuration (Public Client Identifiers)
+   Paste your Firebase web app config values here to enable live cross-device
+   syncing between Link and Rylo via Cloud Firestore.
+   Security is enforced by firestore.rules (not by hiding these values).
+   ============================================================================ */
+
+window.DEX_FIREBASE_CONFIG = {
+  apiKey: "",
+  authDomain: "",
+  projectId: "",
+  storageBucket: "",
+  messagingSenderId: "",
+  appId: ""
+};
+
+</script>
+  <script>
+/* ============================================================================
+   DEXORA — Real-Time Firebase Firestore Sync Adapter
+   Syncs Link's and Rylo's parties across separate devices using Cloud Firestore
+   onSnapshot listeners, with graceful localStorage fallback when offline/unset.
+   ============================================================================ */
+
+(function () {
+  const SDK_VERSION = '10.14.1';
+  const ALLOWED_PROFILES = ['link', 'rylo'];
+
+  function hasValidConfig(cfg) {
+    return !!(
+      cfg &&
+      typeof cfg.apiKey === 'string' && cfg.apiKey.trim().length > 10 &&
+      typeof cfg.projectId === 'string' && cfg.projectId.trim().length > 2
+    );
+  }
+
+  class FirestoreSync {
+    constructor(config, callbacks = {}) {
+      this.config = config || null;
+      this.onRemoteParty = callbacks.onRemoteParty || (() => {});
+      this.onStatus = callbacks.onStatus || (() => {});
+      this.configured = hasValidConfig(this.config);
+      this.status = this.configured ? 'connecting' : 'unconfigured';
+      this.statusMessage = this.configured
+        ? 'Connecting to cloud database…'
+        : 'Cloud sync pending Firebase setup (saving locally on this device).';
+      this.db = null;
+      this.fs = null;
+      this.ready = false;
+      this.unsubs = [];
+      this.initPromise = null;
+    }
+
+    setStatus(status, message) {
+      this.status = status;
+      this.statusMessage = message;
+      try { this.onStatus(status, message); } catch {}
+    }
+
+    async init() {
+      if (!this.configured) {
+        this.setStatus('unconfigured', 'Cloud sync not connected yet — saved on this device.');
+        return false;
+      }
+      if (this.initPromise) return this.initPromise;
+
+      this.initPromise = (async () => {
+        try {
+          this.setStatus('connecting', 'Connecting to cloud database…');
+          const [{ initializeApp, getApps }, fs] = await Promise.all([
+            import(`https://www.gstatic.com/firebasejs/${SDK_VERSION}/firebase-app.js`),
+            import(`https://www.gstatic.com/firebasejs/${SDK_VERSION}/firebase-firestore.js`)
+          ]);
+          const app = getApps().length ? getApps()[0] : initializeApp(this.config);
+          this.db = fs.getFirestore(app);
+          this.fs = fs;
+          this.ready = true;
+
+          let initialSnapshots = 0;
+          for (const profileId of ALLOWED_PROFILES) {
+            const ref = fs.doc(this.db, 'parties', profileId);
+            const unsub = fs.onSnapshot(
+              ref,
+              (snap) => {
+                initialSnapshots++;
+                if (snap.exists()) {
+                  const data = snap.data();
+                  if (Array.isArray(data.pokemonIds)) {
+                    this.onRemoteParty(profileId, data.pokemonIds, data.updatedAt || null);
+                  }
+                }
+                if (initialSnapshots >= 1) {
+                  this.setStatus('synced', 'Cloud synced · Live across devices');
+                }
+              },
+              (err) => {
+                console.warn('Firestore listener error:', err);
+                this.setStatus('error', 'Cloud sync interrupted — using local copy.');
+              }
+            );
+            this.unsubs.push(unsub);
+          }
+
+          return true;
+        } catch (err) {
+          console.warn('Firebase init failed:', err);
+          this.setStatus('error', 'Could not reach cloud database — saved locally.');
+          return false;
+        }
+      })();
+
+      return this.initPromise;
+    }
+
+    async saveParty(profileId, pokemonIds) {
+      if (!ALLOWED_PROFILES.includes(profileId)) return false;
+      if (!this.configured) return false;
+      if (!this.ready) await this.init();
+      if (!this.ready || !this.db || !this.fs) return false;
+
+      try {
+        this.setStatus('syncing', 'Saving to cloud…');
+        const cleanIds = pokemonIds
+          .map(Number)
+          .filter(id => Number.isInteger(id) && id >= 1 && id <= 1025)
+          .slice(0, 6);
+        const ref = this.fs.doc(this.db, 'parties', profileId);
+        await this.fs.setDoc(ref, {
+          pokemonIds: cleanIds,
+          updatedAt: this.fs.serverTimestamp()
+        });
+        this.setStatus('synced', 'Cloud synced · Live across devices');
+        return true;
+      } catch (err) {
+        console.warn('Firestore save failed:', err);
+        this.setStatus('error', 'Cloud save failed — kept locally.');
+        return false;
+      }
+    }
+
+    destroy() {
+      for (const unsub of this.unsubs) {
+        try { unsub(); } catch {}
+      }
+      this.unsubs = [];
+    }
+  }
+
+  window.DEX_FIREBASE = {
+    FirestoreSync,
+    hasValidConfig
+  };
+})();
+
+</script>
+  <script>
+/* ============================================================================
    DEXORA — Trainer Profiles & Party Storage (Link & Rylo)
    Persists parties in localStorage with max 6 Pokémon per trainer,
    plus shareable URL-hash sync links to move parties across devices.
@@ -4105,6 +4302,27 @@ window.POKEDEX_DATA = [{"id":1,"slug":"bulbasaur","n":"Bulbasaur","g":1,"t":["gr
       }
     }
 
+    attachCloudSync(sync) {
+      this.cloudSync = sync;
+    }
+
+    pushCloud(key) {
+      if (!this.cloudSync) return;
+      this.cloudSync.saveParty(key, this.store[key]);
+    }
+
+    applyRemoteParty(profileId, pokemonIds) {
+      if (!PROFILES[profileId]) return;
+      const clean = sanitizeIds(pokemonIds, this.validIds);
+      const prev = this.store[profileId];
+      if (prev.length === clean.length && prev.every((v, i) => v === clean[i])) {
+        return;
+      }
+      this.store[profileId] = clean;
+      saveToStorage(this.store);
+      this.emit();
+    }
+
     onChange(fn) {
       this.listeners.add(fn);
       return () => this.listeners.delete(fn);
@@ -4154,6 +4372,7 @@ window.POKEDEX_DATA = [{"id":1,"slug":"bulbasaur","n":"Bulbasaur","g":1,"t":["gr
       }
       list.push(pid);
       saveToStorage(this.store);
+      this.pushCloud(key);
       this.emit();
       return { ok: true, reason: 'added', party: list.slice() };
     }
@@ -4164,6 +4383,7 @@ window.POKEDEX_DATA = [{"id":1,"slug":"bulbasaur","n":"Bulbasaur","g":1,"t":["gr
       if (index < 0 || index >= list.length) return false;
       list.splice(index, 1);
       saveToStorage(this.store);
+      this.pushCloud(key);
       this.emit();
       return true;
     }
@@ -4186,6 +4406,7 @@ window.POKEDEX_DATA = [{"id":1,"slug":"bulbasaur","n":"Bulbasaur","g":1,"t":["gr
       const [item] = list.splice(fromIdx, 1);
       list.splice(toIdx, 0, item);
       saveToStorage(this.store);
+      this.pushCloud(key);
       this.emit();
       return true;
     }
@@ -4198,6 +4419,7 @@ window.POKEDEX_DATA = [{"id":1,"slug":"bulbasaur","n":"Bulbasaur","g":1,"t":["gr
       const key = PROFILES[id] ? id : 'link';
       this.store[key] = [];
       saveToStorage(this.store);
+      this.pushCloud(key);
       this.emit();
     }
 
@@ -4205,6 +4427,8 @@ window.POKEDEX_DATA = [{"id":1,"slug":"bulbasaur","n":"Bulbasaur","g":1,"t":["gr
       this.store.link = PROFILES.link.sampleParty.slice();
       this.store.rylo = PROFILES.rylo.sampleParty.slice();
       saveToStorage(this.store);
+      this.pushCloud('link');
+      this.pushCloud('rylo');
       this.emit();
     }
 
@@ -4223,6 +4447,8 @@ window.POKEDEX_DATA = [{"id":1,"slug":"bulbasaur","n":"Bulbasaur","g":1,"t":["gr
       this.store.link = decoded.link;
       this.store.rylo = decoded.rylo;
       saveToStorage(this.store);
+      this.pushCloud('link');
+      this.pushCloud('rylo');
       this.emit();
       return true;
     }
@@ -6515,6 +6741,8 @@ window.POKEDEX_DATA = [{"id":1,"slug":"bulbasaur","n":"Bulbasaur","g":1,"t":["gr
 
   const { PROFILES, MAX_PARTY, ProfileManager } = window.DEX_PROFILES;
   const profileMgr = new ProfileManager(DATA);
+  let cloudSync = null;
+  let cloudStatus = { code: 'unconfigured', message: 'Cloud sync pending Firebase setup — saved locally.' };
 
   let currentAudio = null;
   let toastTimer = null;
@@ -7674,6 +7902,12 @@ window.POKEDEX_DATA = [{"id":1,"slug":"bulbasaur","n":"Bulbasaur","g":1,"t":["gr
     const url = profileMgr.getShareUrl();
     $('#sync-share-url').value = url;
     $('#sync-import-input').value = '';
+    const note = $('#sync-cloud-note');
+    if (note) {
+      note.textContent = cloudStatus.code === 'synced'
+        ? 'Connected to Firebase Firestore — Link’s and Rylo’s parties sync automatically across all devices in real time. You can also copy a share link as an extra backup.'
+        : `${cloudStatus.message} You can also copy a share link to move both parties between devices.`;
+    }
     const modal = $('#sync-modal');
     modal.hidden = false;
     requestAnimationFrame(() => modal.classList.add('is-open'));
@@ -7807,7 +8041,11 @@ window.POKEDEX_DATA = [{"id":1,"slug":"bulbasaur","n":"Bulbasaur","g":1,"t":["gr
           </div>
           <div>
             <h1>${escapeHtml(prof.name)}’s Party</h1>
-            <div class="party-hero-meta">${party.length} of ${MAX_PARTY} Pokémon · Saved automatically to ${escapeHtml(prof.name)}’s profile</div>
+            <div class="party-hero-meta">${party.length} of ${MAX_PARTY} Pokémon · Saved to ${escapeHtml(prof.name)}’s profile</div>
+            <div class="cloud-pill is-${escapeHtml(cloudStatus.code)}" id="party-cloud-pill">
+              <span class="cp-dot" aria-hidden="true"></span>
+              <span>${escapeHtml(cloudStatus.message)}</span>
+            </div>
           </div>
         </div>
         <div class="party-hero-actions">
@@ -8122,6 +8360,26 @@ window.POKEDEX_DATA = [{"id":1,"slug":"bulbasaur","n":"Bulbasaur","g":1,"t":["gr
     initBattleModeTabs();
     initProfileGate();
     syncTrainerChrome();
+
+    if (window.DEX_FIREBASE && window.DEX_FIREBASE.FirestoreSync) {
+      cloudSync = new window.DEX_FIREBASE.FirestoreSync(window.DEX_FIREBASE_CONFIG, {
+        onRemoteParty: (profileId, pokemonIds) => {
+          profileMgr.applyRemoteParty(profileId, pokemonIds);
+          renderProfileGate();
+        },
+        onStatus: (code, message) => {
+          cloudStatus = { code, message };
+          const pill = $('#party-cloud-pill');
+          if (pill) {
+            pill.className = `cloud-pill is-${code}`;
+            const span = pill.querySelector('span:last-child');
+            if (span) span.textContent = message;
+          }
+        }
+      });
+      profileMgr.attachCloudSync(cloudSync);
+      cloudSync.init();
+    }
   }
 
   if (document.readyState === 'loading') {
