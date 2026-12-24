@@ -26,6 +26,35 @@
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
+  <!-- Profile Selection Gate (shows first) -->
+  <div class="profile-gate" id="profile-gate" role="dialog" aria-modal="true" aria-labelledby="profile-gate-title">
+    <button class="icon-btn theme-toggle gate-theme-btn" id="gate-theme-toggle" type="button" title="Toggle light/dark mode" aria-label="Toggle light and dark theme">
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+    </button>
+
+    <div class="profile-gate-inner">
+      <div class="gate-brand">
+        <svg class="brand-mark" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <circle cx="18" cy="18" r="16" stroke="currentColor" stroke-width="2.2" />
+          <path d="M2 18a16 16 0 0 1 32 0H2Z" fill="var(--accent)" />
+          <path d="M2 18h32" stroke="currentColor" stroke-width="2.2" />
+          <circle cx="18" cy="18" r="5.5" fill="var(--surface)" stroke="currentColor" stroke-width="2.2" />
+          <circle cx="18" cy="18" r="2.2" fill="currentColor" />
+        </svg>
+        <span>Dexora</span>
+      </div>
+      <h1 class="gate-title" id="profile-gate-title">Who’s using Dexora?</h1>
+      <p class="gate-sub">Choose your trainer profile to manage your 6-Pokémon party and battle each other.</p>
+
+      <div class="profile-cards" id="profile-cards">
+        <!-- Populated dynamically with Link (Pikachu) and Rylo (Grookey) -->
+      </div>
+
+      <p class="gate-note">No password needed · Each trainer’s party is saved automatically in your browser.</p>
+    </div>
+  </div>
+
   <!-- Sticky Top Navigation -->
   <header class="site-header">
     <div class="container header-inner">
@@ -48,13 +77,21 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
           <span>Explore<span class="nav-label-full"> Dex</span></span>
         </button>
+        <button class="nav-btn" id="nav-party" data-view="party" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Party <span class="nav-party-badge" id="nav-party-count">0/6</span></span>
+        </button>
         <button class="nav-btn" id="nav-battle" data-view="battle" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/><path d="M5 14l4 4"/><path d="m7 17-3 3"/><path d="m3 19 2 2"/></svg>
-          <span>Who Would Win</span>
+          <span>Battles</span>
         </button>
       </nav>
 
       <div class="header-actions">
+        <button class="trainer-pill" id="btn-switch-profile" type="button" title="Switch trainer profile">
+          <img id="active-avatar-img" alt="" />
+          <span id="active-trainer-name">Link</span>
+        </button>
         <button class="icon-btn" id="btn-random-pokemon" type="button" title="Random Pokémon" aria-label="Inspect random Pokémon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/></svg>
         </button>
@@ -226,16 +263,25 @@
     </section>
 
     <!-- ====================================================================
-         VIEW 2: WHO WOULD WIN (Predictor + 10-Second Animated Video Arena)
+         VIEW 2: MY PARTY (6-Pokémon Builder for Link & Rylo)
+         ==================================================================== -->
+    <section id="view-party" class="view-panel">
+      <div class="container party-section" id="party-container">
+        <!-- Populated dynamically by js/app.js -->
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         VIEW 3: BATTLES (1v1 10s + Party Battle Link vs Rylo 20s)
          ==================================================================== -->
     <section id="view-battle" class="view-panel">
       <div class="container battle-section">
         <div class="battle-intro">
           <div>
             <h1>Who Would Win?</h1>
-            <p>Pick any two of the 1,025 Pokémon to forecast the matchup using type effectiveness, STAB offense, defensive bulk, and speed—then watch a 10-second animated battle right in your browser.</p>
+            <p>Forecast any 1v1 matchup (10-second battle) or pit <strong>Link’s party</strong> against <strong>Rylo’s party</strong> in a full 20-second animated team battle.</p>
           </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap;" id="battle-header-actions">
             <button class="btn btn-secondary btn-sm" id="btn-random-matchup" type="button">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/></svg>
               Random Matchup
@@ -243,6 +289,12 @@
           </div>
         </div>
 
+        <div class="battle-mode-switch" role="tablist" aria-label="Battle mode">
+          <button class="battle-mode-btn is-active" id="battle-mode-1v1" data-bmode="1v1" type="button" role="tab" aria-selected="true">1v1 Matchup · 10s</button>
+          <button class="battle-mode-btn" id="battle-mode-party" data-bmode="party" type="button" role="tab" aria-selected="false">Party Battle · Link vs Rylo · 20s</button>
+        </div>
+
+        <div id="battle-panel-1v1">
         <div class="preset-strip" aria-label="Popular battle matchups">
           <span class="preset-label">Featured</span>
           <button class="preset-btn" data-pair="6,9" type="button">Charizard vs Blastoise</button>
@@ -360,6 +412,74 @@
             <strong>How the 10-second battle works:</strong> Dexora renders a real-time 1280×720 HTML5 Canvas battle directly in your browser using official artwork, custom elemental attack effects, hit-stop flashes, and synchronized HP bars—no external API keys required.
           </div>
         </div>
+        </div>
+
+        <!-- Party Battle Panel (Link vs Rylo · 20s) -->
+        <div id="battle-panel-party" hidden>
+          <div id="party-battle-empty"></div>
+
+          <div id="party-battle-arena" hidden>
+            <div class="party-versus-grid" id="party-versus-grid"></div>
+
+            <div class="prediction-card" id="pb-prediction-card">
+              <div class="prediction-head">
+                <h2 class="prediction-verdict" id="pb-verdict">Calculating team battle…</h2>
+                <span class="dex-code" id="pb-confidence"></span>
+              </div>
+              <div class="prob-bar-wrap">
+                <div class="prob-labels">
+                  <span id="pb-prob-left">—</span>
+                  <span id="pb-prob-right">—</span>
+                </div>
+                <div class="prob-track" role="img" aria-label="Party battle win probability">
+                  <div class="prob-seg" id="pb-seg-left" style="width:50%"></div>
+                  <div class="prob-seg" id="pb-seg-right" style="width:50%"></div>
+                </div>
+              </div>
+              <div>
+                <h4 style="margin:0 0 12px; font-family:var(--font-display); font-size:0.95rem;">Team Battle Breakdown</h4>
+                <ul class="reasons-list" id="pb-reasons-list" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:11px;"></ul>
+              </div>
+            </div>
+
+            <div class="cinema-card">
+              <div class="cinema-head">
+                <div>
+                  <h2>20-Second Party Battle Simulation</h2>
+                  <p>Full sequential team battle featuring knockouts, switch-ins, and live Pokéball counters for Link vs Rylo.</p>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <button class="pill-toggle is-on" id="btn-pb-sfx" type="button">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                    Battle SFX
+                  </button>
+                </div>
+              </div>
+
+              <div class="cinema-frame">
+                <canvas id="party-battle-canvas" width="1280" height="720" aria-label="20-second animated party battle"></canvas>
+                <div class="cinema-overlay-start" id="pb-overlay">
+                  <button class="play-big-btn" id="btn-pb-start" type="button">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+                    Watch 20s Party Battle
+                  </button>
+                  <span class="cinema-overlay-note">Link’s Party vs Rylo’s Party · 1280 × 720 animation</span>
+                </div>
+              </div>
+
+              <div class="cinema-controls">
+                <button class="btn btn-secondary btn-sm" id="btn-pb-play-pause" type="button">Play</button>
+                <button class="btn btn-ghost btn-sm" id="btn-pb-replay" type="button">Replay</button>
+                <div class="scrubber-wrap">
+                  <input id="pb-scrubber" class="scrubber" type="range" min="0" max="20" step="0.04" value="0" aria-label="Party battle timeline" />
+                  <span class="time-code" id="pb-time">0.0s / 20.0s</span>
+                </div>
+              </div>
+
+              <div class="pb-round-log" id="pb-round-log" aria-label="Party battle play-by-play log"></div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   </main>
@@ -372,8 +492,9 @@
           <button class="btn btn-ghost btn-sm" id="modal-prev" type="button" aria-label="Previous Pokémon">← Prev</button>
           <button class="btn btn-ghost btn-sm" id="modal-next" type="button" aria-label="Next Pokémon">Next →</button>
         </div>
-        <div class="modal-nav-group">
-          <button class="btn btn-secondary btn-sm" id="modal-send-battle" type="button">Battle with this Pokémon</button>
+        <div class="modal-nav-group" style="flex-wrap:wrap; justify-content:flex-end;">
+          <button class="btn btn-primary btn-sm" id="modal-party-btn" type="button">+ Add to Party</button>
+          <button class="btn btn-secondary btn-sm" id="modal-send-battle" type="button">1v1 Battle</button>
           <button class="icon-btn" id="modal-close" type="button" aria-label="Close modal">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
           </button>
@@ -381,6 +502,41 @@
       </div>
       <div class="modal-scroll" id="modal-scroll">
         <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Party Full Warning Modal (max 6) -->
+  <div class="modal-overlay" id="party-full-modal" role="alertdialog" aria-modal="true" aria-labelledby="pf-title" hidden>
+    <div class="modal-dialog compact-dialog">
+      <h3 id="pf-title">Your party is full (6/6)</h3>
+      <p id="pf-desc">You need to remove one Pokémon from your party before adding another.</p>
+      <div class="full-party-list" id="pf-list"></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; margin-top:4px;">
+        <button class="btn btn-ghost btn-sm" id="pf-cancel" type="button">Cancel</button>
+        <button class="btn btn-primary btn-sm" id="pf-go-party" type="button">Go to My Party</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Share / Sync Parties Modal -->
+  <div class="modal-overlay" id="sync-modal" role="dialog" aria-modal="true" aria-labelledby="sync-title" hidden>
+    <div class="modal-dialog compact-dialog">
+      <h3 id="sync-title">Save &amp; Share Parties Across Devices</h3>
+      <p>Parties save automatically in this browser’s local storage (no server database is attached to static GitHub Pages hosting). Copy this link to open both Link’s and Rylo’s current parties on another device.</p>
+      <div style="display:flex; gap:8px;">
+        <input id="sync-share-url" class="combo-input" type="text" readonly aria-label="Shareable party link" />
+        <button class="btn btn-primary btn-sm" id="sync-copy-btn" type="button">Copy Link</button>
+      </div>
+      <div style="border-top:1px solid var(--border); padding-top:12px; margin-top:4px;">
+        <label for="sync-import-input" style="display:block; font-size:0.78rem; font-weight:700; color:var(--ink-muted); margin-bottom:6px; text-transform:uppercase; letter-spacing:0.05em;">Import a shared link or code</label>
+        <div style="display:flex; gap:8px;">
+          <input id="sync-import-input" class="combo-input" type="text" placeholder="Paste share link or code…" />
+          <button class="btn btn-secondary btn-sm" id="sync-import-btn" type="button">Import</button>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; margin-top:4px;">
+        <button class="btn btn-ghost btn-sm" id="sync-close" type="button">Close</button>
       </div>
     </div>
   </div>
@@ -399,8 +555,10 @@
   <!-- Data & Scripts -->
   <script src="data/pokemon-data.js"></script>
   <script src="js/constants.js"></script>
+  <script src="js/profiles.js"></script>
   <script src="js/battle-engine.js"></script>
   <script src="js/battle-canvas.js"></script>
+  <script src="js/party-battle.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

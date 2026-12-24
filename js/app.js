@@ -52,12 +52,18 @@
     modalShiny: false,
     modalStatView: 'bar',
     battleLeftId: 6,   // Charizard
-    battleRightId: 9   // Blastoise
+    battleRightId: 9,  // Blastoise
+    battleMode: '1v1',
+    pendingAddId: null
   };
+
+  const { PROFILES, MAX_PARTY, ProfileManager } = window.DEX_PROFILES;
+  const profileMgr = new ProfileManager(DATA);
 
   let currentAudio = null;
   let toastTimer = null;
   let renderer = null;
+  let partyRenderer = null;
 
   // Helpers
   const $ = (sel) => document.querySelector(sel);
@@ -69,7 +75,7 @@
     el.textContent = msg;
     el.classList.add('is-open');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('is-open'), 2600);
+    toastTimer = setTimeout(() => el.classList.remove('is-open'), 2800);
   }
 
   function playCry(id) {
@@ -112,13 +118,17 @@
   // ==========================================================================
   // Theme & Navigation
   // ==========================================================================
+  function toggleTheme() {
+    const cur = document.documentElement.getAttribute('data-theme') || 'light';
+    const next = cur === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    try { localStorage.setItem('dexora-theme', next); } catch {}
+  }
+
   function initTheme() {
-    $('#btn-theme-toggle').addEventListener('click', () => {
-      const cur = document.documentElement.getAttribute('data-theme') || 'light';
-      const next = cur === 'dark' ? 'light' : 'dark';
-      document.documentElement.setAttribute('data-theme', next);
-      try { localStorage.setItem('dexora-theme', next); } catch {}
-    });
+    $('#btn-theme-toggle').addEventListener('click', toggleTheme);
+    const gateBtn = $('#gate-theme-toggle');
+    if (gateBtn) gateBtn.addEventListener('click', toggleTheme);
   }
 
   function switchView(view) {
@@ -126,10 +136,15 @@
     $$('.view-panel').forEach(p => p.classList.toggle('is-active', p.id === `view-${view}`));
     $$('.nav-btn').forEach(b => b.classList.toggle('is-active', b.dataset.view === view));
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (view === 'party') {
+      renderPartyView();
+    }
     if (view === 'battle') {
       ensureBattleInit();
-    } else if (renderer && renderer.playing) {
-      renderer.pause();
+      setBattleMode(state.battleMode);
+    } else {
+      if (renderer && renderer.playing) renderer.pause();
+      if (partyRenderer && partyRenderer.playing) partyRenderer.pause();
     }
   }
 
@@ -592,6 +607,7 @@
 
     const scroll = $('#modal-scroll');
     scroll.style.setProperty('--m-tint', tint);
+    syncModalPartyBtn(p.id);
 
     scroll.innerHTML = `
       <div class="modal-hero">
@@ -790,14 +806,23 @@
       if (!state.modalId) return;
       openModal(state.modalId >= DATA.length ? 1 : state.modalId + 1);
     });
+    $('#modal-party-btn').addEventListener('click', () => {
+      if (!state.modalId) return;
+      togglePokemonInParty(state.modalId);
+    });
     $('#modal-send-battle').addEventListener('click', () => {
       if (!state.modalId) return;
       state.battleLeftId = state.modalId;
+      state.battleMode = '1v1';
       closeModal();
       switchView('battle');
       updateBattleMatchup();
     });
     document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (!$('#party-full-modal').hidden) { closePartyFullModal(); return; }
+        if (!$('#sync-modal').hidden) { closeSyncModal(); return; }
+      }
       if (state.modalId == null) return;
       if (e.key === 'Escape') closeModal();
       else if (e.key === 'ArrowLeft') openModal(state.modalId <= 1 ? DATA.length : state.modalId - 1);
@@ -1022,6 +1047,610 @@
     if (renderer) renderer.setMatchup(pred);
   }
 
+  // ==========================================================================
+  // Profile Selection Gate (Link & Rylo)
+  // ==========================================================================
+  function renderProfileGate() {
+    const wrap = $('#profile-cards');
+    if (!wrap) return;
+    wrap.innerHTML = ['link', 'rylo'].map(id => {
+      const prof = PROFILES[id];
+      const partyIds = profileMgr.getParty(id);
+      const sprites = Array.from({ length: MAX_PARTY }, (_, i) => {
+        const pid = partyIds[i];
+        const poke = pid ? BY_ID.get(pid) : null;
+        return poke
+          ? `<img src="${miniSpriteUrl(pid)}" alt="${escapeHtml(poke.n)}" title="${escapeHtml(poke.n)}" loading="lazy" />`
+          : `<span class="profile-party-pip" aria-hidden="true"></span>`;
+      }).join('');
+      return `
+        <button class="profile-card" data-profile="${id}" type="button" style="--p-accent:${prof.accent}">
+          <div class="profile-avatar-ring">
+            <img src="${artworkUrl(prof.avatarId)}" alt="${escapeHtml(prof.avatarName)}" />
+          </div>
+          <h2 class="profile-card-name">${escapeHtml(prof.name)}</h2>
+          <span class="profile-card-sub">Partner: ${escapeHtml(prof.avatarName)} · ${escapeHtml(prof.tagline)}</span>
+          <div class="profile-party-preview">${sprites}</div>
+          <span class="profile-count-label">${partyIds.length} / ${MAX_PARTY} Pokémon in party</span>
+        </button>`;
+    }).join('');
+  }
+
+  function showProfileGate() {
+    renderProfileGate();
+    $('#profile-gate').classList.remove('is-hidden');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function hideProfileGate() {
+    $('#profile-gate').classList.add('is-hidden');
+    if (state.modalId == null) document.body.style.overflow = '';
+  }
+
+  function syncTrainerChrome() {
+    const prof = profileMgr.getProfile();
+    const party = profileMgr.getParty();
+    const pill = $('#btn-switch-profile');
+    if (pill) {
+      pill.style.setProperty('--p-accent', prof.accent);
+      $('#active-avatar-img').src = miniSpriteUrl(prof.avatarId);
+      $('#active-avatar-img').alt = prof.avatarName;
+      $('#active-trainer-name').textContent = prof.name;
+    }
+    const badge = $('#nav-party-count');
+    if (badge) badge.textContent = `${party.length}/${MAX_PARTY}`;
+    if (state.modalId != null) syncModalPartyBtn(state.modalId);
+  }
+
+  function initProfileGate() {
+    renderProfileGate();
+    $('#profile-cards').addEventListener('click', (e) => {
+      const card = e.target.closest('.profile-card');
+      if (!card) return;
+      profileMgr.setActiveProfile(card.dataset.profile);
+      syncTrainerChrome();
+      hideProfileGate();
+      if (state.view === 'party') renderPartyView();
+      if (state.view === 'battle' && state.battleMode === 'party') renderPartyBattleView();
+      showToast(`Welcome, ${profileMgr.getProfile().name}!`);
+    });
+
+    $('#btn-switch-profile').addEventListener('click', showProfileGate);
+
+    profileMgr.onChange(() => {
+      syncTrainerChrome();
+      if (state.view === 'party') renderPartyView();
+      if (state.view === 'battle' && state.battleMode === 'party') renderPartyBattleView();
+    });
+
+    // Always show the profile selection screen FIRST when opening the app
+    showProfileGate();
+    if (profileMgr.importedFromUrl) {
+      showToast('Imported shared Link & Rylo parties!');
+    }
+  }
+
+  // ==========================================================================
+  // Party Helpers, Detail Modal Button & Party Full Warning Dialog
+  // ==========================================================================
+  function syncModalPartyBtn(pokemonId) {
+    const btn = $('#modal-party-btn');
+    if (!btn) return;
+    const prof = profileMgr.getProfile();
+    const inParty = profileMgr.isInParty(pokemonId);
+    if (inParty) {
+      btn.textContent = `✓ In ${prof.name}’s Party (Remove)`;
+      btn.classList.add('is-in-party');
+      btn.classList.remove('btn-primary');
+      btn.classList.add('btn-secondary');
+    } else {
+      btn.textContent = `+ Add to ${prof.name}’s Party`;
+      btn.classList.remove('is-in-party');
+      btn.classList.remove('btn-secondary');
+      btn.classList.add('btn-primary');
+    }
+  }
+
+  function tryAddToParty(pokemonId) {
+    const p = BY_ID.get(Number(pokemonId));
+    if (!p) return;
+    const prof = profileMgr.getProfile();
+    const res = profileMgr.addToParty(p.id);
+    if (res.ok) {
+      showToast(`Added ${p.n} to ${prof.name}’s party (${res.party.length}/${MAX_PARTY})!`);
+      return;
+    }
+    if (res.reason === 'duplicate') {
+      showToast(`${p.n} is already in ${prof.name}’s party.`);
+      return;
+    }
+    if (res.reason === 'full') {
+      openPartyFullModal(p);
+    }
+  }
+
+  function togglePokemonInParty(pokemonId) {
+    const p = BY_ID.get(Number(pokemonId));
+    if (!p) return;
+    const prof = profileMgr.getProfile();
+    if (profileMgr.isInParty(p.id)) {
+      profileMgr.removeByPokemonId(p.id);
+      showToast(`Removed ${p.n} from ${prof.name}’s party.`);
+    } else {
+      tryAddToParty(p.id);
+    }
+  }
+
+  function openPartyFullModal(pokemonToAdd) {
+    state.pendingAddId = pokemonToAdd.id;
+    const prof = profileMgr.getProfile();
+    const party = profileMgr.getParty();
+    $('#pf-title').textContent = `${prof.name}’s party is full (6/6)`;
+    $('#pf-desc').textContent = `To add ${pokemonToAdd.n}, you need to remove one of the Pokémon from ${prof.name}’s party first. Remove one below to swap it in, or manage the full team.`;
+
+    $('#pf-list').innerHTML = party.map((id, idx) => {
+      const m = BY_ID.get(id);
+      if (!m) return '';
+      return `
+        <div class="full-party-row">
+          <img src="${miniSpriteUrl(m.id)}" alt="" />
+          <div class="fp-info">
+            <span class="fp-name">${escapeHtml(m.n)}</span>
+            <span class="fp-meta">${formatDex(m.id)} · BST ${getBST(m)}</span>
+          </div>
+          <button class="mini-action-btn is-danger" data-pf-remove="${idx}" type="button">Remove</button>
+        </div>`;
+    }).join('');
+
+    const modal = $('#party-full-modal');
+    modal.hidden = false;
+    requestAnimationFrame(() => modal.classList.add('is-open'));
+  }
+
+  function closePartyFullModal() {
+    const modal = $('#party-full-modal');
+    modal.classList.remove('is-open');
+    setTimeout(() => { if (!modal.classList.contains('is-open')) modal.hidden = true; }, 220);
+    state.pendingAddId = null;
+  }
+
+  function openSyncModal() {
+    const url = profileMgr.getShareUrl();
+    $('#sync-share-url').value = url;
+    $('#sync-import-input').value = '';
+    const modal = $('#sync-modal');
+    modal.hidden = false;
+    requestAnimationFrame(() => modal.classList.add('is-open'));
+  }
+
+  function closeSyncModal() {
+    const modal = $('#sync-modal');
+    modal.classList.remove('is-open');
+    setTimeout(() => { if (!modal.classList.contains('is-open')) modal.hidden = true; }, 220);
+  }
+
+  function initPartyDialogs() {
+    $('#pf-cancel').addEventListener('click', closePartyFullModal);
+    $('#pf-go-party').addEventListener('click', () => {
+      closePartyFullModal();
+      if (state.modalId != null) closeModal();
+      switchView('party');
+    });
+    $('#party-full-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'party-full-modal') closePartyFullModal();
+      const rmBtn = e.target.closest('[data-pf-remove]');
+      if (!rmBtn) return;
+      const idx = Number(rmBtn.dataset.pfRemove);
+      const pending = state.pendingAddId;
+      const prof = profileMgr.getProfile();
+      const removedPoke = BY_ID.get(profileMgr.getParty()[idx]);
+      profileMgr.removeByIndex(idx);
+      if (pending) {
+        profileMgr.addToParty(pending);
+        const addedPoke = BY_ID.get(pending);
+        showToast(`Swapped ${removedPoke ? removedPoke.n : 'Pokémon'} for ${addedPoke ? addedPoke.n : 'Pokémon'} in ${prof.name}’s party!`);
+      }
+      closePartyFullModal();
+    });
+
+    $('#sync-close').addEventListener('click', closeSyncModal);
+    $('#sync-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'sync-modal') closeSyncModal();
+    });
+    $('#sync-copy-btn').addEventListener('click', () => {
+      const input = $('#sync-share-url');
+      input.select();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(input.value).then(() => showToast('Share link copied!')).catch(() => showToast('Select and copy the link manually.'));
+      } else {
+        document.execCommand('copy');
+        showToast('Share link copied!');
+      }
+    });
+    $('#sync-import-btn').addEventListener('click', () => {
+      const val = $('#sync-import-input').value;
+      if (profileMgr.importFromCode(val)) {
+        closeSyncModal();
+        showToast('Imported Link & Rylo parties!');
+      } else {
+        showToast('Invalid share link or code.');
+      }
+    });
+  }
+
+  // ==========================================================================
+  // Dedicated Party Section View
+  // ==========================================================================
+  function renderPartyView() {
+    const container = $('#party-container');
+    if (!container) return;
+
+    const prof = profileMgr.getProfile();
+    const rival = profileMgr.getRivalProfile();
+    const ids = profileMgr.getParty(prof.id);
+    const party = ids.map(id => BY_ID.get(id)).filter(Boolean);
+    const rivalIds = profileMgr.getParty(rival.id);
+    const rivalParty = rivalIds.map(id => BY_ID.get(id)).filter(Boolean);
+
+    const totalBst = party.reduce((s, p) => s + getBST(p), 0);
+    const avgSpd = party.length ? Math.round(party.reduce((s, p) => s + p.s[5], 0) / party.length) : 0;
+    const covTypes = Array.from(new Set(party.flatMap(p => p.t)));
+
+    // Find top shared weaknesses
+    const weakCount = {};
+    for (const p of party) {
+      const def = getDefensiveProfile(p.t);
+      for (const [atkT, mult] of Object.entries(def)) {
+        if (mult >= 2) weakCount[atkT] = (weakCount[atkT] || 0) + 1;
+      }
+    }
+    const topWeak = Object.entries(weakCount)
+      .filter(([, c]) => c >= 2)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([t]) => t);
+
+    const slotsHtml = Array.from({ length: MAX_PARTY }, (_, i) => {
+      const p = party[i];
+      if (!p) {
+        return `
+          <div class="party-slot-card is-empty">
+            <span class="slot-badge">Slot ${i + 1}</span>
+            <span style="font-size:0.88rem; font-weight:600;">Empty Slot</span>
+            <button class="btn btn-secondary btn-sm" data-empty-add type="button">+ Browse Pokédex</button>
+          </div>`;
+      }
+      return `
+        <div class="party-slot-card" style="--c-tint:${TYPE_COLORS[p.t[0]] || '#888'}">
+          <div class="party-slot-head">
+            <span class="slot-badge${i === 0 ? ' is-lead' : ''}">${i === 0 ? '★ Lead · #1' : `Slot ${i + 1}`}</span>
+            <span class="dex-code">${formatDex(p.id)}</span>
+          </div>
+          <div class="party-slot-art" data-inspect-id="${p.id}" title="Inspect ${escapeHtml(p.n)}">
+            <img src="${artworkUrl(p.id)}" alt="${escapeHtml(p.n)}" />
+          </div>
+          <h3 class="party-slot-name">${escapeHtml(p.n)}</h3>
+          <div class="type-list" style="margin-top:6px;">${typeBadgesHtml(p.t)}</div>
+          <div style="font-family:var(--font-mono); font-size:0.74rem; color:var(--ink-muted); margin-top:6px;">BST ${getBST(p)} · SPE ${p.s[5]}</div>
+          <div class="party-slot-actions">
+            <div class="mini-icon-group">
+              ${i > 0 ? `<button class="mini-action-btn" data-move="${i},-1" type="button" title="Move left">←</button>` : ''}
+              ${i < party.length - 1 ? `<button class="mini-action-btn" data-move="${i},1" type="button" title="Move right">→</button>` : ''}
+              ${i > 0 ? `<button class="mini-action-btn" data-lead="${i}" type="button" title="Set as lead">Lead</button>` : ''}
+            </div>
+            <button class="mini-action-btn is-danger" data-remove="${i}" type="button">Remove</button>
+          </div>
+        </div>`;
+    }).join('');
+
+    container.innerHTML = `
+      <div class="party-hero" style="--p-accent:${prof.accent}">
+        <div class="party-hero-left">
+          <div class="party-avatar-lg">
+            <img src="${artworkUrl(prof.avatarId)}" alt="${escapeHtml(prof.avatarName)}" />
+          </div>
+          <div>
+            <h1>${escapeHtml(prof.name)}’s Party</h1>
+            <div class="party-hero-meta">${party.length} of ${MAX_PARTY} Pokémon · Saved automatically to ${escapeHtml(prof.name)}’s profile</div>
+          </div>
+        </div>
+        <div class="party-hero-actions">
+          <button class="btn btn-primary btn-sm" id="party-launch-battle" type="button">⚔ Battle Link vs Rylo</button>
+          <button class="btn btn-secondary btn-sm" id="party-sync-btn" type="button">Share / Sync</button>
+          ${party.length ? `<button class="btn btn-ghost btn-sm" id="party-clear-btn" type="button">Clear Party</button>` : ''}
+        </div>
+      </div>
+
+      <div class="party-analytics">
+        <div class="pa-card"><span class="k">Party Size</span><span class="v">${party.length} / ${MAX_PARTY}</span></div>
+        <div class="pa-card"><span class="k">Total BST</span><span class="v">${totalBst.toLocaleString()}</span></div>
+        <div class="pa-card"><span class="k">Avg Speed</span><span class="v">${avgSpd || '—'}</span></div>
+        <div class="pa-card"><span class="k">Type Coverage</span><span class="v">${covTypes.length} Types</span></div>
+      </div>
+
+      <div class="party-grid-6">${slotsHtml}</div>
+
+      <div class="party-lower-grid">
+        <div class="party-box">
+          <h3>Quick Add to ${escapeHtml(prof.name)}’s Party</h3>
+          <p>Search any of the 1,025 Pokémon to add right here, or add from any Pokémon’s detail page.</p>
+          <div class="combo-wrap">
+            <input id="party-quick-input" class="combo-input" type="text" placeholder="Search name or #0025 to add…" autocomplete="off" />
+            <div id="party-quick-dropdown" class="combo-dropdown" role="listbox"></div>
+          </div>
+          ${topWeak.length ? `<div style="margin-top:14px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><span style="font-size:0.74rem; font-weight:700; text-transform:uppercase; color:var(--danger);">Shared Weaknesses:</span>${typeBadgesHtml(topWeak)}</div>` : ''}
+        </div>
+
+        <div class="party-box" style="--p-accent:${rival.accent}">
+          <h3>${escapeHtml(rival.name)}’s Party (${rivalParty.length}/${MAX_PARTY})</h3>
+          <p>Partner: ${escapeHtml(rival.avatarName)} · Ready for a 20-second team battle?</p>
+          <div class="rival-sprites">
+            ${rivalParty.length
+              ? rivalParty.map(m => `<img src="${miniSpriteUrl(m.id)}" alt="${escapeHtml(m.n)}" title="${escapeHtml(m.n)}" />`).join('')
+              : `<span style="font-size:0.82rem; color:var(--ink-muted);">No Pokémon in ${escapeHtml(rival.name)}’s party yet.</span>`}
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-secondary btn-sm" id="party-switch-rival" type="button">Switch to ${escapeHtml(rival.name)}</button>
+            <button class="btn btn-ghost btn-sm" id="party-load-samples" type="button">Load Sample Teams</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    // Wire events
+    container.querySelectorAll('[data-inspect-id]').forEach(el => {
+      el.addEventListener('click', () => openModal(Number(el.dataset.inspectId)));
+    });
+    container.querySelectorAll('[data-empty-add]').forEach(el => {
+      el.addEventListener('click', () => switchView('explore'));
+    });
+    container.querySelectorAll('[data-move]').forEach(el => {
+      el.addEventListener('click', () => {
+        const [idx, dir] = el.dataset.move.split(',').map(Number);
+        profileMgr.moveMember(idx, idx + dir);
+      });
+    });
+    container.querySelectorAll('[data-lead]').forEach(el => {
+      el.addEventListener('click', () => {
+        profileMgr.setLead(Number(el.dataset.lead));
+        showToast('Updated Lead Pokémon!');
+      });
+    });
+    container.querySelectorAll('[data-remove]').forEach(el => {
+      el.addEventListener('click', () => {
+        const idx = Number(el.dataset.remove);
+        const removed = party[idx];
+        profileMgr.removeByIndex(idx);
+        if (removed) showToast(`Removed ${removed.n} from ${prof.name}’s party.`);
+      });
+    });
+
+    $('#party-launch-battle').addEventListener('click', () => {
+      state.battleMode = 'party';
+      switchView('battle');
+    });
+    $('#party-sync-btn').addEventListener('click', openSyncModal);
+    const clearBtn = $('#party-clear-btn');
+    if (clearBtn) {
+      clearBtn.addEventListener('click', () => {
+        profileMgr.clearParty();
+        showToast(`Cleared ${prof.name}’s party.`);
+      });
+    }
+    $('#party-switch-rival').addEventListener('click', () => {
+      profileMgr.setActiveProfile(rival.id);
+      showToast(`Switched to ${rival.name}!`);
+    });
+    $('#party-load-samples').addEventListener('click', () => {
+      profileMgr.loadSampleParties();
+      showToast('Loaded sample 6-Pokémon teams for Link & Rylo!');
+    });
+
+    // Inline quick-add autocomplete
+    const qInput = $('#party-quick-input');
+    const qDrop = $('#party-quick-dropdown');
+    const renderQuick = (query) => {
+      const q = query.trim().toLowerCase().replace(/^#/, '');
+      const list = q
+        ? DATA.filter(p => p.n.toLowerCase().includes(q) || String(p.id) === q || String(p.id).padStart(4, '0').includes(q)).slice(0, 14)
+        : DATA.slice(0, 14);
+      qDrop.innerHTML = list.length
+        ? list.map(p => `
+          <button class="combo-opt" data-qa-id="${p.id}" type="button" role="option">
+            <img src="${miniSpriteUrl(p.id)}" alt="" loading="lazy" />
+            <span class="combo-opt-name">${escapeHtml(p.n)}</span>
+            <span class="combo-opt-num">${profileMgr.isInParty(p.id) ? 'In party' : formatDex(p.id)}</span>
+          </button>`).join('')
+        : `<div style="padding:10px; font-size:0.84rem; color:var(--ink-muted);">No Pokémon found</div>`;
+      qDrop.classList.add('is-open');
+    };
+    qInput.addEventListener('focus', () => renderQuick(qInput.value));
+    qInput.addEventListener('input', () => renderQuick(qInput.value));
+    qDrop.addEventListener('mousedown', (e) => {
+      const opt = e.target.closest('[data-qa-id]');
+      if (!opt) return;
+      e.preventDefault();
+      qDrop.classList.remove('is-open');
+      qInput.value = '';
+      tryAddToParty(Number(opt.dataset.qaId));
+    });
+    qInput.addEventListener('blur', () => {
+      setTimeout(() => qDrop.classList.remove('is-open'), 130);
+    });
+  }
+
+  // ==========================================================================
+  // Battle Mode Tabs & 20-Second Party Battle Controller
+  // ==========================================================================
+  let partyBattleInited = false;
+
+  function setBattleMode(mode) {
+    state.battleMode = mode;
+    const isParty = mode === 'party';
+    $('#battle-mode-1v1').classList.toggle('is-active', !isParty);
+    $('#battle-mode-1v1').setAttribute('aria-selected', String(!isParty));
+    $('#battle-mode-party').classList.toggle('is-active', isParty);
+    $('#battle-mode-party').setAttribute('aria-selected', String(isParty));
+    $('#battle-panel-1v1').hidden = isParty;
+    $('#battle-panel-party').hidden = !isParty;
+    $('#btn-random-matchup').style.display = isParty ? 'none' : '';
+
+    if (isParty) {
+      if (renderer && renderer.playing) renderer.pause();
+      ensurePartyBattleInit();
+      renderPartyBattleView();
+    } else {
+      if (partyRenderer && partyRenderer.playing) partyRenderer.pause();
+      updateBattleMatchup();
+    }
+  }
+
+  function ensurePartyBattleInit() {
+    if (partyBattleInited) return;
+    partyBattleInited = true;
+
+    partyRenderer = new window.DEX_PARTY_BATTLE.PartyBattleRenderer($('#party-battle-canvas'), {
+      onTime: (t, dur) => {
+        $('#pb-scrubber').value = t.toFixed(2);
+        $('#pb-time').textContent = `${t.toFixed(1)}s / ${dur.toFixed(1)}s`;
+        const events = partyRenderer.result ? partyRenderer.result.events : [];
+        $$('#pb-round-log .log-step').forEach((el, idx) => {
+          const ev = events[idx];
+          el.classList.toggle('is-now', !!ev && t >= ev.start && t <= ev.end);
+        });
+      },
+      onState: (st) => {
+        const overlay = $('#pb-overlay');
+        const playBtn = $('#btn-pb-play-pause');
+        if (st === 'playing') {
+          overlay.classList.add('is-hidden');
+          playBtn.textContent = 'Pause';
+        } else if (st === 'paused') {
+          playBtn.textContent = 'Resume';
+        } else if (st === 'ended') {
+          playBtn.textContent = 'Replay';
+          overlay.classList.remove('is-hidden');
+          $('#btn-pb-start').innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg> Watch Again`;
+        } else {
+          playBtn.textContent = 'Play';
+          overlay.classList.remove('is-hidden');
+          $('#btn-pb-start').innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg> Watch 20s Party Battle`;
+        }
+      }
+    });
+
+    $('#btn-pb-start').addEventListener('click', () => partyRenderer.play(true));
+    $('#btn-pb-play-pause').addEventListener('click', () => {
+      if (partyRenderer.playing) partyRenderer.pause();
+      else partyRenderer.play(partyRenderer.time >= 19.9);
+    });
+    $('#btn-pb-replay').addEventListener('click', () => partyRenderer.play(true));
+    $('#pb-scrubber').addEventListener('input', (e) => {
+      if (partyRenderer.playing) partyRenderer.pause();
+      $('#pb-overlay').classList.add('is-hidden');
+      partyRenderer.seek(Number(e.target.value));
+    });
+    $('#btn-pb-sfx').addEventListener('click', (e) => {
+      const on = !e.currentTarget.classList.contains('is-on');
+      e.currentTarget.classList.toggle('is-on', on);
+      partyRenderer.setSfx(on);
+    });
+  }
+
+  function renderPartyBattleView() {
+    const teamA = profileMgr.getParty('link').map(id => BY_ID.get(id)).filter(Boolean);
+    const teamB = profileMgr.getParty('rylo').map(id => BY_ID.get(id)).filter(Boolean);
+    const emptyEl = $('#party-battle-empty');
+    const arenaEl = $('#party-battle-arena');
+
+    if (!teamA.length || !teamB.length) {
+      arenaEl.hidden = true;
+      const missing = !teamA.length && !teamB.length
+        ? 'Both Link and Rylo need at least 1 Pokémon'
+        : (!teamA.length ? 'Link needs at least 1 Pokémon' : 'Rylo needs at least 1 Pokémon');
+      emptyEl.innerHTML = `
+        <div class="pb-empty-card">
+          <h3>${escapeHtml(missing)} to start a Party Battle</h3>
+          <p>Add up to 6 Pokémon to each trainer’s party from any Pokémon detail page or the Party tab—or load balanced sample 6-Pokémon teams right now to try the 20-second battle!</p>
+          <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" id="pb-go-build" type="button">Build My Party</button>
+            <button class="btn btn-secondary btn-sm" id="pb-load-samples" type="button">Load Sample Parties (6v6)</button>
+          </div>
+        </div>`;
+      $('#pb-go-build').addEventListener('click', () => switchView('party'));
+      $('#pb-load-samples').addEventListener('click', () => {
+        profileMgr.loadSampleParties();
+        showToast('Loaded sample 6v6 parties for Link & Rylo!');
+        renderPartyBattleView();
+      });
+      return;
+    }
+
+    emptyEl.innerHTML = '';
+    arenaEl.hidden = false;
+
+    const res = window.DEX_PARTY_BATTLE.simulatePartyBattle(teamA, teamB, PROFILES.link, PROFILES.rylo);
+
+    const renderTeamBox = (prof, teamState, bst, isWinner) => `
+      <div class="pb-team-card${isWinner ? ' is-winner' : ''}" style="--p-accent:${prof.accent}">
+        <div class="pb-team-head">
+          <img src="${artworkUrl(prof.avatarId)}" alt="${escapeHtml(prof.avatarName)}" />
+          <div style="flex:1; min-width:0;">
+            <h3>${escapeHtml(prof.name)}’s Party</h3>
+            <div class="pb-meta">${teamState.length} Pokémon · ${bst.toLocaleString()} Total BST</div>
+          </div>
+          ${isWinner ? `<span class="winner-ribbon" style="display:inline-flex;">Winner</span>` : ''}
+        </div>
+        <div class="pb-roster">
+          ${teamState.map(u => `
+            <div class="pb-mon${u.fainted ? ' is-fainted' : ''}">
+              <img src="${miniSpriteUrl(u.p.id)}" alt="${escapeHtml(u.p.n)}" />
+              <strong>${escapeHtml(u.p.n)}</strong>
+              <span>${u.fainted ? 'Fainted' : `${Math.round(u.hp)}% HP`}${u.kos ? ` · ${u.kos} KO` : ''}</span>
+            </div>`).join('')}
+        </div>
+      </div>`;
+
+    $('#party-versus-grid').innerHTML = `
+      ${renderTeamBox(PROFILES.link, res.teamA, res.bstA, res.winnerSide === 'left')}
+      <div class="versus-center"><div class="vs-emblem" aria-hidden="true">VS</div></div>
+      ${renderTeamBox(PROFILES.rylo, res.teamB, res.bstB, res.winnerSide === 'right')}
+    `;
+
+    $('#pb-verdict').innerHTML = `<span>${escapeHtml(res.winnerProfile.name)}</span> wins the party battle!`;
+    $('#pb-confidence').textContent = `${res.winnerAlive}/${res.winnerTotal} Surviving · ${res.winnerSide === 'left' ? res.probA : res.probB}% Win Odds`;
+
+    $('#pb-prob-left').innerHTML = `Link <span class="pct" style="color:${PROFILES.link.accent}">${res.probA}%</span>`;
+    $('#pb-prob-right').innerHTML = `<span class="pct" style="color:${PROFILES.rylo.accent}">${res.probB}%</span> Rylo`;
+    $('#pb-seg-left').style.width = `${res.probA}%`;
+    $('#pb-seg-left').style.background = PROFILES.link.accent;
+    $('#pb-seg-right').style.width = `${res.probB}%`;
+    $('#pb-seg-right').style.background = PROFILES.rylo.accent;
+
+    $('#pb-reasons-list').innerHTML = res.reasons.map(r => `
+      <li class="reason-item">
+        <span class="reason-icon" aria-hidden="true">${r.icon}</span>
+        <div>
+          <strong>${escapeHtml(r.title)}</strong>
+          <p>${escapeHtml(r.text)}</p>
+        </div>
+      </li>`).join('');
+
+    $('#pb-round-log').innerHTML = res.events.map(ev => `
+      <div class="log-step">
+        <span class="lt">${ev.start.toFixed(1)}s – ${ev.end.toFixed(1)}s</span>
+        <strong>${escapeHtml(ev.atkOwner)}’s ${escapeHtml(ev.atkName)} · ${escapeHtml(ev.moveName)}</strong>
+        <span style="color:var(--ink-muted);">${ev.isKO ? `K.O. ${escapeHtml(ev.defName)}` : `-${ev.damageNum} HP`}</span>
+      </div>`).join('');
+
+    if (partyRenderer) partyRenderer.setBattle(res);
+  }
+
+  function initBattleModeTabs() {
+    $('#battle-mode-1v1').addEventListener('click', () => setBattleMode('1v1'));
+    $('#battle-mode-party').addEventListener('click', () => setBattleMode('party'));
+  }
+
   // Boot
   function init() {
     if (!DATA.length) {
@@ -1033,6 +1662,10 @@
     initPotd();
     initExplorer();
     initModal();
+    initPartyDialogs();
+    initBattleModeTabs();
+    initProfileGate();
+    syncTrainerChrome();
   }
 
   if (document.readyState === 'loading') {

@@ -2174,7 +2174,8 @@ html[data-theme='dark'] .poke-card-img {
   box-shadow: var(--shadow-md);
 }
 
-#battle-canvas {
+#battle-canvas,
+#party-battle-canvas {
   display: block;
   width: 100%;
   height: 100%;
@@ -2462,9 +2463,809 @@ html[data-theme='dark'] .poke-card-img {
   }
 }
 
+/* ============================================================================
+   Profile Selection Screen, Party Manager & 20s Party Battle UI
+   ============================================================================ */
+
+/* Profile Gate Overlay */
+.profile-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--bg);
+  overflow-y: auto;
+  transition: opacity 0.36s var(--ease-out), visibility 0.36s ease;
+}
+
+.profile-gate::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 55% 48% at 22% 18%, rgba(212, 154, 8, 0.12), transparent 65%),
+    radial-gradient(ellipse 55% 48% at 78% 82%, rgba(43, 147, 84, 0.12), transparent 65%);
+}
+
+html[data-theme='dark'] .profile-gate::before {
+  background:
+    radial-gradient(ellipse 55% 48% at 22% 18%, rgba(242, 188, 46, 0.11), transparent 65%),
+    radial-gradient(ellipse 55% 48% at 78% 82%, rgba(71, 196, 120, 0.11), transparent 65%);
+}
+
+.profile-gate.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.gate-theme-btn {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 2;
+}
+
+.profile-gate-inner {
+  position: relative;
+  z-index: 1;
+  width: min(760px, 100%);
+  text-align: center;
+  animation: viewEnter 0.5s var(--ease-out) both;
+}
+
+.gate-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.15rem;
+  letter-spacing: -0.02em;
+  margin-bottom: 18px;
+}
+
+.gate-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.1rem, 4.8vw, 3.35rem);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+}
+
+.gate-sub {
+  margin: 12px auto 34px;
+  max-width: 48ch;
+  color: var(--ink-secondary);
+  font-size: 1rem;
+}
+
+.profile-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.profile-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 32px 24px 28px;
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
+  text-align: center;
+  overflow: hidden;
+  transition: transform 0.28s var(--ease-spring), box-shadow 0.28s var(--ease-out), border-color 0.25s ease;
+}
+
+.profile-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 24%, color-mix(in srgb, var(--p-accent) 18%, transparent), transparent 62%);
+  pointer-events: none;
+}
+
+.profile-card:hover {
+  transform: translateY(-6px);
+  box-shadow: var(--shadow-lg);
+  border-color: color-mix(in srgb, var(--p-accent) 55%, var(--border));
+}
+
+.profile-avatar-ring {
+  position: relative;
+  width: 152px;
+  height: 152px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--p-accent) 12%, var(--surface-inset));
+  border: 2px solid color-mix(in srgb, var(--p-accent) 32%, transparent);
+  margin-bottom: 18px;
+  transition: transform 0.35s var(--ease-spring);
+}
+
+.profile-card:hover .profile-avatar-ring {
+  transform: scale(1.06);
+}
+
+.profile-avatar-ring img {
+  width: 132px;
+  height: 132px;
+  object-fit: contain;
+  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.2));
+}
+
+.profile-card-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.profile-card-sub {
+  margin-top: 4px;
+  font-size: 0.85rem;
+  color: var(--ink-muted);
+  font-weight: 500;
+}
+
+.profile-party-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 40px;
+  margin-top: 16px;
+}
+
+.profile-party-preview img {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+}
+
+.profile-party-pip {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px dashed var(--border-strong);
+  background: var(--surface-inset);
+}
+
+.profile-count-label {
+  margin-top: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.gate-note {
+  margin: 26px 0 0;
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+}
+
+/* Header Trainer Pill & Party Count Badge */
+.nav-party-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: var(--accent-soft);
+  color: var(--accent);
+  margin-left: 2px;
+}
+
+.trainer-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 13px 0 6px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.84rem;
+  font-weight: 700;
+  box-shadow: var(--shadow-xs);
+  transition: transform 0.2s var(--ease-spring), border-color 0.2s ease;
+}
+
+.trainer-pill:hover {
+  transform: translateY(-1px);
+  border-color: var(--p-accent, var(--accent));
+}
+
+.trainer-pill img {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: contain;
+  background: color-mix(in srgb, var(--p-accent, var(--accent)) 16%, var(--surface-inset));
+}
+
+/* Party Section View */
+.party-section {
+  padding-top: 36px;
+  padding-bottom: 84px;
+}
+
+.party-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 28px 32px;
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
+  margin-bottom: 20px;
+  position: relative;
+  overflow: hidden;
+}
+
+.party-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 50% 90% at 6% 50%, color-mix(in srgb, var(--p-accent, var(--accent)) 15%, transparent), transparent 68%);
+  pointer-events: none;
+}
+
+.party-hero-left {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.party-avatar-lg {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--p-accent, var(--accent)) 14%, var(--surface-inset));
+  border: 2px solid color-mix(in srgb, var(--p-accent, var(--accent)) 36%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.party-avatar-lg img {
+  width: 74px;
+  height: 74px;
+  object-fit: contain;
+}
+
+.party-hero-left h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 3vw, 2.3rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+}
+
+.party-hero-meta {
+  margin-top: 6px;
+  font-size: 0.88rem;
+  color: var(--ink-secondary);
+}
+
+.party-hero-actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.party-analytics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.pa-card {
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-xs);
+}
+
+.pa-card .k {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+}
+
+.pa-card .v {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.party-grid-6 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.party-slot-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  min-height: 235px;
+  transition: transform 0.24s var(--ease-out), border-color 0.2s ease, box-shadow 0.24s ease;
+}
+
+.party-slot-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+}
+
+.party-slot-card.is-empty {
+  border-style: dashed;
+  border-color: var(--border-strong);
+  background: var(--surface-inset);
+  box-shadow: none;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--ink-muted);
+}
+
+.party-slot-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.slot-badge {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-inset);
+  color: var(--ink-muted);
+}
+
+.slot-badge.is-lead {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.party-slot-art {
+  height: 112px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 6px 0;
+  cursor: pointer;
+}
+
+.party-slot-art img {
+  width: 104px;
+  height: 104px;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.14));
+  transition: transform 0.25s var(--ease-spring);
+}
+
+.party-slot-card:hover .party-slot-art img {
+  transform: scale(1.07);
+}
+
+.party-slot-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.party-slot-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.mini-icon-group {
+  display: flex;
+  gap: 4px;
+}
+
+.mini-action-btn {
+  border: 1px solid var(--border);
+  background: var(--surface-inset);
+  color: var(--ink-secondary);
+  border-radius: var(--radius-xs);
+  padding: 4px 8px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  transition: all 0.15s ease;
+}
+
+.mini-action-btn:hover {
+  color: var(--ink);
+  border-color: var(--border-strong);
+}
+
+.mini-action-btn.is-danger:hover {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+  background: var(--danger-soft);
+}
+
+.party-lower-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 16px;
+}
+
+.party-box {
+  padding: 20px 22px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.party-box h3 {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+}
+
+.party-box p {
+  margin: 0 0 14px;
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+}
+
+.rival-sprites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 16px;
+  min-height: 44px;
+  align-items: center;
+}
+
+.rival-sprites img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  border-radius: 10px;
+  background: var(--surface-inset);
+  border: 1px solid var(--border);
+}
+
+/* Modal Party Button & Compact Dialogs */
+.btn.is-in-party {
+  background: var(--success-soft);
+  color: var(--success);
+  border-color: color-mix(in srgb, var(--success) 35%, transparent);
+}
+
+.compact-dialog {
+  width: min(520px, 100%);
+  padding: 24px 26px;
+  gap: 14px;
+}
+
+.compact-dialog h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.32rem;
+  letter-spacing: -0.025em;
+}
+
+.compact-dialog p {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.full-party-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 415px;
+  overflow-y: auto;
+}
+
+.full-party-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-inset);
+  border: 1px solid var(--border);
+}
+
+.full-party-row img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+
+.full-party-row .fp-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.full-party-row .fp-name {
+  display: block;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.full-party-row .fp-meta {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+}
+
+/* Battle Mode Switch (1v1 vs Party Battle) */
+.battle-mode-switch {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-inset);
+  border: 1px solid var(--border);
+  margin-bottom: 22px;
+  gap: 4px;
+}
+
+.battle-mode-btn {
+  border: 0;
+  background: transparent;
+  padding: 9px 18px;
+  border-radius: var(--radius-pill);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  transition: all 0.2s ease;
+}
+
+.battle-mode-btn:hover {
+  color: var(--ink);
+}
+
+.battle-mode-btn.is-active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-xs);
+}
+
+/* Party Battle Lineups */
+.party-versus-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 18px;
+  align-items: stretch;
+  margin-bottom: 22px;
+}
+
+.pb-team-card {
+  padding: 20px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.pb-team-card.is-winner {
+  border-color: color-mix(in srgb, var(--p-accent, var(--accent)) 55%, var(--border));
+  box-shadow: var(--shadow-md);
+}
+
+.pb-team-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.pb-team-head img {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: contain;
+  background: color-mix(in srgb, var(--p-accent, var(--accent)) 14%, var(--surface-inset));
+  border: 1px solid color-mix(in srgb, var(--p-accent, var(--accent)) 30%, transparent);
+}
+
+.pb-team-head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+}
+
+.pb-team-head .pb-meta {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+}
+
+.pb-roster {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pb-mon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-inset);
+  border: 1px solid var(--border);
+  text-align: center;
+  font-size: 0.74rem;
+}
+
+.pb-mon.is-fainted {
+  opacity: 0.45;
+  filter: grayscale(0.8);
+}
+
+.pb-mon img {
+  width: 46px;
+  height: 46px;
+  object-fit: contain;
+}
+
+.pb-mon strong {
+  display: block;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pb-mon span {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--ink-muted);
+}
+
+.pb-round-log {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+  max-height: 230px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.pb-empty-card {
+  padding: 40px 26px;
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  border: 1px dashed var(--border-strong);
+  text-align: center;
+}
+
+.pb-empty-card h3 {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+}
+
+.pb-empty-card p {
+  margin: 0 auto 20px;
+  max-width: 50ch;
+  color: var(--ink-secondary);
+}
+
+@media (max-width: 960px) {
+  .party-grid-6 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .party-analytics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .party-lower-grid,
+  .party-versus-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 680px) {
+  .profile-cards {
+    grid-template-columns: 1fr;
+  }
+  .trainer-pill span {
+    display: none;
+  }
+  .trainer-pill {
+    padding: 0 4px;
+  }
+  .party-grid-6 {
+    grid-template-columns: 1fr;
+  }
+  .pb-roster {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 </style>
 </head>
 <body>
+  <!-- Profile Selection Gate (shows first) -->
+  <div class="profile-gate" id="profile-gate" role="dialog" aria-modal="true" aria-labelledby="profile-gate-title">
+    <button class="icon-btn theme-toggle gate-theme-btn" id="gate-theme-toggle" type="button" title="Toggle light/dark mode" aria-label="Toggle light and dark theme">
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+    </button>
+
+    <div class="profile-gate-inner">
+      <div class="gate-brand">
+        <svg class="brand-mark" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <circle cx="18" cy="18" r="16" stroke="currentColor" stroke-width="2.2" />
+          <path d="M2 18a16 16 0 0 1 32 0H2Z" fill="var(--accent)" />
+          <path d="M2 18h32" stroke="currentColor" stroke-width="2.2" />
+          <circle cx="18" cy="18" r="5.5" fill="var(--surface)" stroke="currentColor" stroke-width="2.2" />
+          <circle cx="18" cy="18" r="2.2" fill="currentColor" />
+        </svg>
+        <span>Dexora</span>
+      </div>
+      <h1 class="gate-title" id="profile-gate-title">Who’s using Dexora?</h1>
+      <p class="gate-sub">Choose your trainer profile to manage your 6-Pokémon party and battle each other.</p>
+
+      <div class="profile-cards" id="profile-cards">
+        <!-- Populated dynamically with Link (Pikachu) and Rylo (Grookey) -->
+      </div>
+
+      <p class="gate-note">No password needed · Each trainer’s party is saved automatically in your browser.</p>
+    </div>
+  </div>
+
   <!-- Sticky Top Navigation -->
   <header class="site-header">
     <div class="container header-inner">
@@ -2487,13 +3288,21 @@ html[data-theme='dark'] .poke-card-img {
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
           <span>Explore<span class="nav-label-full"> Dex</span></span>
         </button>
+        <button class="nav-btn" id="nav-party" data-view="party" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Party <span class="nav-party-badge" id="nav-party-count">0/6</span></span>
+        </button>
         <button class="nav-btn" id="nav-battle" data-view="battle" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/><path d="M5 14l4 4"/><path d="m7 17-3 3"/><path d="m3 19 2 2"/></svg>
-          <span>Who Would Win</span>
+          <span>Battles</span>
         </button>
       </nav>
 
       <div class="header-actions">
+        <button class="trainer-pill" id="btn-switch-profile" type="button" title="Switch trainer profile">
+          <img id="active-avatar-img" alt="" />
+          <span id="active-trainer-name">Link</span>
+        </button>
         <button class="icon-btn" id="btn-random-pokemon" type="button" title="Random Pokémon" aria-label="Inspect random Pokémon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/></svg>
         </button>
@@ -2665,16 +3474,25 @@ html[data-theme='dark'] .poke-card-img {
     </section>
 
     <!-- ====================================================================
-         VIEW 2: WHO WOULD WIN (Predictor + 10-Second Animated Video Arena)
+         VIEW 2: MY PARTY (6-Pokémon Builder for Link & Rylo)
+         ==================================================================== -->
+    <section id="view-party" class="view-panel">
+      <div class="container party-section" id="party-container">
+        <!-- Populated dynamically by js/app.js -->
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         VIEW 3: BATTLES (1v1 10s + Party Battle Link vs Rylo 20s)
          ==================================================================== -->
     <section id="view-battle" class="view-panel">
       <div class="container battle-section">
         <div class="battle-intro">
           <div>
             <h1>Who Would Win?</h1>
-            <p>Pick any two of the 1,025 Pokémon to forecast the matchup using type effectiveness, STAB offense, defensive bulk, and speed—then watch a 10-second animated battle right in your browser.</p>
+            <p>Forecast any 1v1 matchup (10-second battle) or pit <strong>Link’s party</strong> against <strong>Rylo’s party</strong> in a full 20-second animated team battle.</p>
           </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap;" id="battle-header-actions">
             <button class="btn btn-secondary btn-sm" id="btn-random-matchup" type="button">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/></svg>
               Random Matchup
@@ -2682,6 +3500,12 @@ html[data-theme='dark'] .poke-card-img {
           </div>
         </div>
 
+        <div class="battle-mode-switch" role="tablist" aria-label="Battle mode">
+          <button class="battle-mode-btn is-active" id="battle-mode-1v1" data-bmode="1v1" type="button" role="tab" aria-selected="true">1v1 Matchup · 10s</button>
+          <button class="battle-mode-btn" id="battle-mode-party" data-bmode="party" type="button" role="tab" aria-selected="false">Party Battle · Link vs Rylo · 20s</button>
+        </div>
+
+        <div id="battle-panel-1v1">
         <div class="preset-strip" aria-label="Popular battle matchups">
           <span class="preset-label">Featured</span>
           <button class="preset-btn" data-pair="6,9" type="button">Charizard vs Blastoise</button>
@@ -2799,6 +3623,74 @@ html[data-theme='dark'] .poke-card-img {
             <strong>How the 10-second battle works:</strong> Dexora renders a real-time 1280×720 HTML5 Canvas battle directly in your browser using official artwork, custom elemental attack effects, hit-stop flashes, and synchronized HP bars—no external API keys required.
           </div>
         </div>
+        </div>
+
+        <!-- Party Battle Panel (Link vs Rylo · 20s) -->
+        <div id="battle-panel-party" hidden>
+          <div id="party-battle-empty"></div>
+
+          <div id="party-battle-arena" hidden>
+            <div class="party-versus-grid" id="party-versus-grid"></div>
+
+            <div class="prediction-card" id="pb-prediction-card">
+              <div class="prediction-head">
+                <h2 class="prediction-verdict" id="pb-verdict">Calculating team battle…</h2>
+                <span class="dex-code" id="pb-confidence"></span>
+              </div>
+              <div class="prob-bar-wrap">
+                <div class="prob-labels">
+                  <span id="pb-prob-left">—</span>
+                  <span id="pb-prob-right">—</span>
+                </div>
+                <div class="prob-track" role="img" aria-label="Party battle win probability">
+                  <div class="prob-seg" id="pb-seg-left" style="width:50%"></div>
+                  <div class="prob-seg" id="pb-seg-right" style="width:50%"></div>
+                </div>
+              </div>
+              <div>
+                <h4 style="margin:0 0 12px; font-family:var(--font-display); font-size:0.95rem;">Team Battle Breakdown</h4>
+                <ul class="reasons-list" id="pb-reasons-list" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:11px;"></ul>
+              </div>
+            </div>
+
+            <div class="cinema-card">
+              <div class="cinema-head">
+                <div>
+                  <h2>20-Second Party Battle Simulation</h2>
+                  <p>Full sequential team battle featuring knockouts, switch-ins, and live Pokéball counters for Link vs Rylo.</p>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <button class="pill-toggle is-on" id="btn-pb-sfx" type="button">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                    Battle SFX
+                  </button>
+                </div>
+              </div>
+
+              <div class="cinema-frame">
+                <canvas id="party-battle-canvas" width="1280" height="720" aria-label="20-second animated party battle"></canvas>
+                <div class="cinema-overlay-start" id="pb-overlay">
+                  <button class="play-big-btn" id="btn-pb-start" type="button">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+                    Watch 20s Party Battle
+                  </button>
+                  <span class="cinema-overlay-note">Link’s Party vs Rylo’s Party · 1280 × 720 animation</span>
+                </div>
+              </div>
+
+              <div class="cinema-controls">
+                <button class="btn btn-secondary btn-sm" id="btn-pb-play-pause" type="button">Play</button>
+                <button class="btn btn-ghost btn-sm" id="btn-pb-replay" type="button">Replay</button>
+                <div class="scrubber-wrap">
+                  <input id="pb-scrubber" class="scrubber" type="range" min="0" max="20" step="0.04" value="0" aria-label="Party battle timeline" />
+                  <span class="time-code" id="pb-time">0.0s / 20.0s</span>
+                </div>
+              </div>
+
+              <div class="pb-round-log" id="pb-round-log" aria-label="Party battle play-by-play log"></div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   </main>
@@ -2811,8 +3703,9 @@ html[data-theme='dark'] .poke-card-img {
           <button class="btn btn-ghost btn-sm" id="modal-prev" type="button" aria-label="Previous Pokémon">← Prev</button>
           <button class="btn btn-ghost btn-sm" id="modal-next" type="button" aria-label="Next Pokémon">Next →</button>
         </div>
-        <div class="modal-nav-group">
-          <button class="btn btn-secondary btn-sm" id="modal-send-battle" type="button">Battle with this Pokémon</button>
+        <div class="modal-nav-group" style="flex-wrap:wrap; justify-content:flex-end;">
+          <button class="btn btn-primary btn-sm" id="modal-party-btn" type="button">+ Add to Party</button>
+          <button class="btn btn-secondary btn-sm" id="modal-send-battle" type="button">1v1 Battle</button>
           <button class="icon-btn" id="modal-close" type="button" aria-label="Close modal">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
           </button>
@@ -2820,6 +3713,41 @@ html[data-theme='dark'] .poke-card-img {
       </div>
       <div class="modal-scroll" id="modal-scroll">
         <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Party Full Warning Modal (max 6) -->
+  <div class="modal-overlay" id="party-full-modal" role="alertdialog" aria-modal="true" aria-labelledby="pf-title" hidden>
+    <div class="modal-dialog compact-dialog">
+      <h3 id="pf-title">Your party is full (6/6)</h3>
+      <p id="pf-desc">You need to remove one Pokémon from your party before adding another.</p>
+      <div class="full-party-list" id="pf-list"></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; margin-top:4px;">
+        <button class="btn btn-ghost btn-sm" id="pf-cancel" type="button">Cancel</button>
+        <button class="btn btn-primary btn-sm" id="pf-go-party" type="button">Go to My Party</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Share / Sync Parties Modal -->
+  <div class="modal-overlay" id="sync-modal" role="dialog" aria-modal="true" aria-labelledby="sync-title" hidden>
+    <div class="modal-dialog compact-dialog">
+      <h3 id="sync-title">Save &amp; Share Parties Across Devices</h3>
+      <p>Parties save automatically in this browser’s local storage (no server database is attached to static GitHub Pages hosting). Copy this link to open both Link’s and Rylo’s current parties on another device.</p>
+      <div style="display:flex; gap:8px;">
+        <input id="sync-share-url" class="combo-input" type="text" readonly aria-label="Shareable party link" />
+        <button class="btn btn-primary btn-sm" id="sync-copy-btn" type="button">Copy Link</button>
+      </div>
+      <div style="border-top:1px solid var(--border); padding-top:12px; margin-top:4px;">
+        <label for="sync-import-input" style="display:block; font-size:0.78rem; font-weight:700; color:var(--ink-muted); margin-bottom:6px; text-transform:uppercase; letter-spacing:0.05em;">Import a shared link or code</label>
+        <div style="display:flex; gap:8px;">
+          <input id="sync-import-input" class="combo-input" type="text" placeholder="Paste share link or code…" />
+          <button class="btn btn-secondary btn-sm" id="sync-import-btn" type="button">Import</button>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; margin-top:4px;">
+        <button class="btn btn-ghost btn-sm" id="sync-close" type="button">Close</button>
       </div>
     </div>
   </div>
@@ -3025,6 +3953,285 @@ window.POKEDEX_DATA = [{"id":1,"slug":"bulbasaur","n":"Bulbasaur","g":1,"t":["gr
     getBST,
     capitalize,
     escapeHtml
+  };
+})();
+
+</script>
+  <script>
+/* ============================================================================
+   DEXORA — Trainer Profiles & Party Storage (Link & Rylo)
+   Persists parties in localStorage with max 6 Pokémon per trainer,
+   plus shareable URL-hash sync links to move parties across devices.
+   ============================================================================ */
+
+(function () {
+  const MAX_PARTY = 6;
+  const STORAGE_KEY = 'dexora-parties-v1';
+  const PROFILE_KEY = 'dexora-active-profile-v1';
+
+  const PROFILES = {
+    link: {
+      id: 'link',
+      name: 'Link',
+      avatarId: 25, // Pikachu
+      avatarName: 'Pikachu',
+      accent: '#D49A08',
+      accentDark: '#F2BC2E',
+      tagline: 'Electric tactician',
+      sampleParty: [25, 6, 448, 131, 94, 445] // Pikachu, Charizard, Lucario, Lapras, Gengar, Garchomp
+    },
+    rylo: {
+      id: 'rylo',
+      name: 'Rylo',
+      avatarId: 810, // Grookey
+      avatarName: 'Grookey',
+      accent: '#2B9354',
+      accentDark: '#47C478',
+      tagline: 'Grass powerhouse',
+      sampleParty: [812, 658, 282, 376, 149, 468] // Rillaboom, Greninja, Gardevoir, Metagross, Dragonite, Togekiss
+    }
+  };
+
+  function defaultStore() {
+    return {
+      link: [],
+      rylo: [],
+      updatedAt: null
+    };
+  }
+
+  function sanitizeIds(arr, validSet) {
+    if (!Array.isArray(arr)) return [];
+    const out = [];
+    for (const raw of arr) {
+      const id = Number(raw);
+      if (Number.isInteger(id) && validSet.has(id) && out.length < MAX_PARTY) {
+        out.push(id);
+      }
+    }
+    return out;
+  }
+
+  function loadFromStorage(validSet) {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultStore();
+      const parsed = JSON.parse(raw);
+      return {
+        link: sanitizeIds(parsed.link, validSet),
+        rylo: sanitizeIds(parsed.rylo, validSet),
+        updatedAt: parsed.updatedAt || null
+      };
+    } catch {
+      return defaultStore();
+    }
+  }
+
+  function saveToStorage(store) {
+    try {
+      store.updatedAt = new Date().toISOString();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function encodeShareCode(store) {
+    const payload = {
+      l: store.link,
+      r: store.rylo
+    };
+    const json = JSON.stringify(payload);
+    return btoa(json).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function decodeShareCode(code, validSet) {
+    try {
+      let clean = String(code || '').trim();
+      // Allow pasting a full share URL containing #parties=...
+      const m = clean.match(/parties=([A-Za-z0-9\-_]+)/);
+      if (m) clean = m[1];
+      clean = clean.replace(/-/g, '+').replace(/_/g, '/');
+      while (clean.length % 4) clean += '=';
+      const parsed = JSON.parse(atob(clean));
+      if (!parsed || (!Array.isArray(parsed.l) && !Array.isArray(parsed.r))) return null;
+      return {
+        link: sanitizeIds(parsed.l || [], validSet),
+        rylo: sanitizeIds(parsed.r || [], validSet)
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  class ProfileManager {
+    constructor(dataList) {
+      this.validIds = new Set(dataList.map(p => p.id));
+      this.store = loadFromStorage(this.validIds);
+      this.activeId = this.readSavedProfile();
+      this.listeners = new Set();
+
+      // Auto-import if opened via a shared #parties=... link
+      this.importedFromUrl = this.tryImportHash();
+    }
+
+    readSavedProfile() {
+      try {
+        const id = localStorage.getItem(PROFILE_KEY);
+        return PROFILES[id] ? id : null;
+      } catch {
+        return null;
+      }
+    }
+
+    tryImportHash() {
+      try {
+        const hash = window.location.hash || '';
+        const match = hash.match(/parties=([A-Za-z0-9\-_]+)/);
+        if (!match) return false;
+        const decoded = decodeShareCode(match[1], this.validIds);
+        if (!decoded) return false;
+        this.store.link = decoded.link;
+        this.store.rylo = decoded.rylo;
+        saveToStorage(this.store);
+        // Clean hash cleanly without losing page state
+        if (history.replaceState) {
+          history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    onChange(fn) {
+      this.listeners.add(fn);
+      return () => this.listeners.delete(fn);
+    }
+
+    emit() {
+      for (const fn of this.listeners) {
+        try { fn(this.activeId, this.store); } catch {}
+      }
+    }
+
+    setActiveProfile(id) {
+      if (!PROFILES[id]) return;
+      this.activeId = id;
+      try { localStorage.setItem(PROFILE_KEY, id); } catch {}
+      this.emit();
+    }
+
+    getProfile(id = this.activeId) {
+      return PROFILES[id] || PROFILES.link;
+    }
+
+    getRivalProfile(id = this.activeId) {
+      return id === 'link' ? PROFILES.rylo : PROFILES.link;
+    }
+
+    getParty(id = this.activeId) {
+      const key = PROFILES[id] ? id : 'link';
+      return this.store[key].slice();
+    }
+
+    isInParty(pokemonId, id = this.activeId) {
+      const key = PROFILES[id] ? id : 'link';
+      return this.store[key].includes(Number(pokemonId));
+    }
+
+    addToParty(pokemonId, id = this.activeId) {
+      const key = PROFILES[id] ? id : 'link';
+      const pid = Number(pokemonId);
+      if (!this.validIds.has(pid)) return { ok: false, reason: 'invalid' };
+      const list = this.store[key];
+      if (list.includes(pid)) {
+        return { ok: false, reason: 'duplicate', party: list.slice() };
+      }
+      if (list.length >= MAX_PARTY) {
+        return { ok: false, reason: 'full', party: list.slice() };
+      }
+      list.push(pid);
+      saveToStorage(this.store);
+      this.emit();
+      return { ok: true, reason: 'added', party: list.slice() };
+    }
+
+    removeByIndex(index, id = this.activeId) {
+      const key = PROFILES[id] ? id : 'link';
+      const list = this.store[key];
+      if (index < 0 || index >= list.length) return false;
+      list.splice(index, 1);
+      saveToStorage(this.store);
+      this.emit();
+      return true;
+    }
+
+    removeByPokemonId(pokemonId, id = this.activeId) {
+      const key = PROFILES[id] ? id : 'link';
+      const idx = this.store[key].indexOf(Number(pokemonId));
+      if (idx < 0) return false;
+      return this.removeByIndex(idx, key);
+    }
+
+    moveMember(fromIdx, toIdx, id = this.activeId) {
+      const key = PROFILES[id] ? id : 'link';
+      const list = this.store[key];
+      if (
+        fromIdx < 0 || fromIdx >= list.length ||
+        toIdx < 0 || toIdx >= list.length ||
+        fromIdx === toIdx
+      ) return false;
+      const [item] = list.splice(fromIdx, 1);
+      list.splice(toIdx, 0, item);
+      saveToStorage(this.store);
+      this.emit();
+      return true;
+    }
+
+    setLead(index, id = this.activeId) {
+      return this.moveMember(index, 0, id);
+    }
+
+    clearParty(id = this.activeId) {
+      const key = PROFILES[id] ? id : 'link';
+      this.store[key] = [];
+      saveToStorage(this.store);
+      this.emit();
+    }
+
+    loadSampleParties() {
+      this.store.link = PROFILES.link.sampleParty.slice();
+      this.store.rylo = PROFILES.rylo.sampleParty.slice();
+      saveToStorage(this.store);
+      this.emit();
+    }
+
+    getShareUrl() {
+      const code = encodeShareCode(this.store);
+      return `${window.location.origin}${window.location.pathname}#parties=${code}`;
+    }
+
+    getShareCode() {
+      return encodeShareCode(this.store);
+    }
+
+    importFromCode(input) {
+      const decoded = decodeShareCode(input, this.validIds);
+      if (!decoded) return false;
+      this.store.link = decoded.link;
+      this.store.rylo = decoded.rylo;
+      saveToStorage(this.store);
+      this.emit();
+      return true;
+    }
+  }
+
+  window.DEX_PROFILES = {
+    MAX_PARTY,
+    PROFILES,
+    ProfileManager
   };
 })();
 
@@ -4259,6 +5466,995 @@ window.POKEDEX_DATA = [{"id":1,"slug":"bulbasaur","n":"Bulbasaur","g":1,"t":["gr
 </script>
   <script>
 /* ============================================================================
+   DEXORA — Full Party Battle Predictor & 20-Second Animated Canvas Simulator
+   Simulates Link vs Rylo (1–6 vs 1–6 Pokémon) with sequential KO rounds,
+   remaining HP carry-over, team Pokéball HUD, switch-in animations, & SFX.
+   ============================================================================ */
+
+(function () {
+  const { TYPE_COLORS, getBST, artworkUrl, capitalize } = window.DEX_CONST;
+  const { chooseBestMove } = window.DEX_BATTLE;
+
+  function calcMoveDamagePct(attacker, defender, moveObj) {
+    const level = 100;
+    const defHp = Math.floor((2 * defender.s[0] + 31) * level / 100) + level + 10;
+    const atk = Math.floor((2 * moveObj.atkStat + 31) * level / 100) + 5;
+    const def = Math.floor((2 * moveObj.defStat + 31) * level / 100) + 5;
+    const stab = 1.5;
+    const raw = (((2 * level / 5 + 2) * moveObj.primary.power * (atk / Math.max(1, def))) / 50 + 2) * stab * moveObj.primary.mult;
+    return {
+      raw: Math.round(raw),
+      defHp,
+      pct: Math.max(8, Math.min(100, (raw / Math.max(1, defHp)) * 100))
+    };
+  }
+
+  function effText(mult) {
+    if (mult === 0) return 'NO EFFECT';
+    if (mult >= 4) return '4× SUPER EFFECTIVE!';
+    if (mult >= 2) return 'SUPER EFFECTIVE!';
+    if (mult <= 0.25) return 'BARELY EFFECTIVE';
+    if (mult <= 0.5) return 'NOT VERY EFFECTIVE';
+    return '';
+  }
+
+  function computeTeamWinOdds(teamA, teamB) {
+    const bstA = teamA.reduce((s, p) => s + getBST(p), 0);
+    const bstB = teamB.reduce((s, p) => s + getBST(p), 0);
+
+    // Pairwise matchup matrix average
+    let pairEdge = 0;
+    for (const a of teamA) {
+      for (const b of teamB) {
+        const mA = chooseBestMove(a, b);
+        const mB = chooseBestMove(b, a);
+        const dA = calcMoveDamagePct(a, b, mA).pct;
+        const dB = calcMoveDamagePct(b, a, mB).pct;
+        const spd = a.s[5] > b.s[5] ? 6 : (a.s[5] < b.s[5] ? -6 : 0);
+        pairEdge += (dA - dB) * 0.45 + spd;
+      }
+    }
+    const avgPairEdge = pairEdge / Math.max(1, teamA.length * teamB.length);
+
+    // Type coverage diversity bonus
+    const covA = new Set(teamA.flatMap(p => p.t)).size;
+    const covB = new Set(teamB.flatMap(p => p.t)).size;
+
+    // Combine size/BST, pairwise effectiveness, and coverage
+    const bstDiff = (bstA - bstB) / 14;
+    const covDiff = (covA - covB) * 3.5;
+    const score = avgPairEdge + bstDiff + covDiff;
+    const rawProbA = 1 / (1 + Math.exp(-score / 28));
+    return Math.max(5, Math.min(95, Math.round(rawProbA * 100)));
+  }
+
+  function simulatePartyBattle(teamA, teamB, profileA, profileB) {
+    const stateA = teamA.map((p, idx) => ({ p, idx, hp: 100, fainted: false, kos: 0 }));
+    const stateB = teamB.map((p, idx) => ({ p, idx, hp: 100, fainted: false, kos: 0 }));
+
+    let ia = 0;
+    let ib = 0;
+    const exchanges = [];
+    const maxSteps = 28;
+    let step = 0;
+
+    while (ia < stateA.length && ib < stateB.length && step < maxSteps) {
+      step++;
+      const fA = stateA[ia];
+      const fB = stateB[ib];
+
+      const mvA = chooseBestMove(fA.p, fB.p);
+      const mvB = chooseBestMove(fB.p, fA.p);
+      const dmgA = calcMoveDamagePct(fA.p, fB.p, mvA);
+      const dmgB = calcMoveDamagePct(fB.p, fA.p, mvB);
+
+      // Speed decides who attacks first in the bout
+      const aFirst = fA.p.s[5] >= fB.p.s[5];
+      const attackerSide = aFirst ? 'left' : 'right';
+      const first = aFirst ? fA : fB;
+      const second = aFirst ? fB : fA;
+      const firstMv = aFirst ? mvA : mvB;
+      const firstDmg = aFirst ? dmgA : dmgB;
+      const secondMv = aFirst ? mvB : mvA;
+      const secondDmg = aFirst ? dmgB : dmgA;
+
+      // First strike — crisp, readable pacing across the 20s timeline
+      const hit1Pct = Math.round(Math.max(52, Math.min(100, firstDmg.pct * 0.96)));
+      const before1 = second.hp;
+      second.hp = Math.max(0, +(second.hp - hit1Pct).toFixed(1));
+      const ko1 = second.hp <= 0;
+      if (ko1) {
+        second.fainted = true;
+        first.kos++;
+      }
+
+      const prevIA = ia;
+      const prevIB = ib;
+      if (ko1) {
+        if (attackerSide === 'left') ib++;
+        else ia++;
+      }
+
+      exchanges.push({
+        type: 'attack',
+        attacker: attackerSide,
+        defender: attackerSide === 'left' ? 'right' : 'left',
+        atkIdx: aFirst ? prevIA : prevIB,
+        defIdx: aFirst ? prevIB : prevIA,
+        atkName: first.p.n,
+        defName: second.p.n,
+        atkOwner: aFirst ? profileA.name : profileB.name,
+        defOwner: aFirst ? profileB.name : profileA.name,
+        moveName: firstMv.primary.name,
+        moveType: firstMv.primary.type,
+        style: firstMv.primary.style,
+        c1: firstMv.primary.c1 || '#fff',
+        c2: firstMv.primary.c2 || TYPE_COLORS[firstMv.primary.type],
+        mult: firstMv.primary.mult,
+        effLabel: effText(firstMv.primary.mult),
+        damageNum: Math.max(20, Math.round(firstDmg.defHp * ((before1 - second.hp) / 100))),
+        isKO: ko1,
+        hpLeftAfter: fA.hp,
+        hpRightAfter: fB.hp,
+        activeLeftIdx: prevIA,
+        activeRightIdx: prevIB,
+        nextLeftIdx: ia,
+        nextRightIdx: ib,
+        caption: ko1
+          ? `${aFirst ? profileA.name : profileB.name}’s ${first.p.n} KOs ${second.p.n} with ${firstMv.primary.name}!`
+          : `${aFirst ? profileA.name : profileB.name}’s ${first.p.n} uses ${firstMv.primary.name} on ${second.p.n}!`
+      });
+
+      if (ko1) continue;
+
+      // Counter strike from surviving defender
+      const hit2Pct = Math.round(Math.max(52, Math.min(100, secondDmg.pct * 0.96)));
+      const before2 = first.hp;
+      first.hp = Math.max(0, +(first.hp - hit2Pct).toFixed(1));
+      const ko2 = first.hp <= 0;
+      if (ko2) {
+        first.fainted = true;
+        second.kos++;
+      }
+
+      const prevIA2 = ia;
+      const prevIB2 = ib;
+      if (ko2) {
+        if (attackerSide === 'left') ia++;
+        else ib++;
+      }
+
+      exchanges.push({
+        type: 'attack',
+        attacker: attackerSide === 'left' ? 'right' : 'left',
+        defender: attackerSide,
+        atkIdx: aFirst ? prevIB2 : prevIA2,
+        defIdx: aFirst ? prevIA2 : prevIB2,
+        atkName: second.p.n,
+        defName: first.p.n,
+        atkOwner: aFirst ? profileB.name : profileA.name,
+        defOwner: aFirst ? profileA.name : profileB.name,
+        moveName: secondMv.primary.name,
+        moveType: secondMv.primary.type,
+        style: secondMv.primary.style,
+        c1: secondMv.primary.c1 || '#fff',
+        c2: secondMv.primary.c2 || TYPE_COLORS[secondMv.primary.type],
+        mult: secondMv.primary.mult,
+        effLabel: effText(secondMv.primary.mult),
+        damageNum: Math.max(20, Math.round(secondDmg.defHp * ((before2 - first.hp) / 100))),
+        isKO: ko2,
+        hpLeftAfter: fA.hp,
+        hpRightAfter: fB.hp,
+        activeLeftIdx: prevIA2,
+        activeRightIdx: prevIB2,
+        nextLeftIdx: ia,
+        nextRightIdx: ib,
+        caption: ko2
+          ? `${aFirst ? profileB.name : profileA.name}’s ${second.p.n} KOs ${first.p.n} with ${secondMv.primary.name}!`
+          : `${aFirst ? profileB.name : profileA.name}’s ${second.p.n} counters with ${secondMv.primary.name}!`
+      });
+    }
+
+    // Winner determined strictly by surviving team (tiebreak by total remaining HP)
+    const aliveA = stateA.filter(s => !s.fainted);
+    const aliveB = stateB.filter(s => !s.fainted);
+    const hpSumA = stateA.reduce((s, x) => s + x.hp, 0);
+    const hpSumB = stateB.reduce((s, x) => s + x.hp, 0);
+    const winnerSide = aliveA.length > aliveB.length
+      ? 'left'
+      : (aliveB.length > aliveA.length ? 'right' : (hpSumA >= hpSumB ? 'left' : 'right'));
+
+    // Calculate probability and align smoothly if close
+    let probA = computeTeamWinOdds(teamA, teamB);
+    if (winnerSide === 'left' && probA < 52) probA = Math.min(62, 52 + aliveA.length * 2);
+    if (winnerSide === 'right' && probA > 48) probA = Math.max(38, 48 - aliveB.length * 2);
+    const probB = 100 - probA;
+
+    // Assign exact timestamps across 1.45s → 17.65s (duration 20.0s total)
+    const ACTION_START = 1.45;
+    const ACTION_END = 17.65;
+    const span = ACTION_END - ACTION_START;
+    const perStep = span / Math.max(1, exchanges.length);
+
+    const events = exchanges.map((ex, i) => {
+      const start = +(ACTION_START + i * perStep).toFixed(3);
+      const end = +(start + perStep).toFixed(3);
+      return {
+        ...ex,
+        id: i + 1,
+        start,
+        end,
+        impact: +(start + perStep * 0.5).toFixed(3)
+      };
+    });
+
+    // Find MVP (most KOs, tiebreak by BST)
+    const allUnits = [
+      ...stateA.map(u => ({ ...u, side: 'left', owner: profileA.name })),
+      ...stateB.map(u => ({ ...u, side: 'right', owner: profileB.name }))
+    ];
+    allUnits.sort((x, y) => y.kos - x.kos || (y.fainted ? 0 : 1) - (x.fainted ? 0 : 1) || getBST(y.p) - getBST(x.p));
+    const mvp = allUnits[0];
+
+    const bstA = teamA.reduce((s, p) => s + getBST(p), 0);
+    const bstB = teamB.reduce((s, p) => s + getBST(p), 0);
+    const avgSpdA = Math.round(teamA.reduce((s, p) => s + p.s[5], 0) / teamA.length);
+    const avgSpdB = Math.round(teamB.reduce((s, p) => s + p.s[5], 0) / teamB.length);
+    const covA = new Set(teamA.flatMap(p => p.t)).size;
+    const covB = new Set(teamB.flatMap(p => p.t)).size;
+
+    const winnerProfile = winnerSide === 'left' ? profileA : profileB;
+    const loserProfile = winnerSide === 'left' ? profileB : profileA;
+    const winnerAlive = winnerSide === 'left' ? aliveA.length : aliveB.length;
+    const winnerTotal = winnerSide === 'left' ? stateA.length : stateB.length;
+
+    const reasons = [
+      {
+        icon: '🏆',
+        title: `${winnerProfile.name} Takes the Team Battle`,
+        text: `${winnerProfile.name} finishes with ${winnerAlive} of ${winnerTotal} Pokémon still standing, outlasting ${loserProfile.name} across ${exchanges.length} exchanges.`
+      },
+      {
+        icon: '⭐',
+        title: `MVP: ${mvp.owner}’s ${mvp.p.n}`,
+        text: `${mvp.p.n} led the match with ${mvp.kos} knockout${mvp.kos === 1 ? '' : 's'} and anchored ${mvp.owner}’s offensive pressure.`
+      },
+      {
+        icon: '📊',
+        title: 'Total Team Power (BST)',
+        text: `${profileA.name}: ${bstA.toLocaleString()} total BST (${teamA.length} Pokémon) vs ${profileB.name}: ${bstB.toLocaleString()} total BST (${teamB.length} Pokémon).`
+      },
+      {
+        icon: '⚡',
+        title: 'Speed & Type Coverage',
+        text: `${profileA.name} averages ${avgSpdA} Speed across ${covA} types · ${profileB.name} averages ${avgSpdB} Speed across ${covB} types.`
+      }
+    ];
+
+    return {
+      duration: 20.0,
+      profileA,
+      profileB,
+      teamA: stateA,
+      teamB: stateB,
+      winnerSide,
+      winnerProfile,
+      winnerAlive,
+      winnerTotal,
+      probA,
+      probB,
+      bstA,
+      bstB,
+      avgSpdA,
+      avgSpdB,
+      covA,
+      covB,
+      mvp,
+      reasons,
+      events
+    };
+  }
+
+  class PartySFX {
+    constructor() {
+      this.ctx = null;
+      this.enabled = true;
+    }
+
+    ensure() {
+      if (!this.enabled) return null;
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        this.ctx = new AC();
+      }
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      return this.ctx;
+    }
+
+    playLaunch(style) {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = style === 'bolt' ? 'sawtooth' : (style === 'beam' ? 'triangle' : 'sine');
+      osc.frequency.setValueAtTime(200, now);
+      osc.frequency.exponentialRampToValueAtTime(style === 'bolt' ? 880 : 480, now + 0.14);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.075, now + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.22);
+    }
+
+    playImpact(isKO) {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(isKO ? 165 : 120, now);
+      osc.frequency.exponentialRampToValueAtTime(32, now + (isKO ? 0.32 : 0.16));
+      gain.gain.setValueAtTime(isKO ? 0.22 : 0.13, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + (isKO ? 0.34 : 0.18));
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.36);
+    }
+
+    playVictory() {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        const t = now + i * 0.1;
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(0.1, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.52);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.55);
+      });
+    }
+  }
+
+  class PartyBattleRenderer {
+    constructor(canvas, callbacks = {}) {
+      this.canvas = canvas;
+      this.ctx = canvas.getContext('2d');
+      this.W = 1280;
+      this.H = 720;
+      this.DURATION = 20.0;
+      this.cb = callbacks;
+      this.sfx = new PartySFX();
+
+      this.result = null;
+      this.imgCache = new Map();
+      this.time = 0;
+      this.playing = false;
+      this.rafId = null;
+      this.lastTs = 0;
+      this.triggeredSfx = new Set();
+
+      this.motes = Array.from({ length: 44 }, (_, i) => ({
+        x: (i * 89) % 1280,
+        y: (i * 149) % 720,
+        r: 1.5 + (i % 4) * 1.1,
+        sp: 14 + (i % 5) * 8,
+        alpha: 0.12 + (i % 3) * 0.1
+      }));
+    }
+
+    getImg(id) {
+      if (this.imgCache.has(id)) return this.imgCache.get(id);
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      const entry = { img, loaded: false };
+      img.onload = () => {
+        entry.loaded = true;
+        if (!this.playing) this.render();
+      };
+      img.onerror = () => {
+        if (!img.dataset.fb) {
+          img.dataset.fb = '1';
+          img.src = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
+        }
+      };
+      img.src = artworkUrl(id, false);
+      this.imgCache.set(id, entry);
+      return entry;
+    }
+
+    setBattle(result) {
+      this.stop();
+      this.result = result;
+      this.time = 0;
+      this.triggeredSfx.clear();
+      // Preload all team artworks + trainer avatars
+      this.getImg(result.profileA.avatarId);
+      this.getImg(result.profileB.avatarId);
+      result.teamA.forEach(u => this.getImg(u.p.id));
+      result.teamB.forEach(u => this.getImg(u.p.id));
+      this.render();
+      if (this.cb.onTime) this.cb.onTime(0, this.DURATION);
+      if (this.cb.onState) this.cb.onState('idle');
+    }
+
+    play(fromStart = false) {
+      if (!this.result) return;
+      if (fromStart || this.time >= this.DURATION - 0.05) {
+        this.time = 0;
+        this.triggeredSfx.clear();
+      }
+      this.sfx.ensure();
+      this.playing = true;
+      this.lastTs = performance.now();
+      if (this.cb.onState) this.cb.onState('playing');
+      const tick = (now) => {
+        if (!this.playing) return;
+        const dt = Math.min(0.05, (now - this.lastTs) / 1000);
+        this.lastTs = now;
+        this.time = Math.min(this.DURATION, this.time + dt);
+        this.checkSfx();
+        this.render();
+        if (this.cb.onTime) this.cb.onTime(this.time, this.DURATION);
+        if (this.time >= this.DURATION) {
+          this.playing = false;
+          if (this.cb.onState) this.cb.onState('ended');
+          return;
+        }
+        this.rafId = requestAnimationFrame(tick);
+      };
+      this.rafId = requestAnimationFrame(tick);
+    }
+
+    pause() {
+      this.playing = false;
+      if (this.rafId) cancelAnimationFrame(this.rafId);
+      if (this.cb.onState) this.cb.onState('paused');
+    }
+
+    stop() {
+      this.playing = false;
+      if (this.rafId) cancelAnimationFrame(this.rafId);
+    }
+
+    seek(t) {
+      this.time = Math.max(0, Math.min(this.DURATION, Number(t)));
+      this.render();
+      if (this.cb.onTime) this.cb.onTime(this.time, this.DURATION);
+    }
+
+    setSfx(on) { this.sfx.enabled = !!on; }
+
+    checkSfx() {
+      if (!this.result) return;
+      for (const ev of this.result.events) {
+        if (this.time >= ev.start + 0.12 && !this.triggeredSfx.has(`l-${ev.id}`)) {
+          this.triggeredSfx.add(`l-${ev.id}`);
+          this.sfx.playLaunch(ev.style);
+        }
+        if (this.time >= ev.impact && !this.triggeredSfx.has(`i-${ev.id}`)) {
+          this.triggeredSfx.add(`i-${ev.id}`);
+          this.sfx.playImpact(ev.isKO);
+        }
+      }
+      if (this.time >= 17.8 && !this.triggeredSfx.has('victory')) {
+        this.triggeredSfx.add('victory');
+        this.sfx.playVictory();
+      }
+    }
+
+    easeOutCubic(x) { return 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3); }
+    hexToRgba(hex, a) {
+      const h = (hex || '#888888').replace('#', '');
+      const full = h.length === 3 ? h.split('').map(c => c + c).join('') : h;
+      const n = parseInt(full, 16);
+      return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+    }
+
+    roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    render() {
+      const ctx = this.ctx;
+      const W = this.W, H = this.H, t = this.time;
+      if (!this.result) {
+        ctx.fillStyle = '#0e1118';
+        ctx.fillRect(0, 0, W, H);
+        return;
+      }
+
+      const res = this.result;
+      const { profileA, profileB, teamA, teamB, events } = res;
+      const accentA = profileA.accentDark || '#F2BC2E';
+      const accentB = profileB.accentDark || '#47C478';
+
+      // Determine exact active Pokémon, HP, fainted count at time t
+      let activeL = 0;
+      let activeR = 0;
+      let hpL = 100;
+      let hpR = 100;
+      let faintedL = 0;
+      let faintedR = 0;
+      let activeEv = null;
+      let shake = 0;
+      let flashL = 0;
+      let flashR = 0;
+      let screenFlash = 0;
+      let switchPopL = 1;
+      let switchPopR = 1;
+
+      for (const ev of events) {
+        if (t >= ev.start && t <= ev.end) activeEv = ev;
+
+        if (t >= ev.impact) {
+          const hitP = Math.min(1, (t - ev.impact) / Math.min(0.32, (ev.end - ev.impact) * 0.65));
+          const easeHit = this.easeOutCubic(hitP);
+          if (t >= ev.end) {
+            hpL = ev.hpLeftAfter;
+            hpR = ev.hpRightAfter;
+            if (ev.isKO) {
+              if (ev.defender === 'left') {
+                faintedL++;
+                if (ev.nextLeftIdx < teamA.length) { activeL = ev.nextLeftIdx; hpL = 100; }
+                else { activeL = teamA.length - 1; hpL = 0; }
+              } else {
+                faintedR++;
+                if (ev.nextRightIdx < teamB.length) { activeR = ev.nextRightIdx; hpR = 100; }
+                else { activeR = teamB.length - 1; hpR = 0; }
+              }
+            }
+          } else {
+            // Interpolate HP drop inside current event
+            const startHpL = ev.id === 1 ? 100 : (events[ev.id - 2].isKO && events[ev.id - 2].defender === 'left' ? 100 : events[ev.id - 2].hpLeftAfter);
+            const startHpR = ev.id === 1 ? 100 : (events[ev.id - 2].isKO && events[ev.id - 2].defender === 'right' ? 100 : events[ev.id - 2].hpRightAfter);
+            hpL = startHpL + (ev.hpLeftAfter - startHpL) * easeHit;
+            hpR = startHpR + (ev.hpRightAfter - startHpR) * easeHit;
+            if (ev.isKO) {
+              if (ev.defender === 'left') flashL = Math.max(flashL, 1 - hitP * 0.6);
+              else flashR = Math.max(flashR, 1 - hitP * 0.6);
+            }
+          }
+
+          const dtImp = t - ev.impact;
+          if (dtImp < 0.28) {
+            const amp = 1 - dtImp / 0.28;
+            shake = Math.max(shake, amp * (ev.isKO ? 20 : 10));
+            if (ev.defender === 'left') flashL = Math.max(flashL, amp);
+            else flashR = Math.max(flashR, amp);
+            if (ev.isKO && dtImp < 0.16) screenFlash = Math.max(screenFlash, (1 - dtImp / 0.16) * 0.36);
+          }
+        } else if (t >= ev.start) {
+          // Subtle switch-in pop if previous exchange knocked someone out
+          const prev = ev.id > 1 ? events[ev.id - 2] : null;
+          if (prev && prev.isKO) {
+            const sp = Math.min(1, (t - ev.start) / 0.32);
+            if (prev.defender === 'left') switchPopL = this.easeOutCubic(sp);
+            else switchPopR = this.easeOutCubic(sp);
+          }
+        }
+      }
+
+      const unitL = teamA[Math.min(activeL, teamA.length - 1)];
+      const unitR = teamB[Math.min(activeR, teamB.length - 1)];
+      const cL = TYPE_COLORS[unitL.p.t[0]] || accentA;
+      const cR = TYPE_COLORS[unitR.p.t[0]] || accentB;
+
+      ctx.save();
+      if (shake > 0.2) {
+        ctx.translate(Math.sin(t * 98) * shake, Math.cos(t * 115) * shake * 0.55);
+      }
+
+      // 1. Arena backdrop
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, '#0d111a');
+      sky.addColorStop(0.58, '#171f2e');
+      sky.addColorStop(1, '#0a0d14');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+
+      const gL = ctx.createRadialGradient(250, 310, 40, 250, 310, 560);
+      gL.addColorStop(0, this.hexToRgba(accentA, 0.28));
+      gL.addColorStop(1, 'transparent');
+      ctx.fillStyle = gL; ctx.fillRect(0, 0, W, H);
+
+      const gR = ctx.createRadialGradient(1030, 310, 40, 1030, 310, 560);
+      gR.addColorStop(0, this.hexToRgba(accentB, 0.28));
+      gR.addColorStop(1, 'transparent');
+      ctx.fillStyle = gR; ctx.fillRect(0, 0, W, H);
+
+      // Floor
+      const floorGrad = ctx.createLinearGradient(0, 505, 0, H);
+      floorGrad.addColorStop(0, 'rgba(255,255,255,0.06)');
+      floorGrad.addColorStop(0.2, 'rgba(13,16,24,0.94)');
+      floorGrad.addColorStop(1, '#07090e');
+      ctx.fillStyle = floorGrad;
+      ctx.fillRect(0, 505, W, H - 505);
+
+      const horizonGrad = ctx.createLinearGradient(0, 0, W, 0);
+      horizonGrad.addColorStop(0, this.hexToRgba(accentA, 0.72));
+      horizonGrad.addColorStop(0.5, 'rgba(255,255,255,0.35)');
+      horizonGrad.addColorStop(1, this.hexToRgba(accentB, 0.72));
+      ctx.fillStyle = horizonGrad;
+      ctx.fillRect(0, 505, W, 2);
+
+      // Center stadium ring
+      ctx.strokeStyle = 'rgba(255,255,255,0.09)';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(W / 2, 578, 175, 36, 0, 0, Math.PI * 2); ctx.stroke();
+
+      // Ambient motes
+      for (let i = 0; i < this.motes.length; i++) {
+        const m = this.motes[i];
+        const y = ((m.y - t * m.sp) % H + H) % H;
+        const x = m.x + Math.sin(t * 0.9 + i) * 14;
+        ctx.fillStyle = i % 2 === 0 ? this.hexToRgba(accentA, m.alpha) : this.hexToRgba(accentB, m.alpha);
+        ctx.beginPath(); ctx.arc(x, y, m.r, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // 2. Fighter positions & animations
+      const introP = this.easeOutCubic(t / 0.9);
+      let lx = 315 - (1 - introP) * 260;
+      let ly = 445 + Math.sin(t * 3) * 6;
+      let rx = 965 + (1 - introP) * 260;
+      let ry = 445 + Math.sin(t * 3 + 1.5) * 6;
+      let lScale = 0.2 + 0.8 * switchPopL;
+      let rScale = 0.2 + 0.8 * switchPopR;
+      let lAlpha = 1;
+      let rAlpha = 1;
+      let lRot = 0;
+      let rRot = 0;
+
+      if (activeEv) {
+        const p = (t - activeEv.start) / (activeEv.end - activeEv.start);
+        const atkL = activeEv.attacker === 'left';
+        let offset = 0;
+        if (p < 0.34) offset = -Math.sin((p / 0.34) * Math.PI * 0.5) * 32;
+        else if (p < 0.62) {
+          const lp = (p - 0.34) / 0.28;
+          const dist = activeEv.style === 'dash' || activeEv.style === 'slam' || activeEv.style === 'flurry' ? 350 : 115;
+          offset = -32 + Math.sin(lp * Math.PI) * (dist + 32);
+        }
+        if (atkL) lx += offset;
+        else rx -= offset;
+
+        if (t >= activeEv.impact) {
+          const dp = (t - activeEv.impact) / (activeEv.end - activeEv.impact);
+          const kb = Math.sin(Math.min(1, dp) * Math.PI) * (activeEv.isKO ? 65 : 34);
+          if (atkL) {
+            rx += kb; rRot = (kb / 65) * 0.14;
+            if (activeEv.isKO) { rAlpha = Math.max(0.12, 1 - dp * 1.15); ry += dp * 38; }
+          } else {
+            lx -= kb; lRot = -(kb / 65) * 0.14;
+            if (activeEv.isKO) { lAlpha = Math.max(0.12, 1 - dp * 1.15); ly += dp * 38; }
+          }
+        }
+      }
+
+      // Final victory pose (17.8 → 20.0s)
+      if (t >= 17.8) {
+        const bounce = Math.abs(Math.sin((t - 17.8) * 6.5)) * 16;
+        if (res.winnerSide === 'left') { rAlpha = 0.1; ly -= bounce; lScale = 1.08; }
+        else { lAlpha = 0.1; ry -= bounce; rScale = 1.08; }
+      }
+
+      // Pedestals
+      this.drawPedestal(ctx, 315, 578, 175, cL, lAlpha);
+      this.drawPedestal(ctx, 965, 578, 175, cR, rAlpha);
+
+      // Fighters
+      this.drawFighter(ctx, this.getImg(unitL.p.id), lx, ly, 255 * lScale, true, lAlpha, lRot, flashL, unitL.p.n);
+      this.drawFighter(ctx, this.getImg(unitR.p.id), rx, ry, 255 * rScale, false, rAlpha, rRot, flashR, unitR.p.n);
+
+      // Elemental VFX
+      if (activeEv) this.drawVFX(ctx, activeEv, lx, ly, rx, ry, t);
+
+      // Damage callouts
+      if (activeEv && t >= activeEv.impact) {
+        const dp = (t - activeEv.impact) / Math.max(0.35, activeEv.end - activeEv.impact);
+        if (dp <= 1) {
+          const dx = activeEv.defender === 'left' ? 315 : 965;
+          const dy = 315 - this.easeOutCubic(dp) * 48;
+          ctx.save();
+          ctx.globalAlpha = dp > 0.72 ? (1 - dp) / 0.28 : 1;
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 7;
+          ctx.strokeStyle = 'rgba(0,0,0,0.78)';
+          ctx.font = '800 44px "Space Grotesk", sans-serif';
+          const text = activeEv.isKO ? `K.O.! -${activeEv.damageNum}` : `-${activeEv.damageNum}`;
+          ctx.strokeText(text, dx, dy);
+          ctx.fillStyle = activeEv.isKO ? '#f87171' : (activeEv.mult >= 2 ? '#fde047' : '#ffffff');
+          ctx.fillText(text, dx, dy);
+          if (activeEv.effLabel) {
+            ctx.font = '700 18px "Plus Jakarta Sans", sans-serif';
+            ctx.strokeText(activeEv.effLabel, dx, dy - 38);
+            ctx.fillStyle = activeEv.mult >= 2 ? '#fb923c' : '#cbd5e1';
+            ctx.fillText(activeEv.effLabel, dx, dy - 38);
+          }
+          ctx.restore();
+        }
+      }
+
+      if (screenFlash > 0) {
+        ctx.fillStyle = `rgba(255,255,255,${screenFlash})`;
+        ctx.fillRect(-40, -40, W + 80, H + 80);
+      }
+
+      ctx.restore(); // end shake
+
+      // 3. Team Battle HUD (Trainer Name + 6 Pokéball slots + Active Pokémon HP)
+      this.drawTrainerHUD(ctx, 32, 22, 476, profileA, unitL.p, hpL, teamA.length, faintedL, accentA, false);
+      this.drawTrainerHUD(ctx, W - 508, 22, 476, profileB, unitR.p, hpR, teamB.length, faintedR, accentB, true);
+
+      // Center Timer
+      ctx.save();
+      ctx.fillStyle = 'rgba(10,13,20,0.85)';
+      this.roundRect(ctx, W / 2 - 58, 36, 116, 46, 23);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+      ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 20px "JetBrains Mono", monospace';
+      ctx.fillText(`${t.toFixed(1)}s`, W / 2, 66);
+      ctx.restore();
+
+      // Commentary bar
+      let caption = `${profileA.name} (${teamA.length}) vs ${profileB.name} (${teamB.length}) — Get ready!`;
+      let capColor = '#ffffff';
+      if (activeEv) { caption = activeEv.caption; capColor = activeEv.c2; }
+      else if (t >= 17.8) {
+        caption = `${res.winnerProfile.name} wins with ${res.winnerAlive}/${res.winnerTotal} Pokémon remaining!`;
+        capColor = res.winnerSide === 'left' ? accentA : accentB;
+      }
+      ctx.save();
+      ctx.fillStyle = 'rgba(8,10,16,0.84)';
+      this.roundRect(ctx, 130, H - 74, W - 260, 46, 23);
+      ctx.fill();
+      ctx.strokeStyle = this.hexToRgba(capColor, 0.55);
+      ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '600 18px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText(caption, W / 2, H - 44);
+      ctx.restore();
+
+      // 4. Intro Banner (0.0 – 1.4s)
+      if (t < 1.4) {
+        const ip = t < 0.3 ? t / 0.3 : (t > 1.05 ? (1.4 - t) / 0.35 : 1);
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, ip));
+        ctx.translate(W / 2, H / 2 - 20);
+        ctx.fillStyle = 'rgba(10,13,20,0.86)';
+        this.roundRect(ctx, -250, -64, 500, 128, 28);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+        ctx.lineWidth = 2; ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fde047';
+        ctx.font = '700 14px "JetBrains Mono", monospace';
+        ctx.fillText('PARTY BATTLE · 20-SECOND SIMULATION', 0, -24);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 44px "Space Grotesk", sans-serif';
+        ctx.fillText(`${profileA.name}  vs  ${profileB.name}`, 0, 20);
+        ctx.fillStyle = 'rgba(255,255,255,0.72)';
+        ctx.font = '600 16px "JetBrains Mono", monospace';
+        ctx.fillText(`${teamA.length} POKÉMON   ×   ${teamB.length} POKÉMON`, 0, 48);
+        ctx.restore();
+      }
+
+      // 5. Victory Banner (17.8 – 20.0s)
+      if (t >= 17.8) {
+        const vp = this.easeOutCubic((t - 17.8) / 0.45);
+        const wColor = res.winnerSide === 'left' ? accentA : accentB;
+        const winProb = res.winnerSide === 'left' ? res.probA : res.probB;
+        ctx.save();
+        ctx.globalAlpha = vp;
+        ctx.translate(W / 2, 258 + (1 - vp) * 26);
+        ctx.fillStyle = 'rgba(10,13,20,0.9)';
+        this.roundRect(ctx, -320, -88, 640, 176, 28);
+        ctx.fill();
+        ctx.strokeStyle = this.hexToRgba(wColor, 0.9);
+        ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = wColor;
+        ctx.font = '700 16px "JetBrains Mono", monospace';
+        ctx.fillText('PARTY BATTLE COMPLETE', 0, -44);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 50px "Space Grotesk", sans-serif';
+        ctx.fillText(`${res.winnerProfile.name} Wins!`, 0, 8);
+        ctx.fillStyle = 'rgba(255,255,255,0.82)';
+        ctx.font = '600 18px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText(`${res.winnerAlive}/${res.winnerTotal} Surviving  ·  ${winProb}% Win Odds`, 0, 42);
+        ctx.fillStyle = 'rgba(255,255,255,0.62)';
+        ctx.font = '600 14px "JetBrains Mono", monospace';
+        ctx.fillText(`MVP: ${res.mvp.owner.toUpperCase()}’S ${res.mvp.p.n.toUpperCase()} (${res.mvp.kos} KO)`, 0, 69);
+        ctx.restore();
+      }
+    }
+
+    drawTrainerHUD(ctx, x, y, w, profile, activePoke, hp, total, fainted, accent, alignRight) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(10,13,20,0.8)';
+      this.roundRect(ctx, x, y, w, 108, 18);
+      ctx.fill();
+      ctx.strokeStyle = this.hexToRgba(accent, 0.42);
+      ctx.lineWidth = 1.5; ctx.stroke();
+
+      const tx = alignRight ? x + w - 20 : x + 20;
+      const oppX = alignRight ? x + 20 : x + w - 20;
+
+      // Trainer name + Pokéball party pips
+      ctx.textAlign = alignRight ? 'right' : 'left';
+      ctx.fillStyle = accent;
+      ctx.font = '700 13px "JetBrains Mono", monospace';
+      ctx.fillText(`${profile.name.toUpperCase()}’S PARTY`, tx, y + 25);
+
+      const pipStart = alignRight ? x + 22 : x + w - 22 - (total - 1) * 18;
+      for (let i = 0; i < total; i++) {
+        const px = pipStart + i * 18;
+        const isFainted = alignRight ? i >= total - fainted : i < fainted;
+        ctx.beginPath();
+        ctx.arc(px, y + 21, 6, 0, Math.PI * 2);
+        ctx.fillStyle = isFainted ? 'rgba(255,255,255,0.12)' : accent;
+        ctx.fill();
+        ctx.strokeStyle = isFainted ? 'rgba(255,255,255,0.2)' : '#ffffff';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
+
+      // Active Pokémon name & HP
+      ctx.textAlign = alignRight ? 'right' : 'left';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 22px "Space Grotesk", sans-serif';
+      ctx.fillText(activePoke.n, tx, y + 58);
+
+      ctx.textAlign = alignRight ? 'left' : 'right';
+      ctx.fillStyle = 'rgba(255,255,255,0.72)';
+      ctx.font = '600 15px "JetBrains Mono", monospace';
+      ctx.fillText(`${Math.round(Math.max(0, hp))}% HP`, oppX, y + 57);
+
+      // HP Bar
+      const bx = x + 20, bw = w - 40, by = y + 70;
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      this.roundRect(ctx, bx, by, bw, 11, 6);
+      ctx.fill();
+      const fillW = Math.max(0, (bw * Math.max(0, hp)) / 100);
+      if (fillW > 0) {
+        ctx.fillStyle = hp > 50 ? '#34d399' : (hp > 22 ? '#fbbf24' : '#f87171');
+        this.roundRect(ctx, alignRight ? bx + bw - fillW : bx, by, fillW, 11, 6);
+        ctx.fill();
+      }
+
+      ctx.textAlign = alignRight ? 'right' : 'left';
+      ctx.fillStyle = 'rgba(255,255,255,0.5)';
+      ctx.font = '600 11px "JetBrains Mono", monospace';
+      ctx.fillText(`${activePoke.t.map(capitalize).join(' / ').toUpperCase()}  ·  ${total - fainted}/${total} LEFT`, tx, y + 98);
+      ctx.restore();
+    }
+
+    drawPedestal(ctx, cx, cy, rx, color, alpha) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      const g = ctx.createRadialGradient(cx, cy, 10, cx, cy, rx);
+      g.addColorStop(0, this.hexToRgba(color, 0.34));
+      g.addColorStop(1, 'transparent');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.ellipse(cx, cy, rx, 34, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.beginPath(); ctx.ellipse(cx, cy, 88, 17, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    drawFighter(ctx, entry, cx, cy, size, flipX, alpha, rot, flash, name) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(cx, cy);
+      ctx.rotate(rot);
+      if (entry && entry.loaded) {
+        ctx.save();
+        if (flipX) ctx.scale(-1, 1);
+        ctx.shadowColor = flash > 0.1 ? 'rgba(255,255,255,0.9)' : 'rgba(0,0,0,0.45)';
+        ctx.shadowBlur = flash > 0.1 ? 32 : 22;
+        if (flash > 0.15) ctx.filter = `brightness(${1 + flash * 1.3})`;
+        ctx.drawImage(entry.img, -size / 2, -size / 2, size, size);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = 'rgba(255,255,255,0.1)';
+        ctx.beginPath(); ctx.arc(0, 0, 74, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.6)';
+        ctx.font = '600 17px "Space Grotesk", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(name, 0, 6);
+      }
+      ctx.restore();
+    }
+
+    drawVFX(ctx, ev, lx, ly, rx, ry, t) {
+      const fromX = ev.attacker === 'left' ? lx + 65 : rx - 65;
+      const fromY = ev.attacker === 'left' ? ly - 10 : ry - 10;
+      const toX = ev.defender === 'left' ? lx : rx;
+      const toY = ev.defender === 'left' ? ly - 10 : ry - 10;
+      const travelStart = ev.start + (ev.end - ev.start) * 0.18;
+      if (t < travelStart) return;
+      const p = Math.min(1, (t - travelStart) / Math.max(0.1, ev.impact - travelStart));
+      const fade = t > ev.impact ? Math.max(0, 1 - (t - ev.impact) / ((ev.end - ev.impact) * 0.72)) : 1;
+
+      ctx.save();
+      ctx.globalAlpha = fade;
+      if (ev.style === 'bolt') {
+        const drawBolt = (x1, y1, x2, y2, w, color) => {
+          ctx.strokeStyle = color; ctx.lineWidth = w;
+          ctx.beginPath(); ctx.moveTo(x1, y1);
+          for (let s = 1; s < 7; s++) {
+            const f = s / 7;
+            ctx.lineTo(x1 + (x2 - x1) * f + Math.sin(t * 62 + s * 4) * 20, y1 + (y2 - y1) * f + Math.cos(t * 54 + s * 3) * 14);
+          }
+          ctx.lineTo(x2, y2); ctx.stroke();
+        };
+        drawBolt(fromX, fromY, fromX + (toX - fromX) * p, toY, 10, ev.c2);
+        drawBolt(fromX, fromY, fromX + (toX - fromX) * p, toY, 4, '#fff');
+      } else if (ev.style === 'orb' || ev.style === 'ring' || ev.style === 'wave') {
+        const ox = fromX + (toX - fromX) * p;
+        const oy = fromY + (toY - fromY) * p;
+        const r = t >= ev.impact ? 40 + (t - ev.impact) * 220 : 40;
+        const g = ctx.createRadialGradient(ox, oy, 6, ox, oy, r * 1.3);
+        g.addColorStop(0, '#fff'); g.addColorStop(0.4, ev.c1); g.addColorStop(0.75, this.hexToRgba(ev.c2, 0.85)); g.addColorStop(1, 'transparent');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(ox, oy, r * 1.3, 0, Math.PI * 2); ctx.fill();
+      } else {
+        const ex = fromX + (toX - fromX) * p;
+        const ey = fromY + (toY - fromY) * p;
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = this.hexToRgba(ev.c2, 0.55); ctx.lineWidth = 48;
+        ctx.beginPath(); ctx.moveTo(fromX, fromY); ctx.lineTo(ex, ey); ctx.stroke();
+        ctx.strokeStyle = ev.c2; ctx.lineWidth = 28;
+        ctx.beginPath(); ctx.moveTo(fromX, fromY); ctx.lineTo(ex, ey); ctx.stroke();
+        ctx.strokeStyle = ev.c1; ctx.lineWidth = 11;
+        ctx.beginPath(); ctx.moveTo(fromX, fromY); ctx.lineTo(ex, ey); ctx.stroke();
+      }
+
+      if (t >= ev.impact) {
+        const bp = Math.min(1, (t - ev.impact) / 0.28);
+        ctx.strokeStyle = this.hexToRgba(ev.c1, (1 - bp) * 0.9);
+        ctx.lineWidth = 9 * (1 - bp);
+        ctx.beginPath(); ctx.arc(toX, toY, 24 + bp * 135, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  window.DEX_PARTY_BATTLE = {
+    simulatePartyBattle,
+    PartyBattleRenderer
+  };
+})();
+
+</script>
+  <script>
+/* ============================================================================
    DEXORA — Main Application Controller
    All 1,025 Pokémon · Instant Search & Filters · Pokémon of the Day
    Interactive Detail Modal + Evolution Chains · Who Would Win Arena
@@ -4312,12 +6508,18 @@ window.POKEDEX_DATA = [{"id":1,"slug":"bulbasaur","n":"Bulbasaur","g":1,"t":["gr
     modalShiny: false,
     modalStatView: 'bar',
     battleLeftId: 6,   // Charizard
-    battleRightId: 9   // Blastoise
+    battleRightId: 9,  // Blastoise
+    battleMode: '1v1',
+    pendingAddId: null
   };
+
+  const { PROFILES, MAX_PARTY, ProfileManager } = window.DEX_PROFILES;
+  const profileMgr = new ProfileManager(DATA);
 
   let currentAudio = null;
   let toastTimer = null;
   let renderer = null;
+  let partyRenderer = null;
 
   // Helpers
   const $ = (sel) => document.querySelector(sel);
@@ -4329,7 +6531,7 @@ window.POKEDEX_DATA = [{"id":1,"slug":"bulbasaur","n":"Bulbasaur","g":1,"t":["gr
     el.textContent = msg;
     el.classList.add('is-open');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('is-open'), 2600);
+    toastTimer = setTimeout(() => el.classList.remove('is-open'), 2800);
   }
 
   function playCry(id) {
@@ -4372,13 +6574,17 @@ window.POKEDEX_DATA = [{"id":1,"slug":"bulbasaur","n":"Bulbasaur","g":1,"t":["gr
   // ==========================================================================
   // Theme & Navigation
   // ==========================================================================
+  function toggleTheme() {
+    const cur = document.documentElement.getAttribute('data-theme') || 'light';
+    const next = cur === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    try { localStorage.setItem('dexora-theme', next); } catch {}
+  }
+
   function initTheme() {
-    $('#btn-theme-toggle').addEventListener('click', () => {
-      const cur = document.documentElement.getAttribute('data-theme') || 'light';
-      const next = cur === 'dark' ? 'light' : 'dark';
-      document.documentElement.setAttribute('data-theme', next);
-      try { localStorage.setItem('dexora-theme', next); } catch {}
-    });
+    $('#btn-theme-toggle').addEventListener('click', toggleTheme);
+    const gateBtn = $('#gate-theme-toggle');
+    if (gateBtn) gateBtn.addEventListener('click', toggleTheme);
   }
 
   function switchView(view) {
@@ -4386,10 +6592,15 @@ window.POKEDEX_DATA = [{"id":1,"slug":"bulbasaur","n":"Bulbasaur","g":1,"t":["gr
     $$('.view-panel').forEach(p => p.classList.toggle('is-active', p.id === `view-${view}`));
     $$('.nav-btn').forEach(b => b.classList.toggle('is-active', b.dataset.view === view));
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (view === 'party') {
+      renderPartyView();
+    }
     if (view === 'battle') {
       ensureBattleInit();
-    } else if (renderer && renderer.playing) {
-      renderer.pause();
+      setBattleMode(state.battleMode);
+    } else {
+      if (renderer && renderer.playing) renderer.pause();
+      if (partyRenderer && partyRenderer.playing) partyRenderer.pause();
     }
   }
 
@@ -4852,6 +7063,7 @@ window.POKEDEX_DATA = [{"id":1,"slug":"bulbasaur","n":"Bulbasaur","g":1,"t":["gr
 
     const scroll = $('#modal-scroll');
     scroll.style.setProperty('--m-tint', tint);
+    syncModalPartyBtn(p.id);
 
     scroll.innerHTML = `
       <div class="modal-hero">
@@ -5050,14 +7262,23 @@ window.POKEDEX_DATA = [{"id":1,"slug":"bulbasaur","n":"Bulbasaur","g":1,"t":["gr
       if (!state.modalId) return;
       openModal(state.modalId >= DATA.length ? 1 : state.modalId + 1);
     });
+    $('#modal-party-btn').addEventListener('click', () => {
+      if (!state.modalId) return;
+      togglePokemonInParty(state.modalId);
+    });
     $('#modal-send-battle').addEventListener('click', () => {
       if (!state.modalId) return;
       state.battleLeftId = state.modalId;
+      state.battleMode = '1v1';
       closeModal();
       switchView('battle');
       updateBattleMatchup();
     });
     document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (!$('#party-full-modal').hidden) { closePartyFullModal(); return; }
+        if (!$('#sync-modal').hidden) { closeSyncModal(); return; }
+      }
       if (state.modalId == null) return;
       if (e.key === 'Escape') closeModal();
       else if (e.key === 'ArrowLeft') openModal(state.modalId <= 1 ? DATA.length : state.modalId - 1);
@@ -5282,6 +7503,610 @@ window.POKEDEX_DATA = [{"id":1,"slug":"bulbasaur","n":"Bulbasaur","g":1,"t":["gr
     if (renderer) renderer.setMatchup(pred);
   }
 
+  // ==========================================================================
+  // Profile Selection Gate (Link & Rylo)
+  // ==========================================================================
+  function renderProfileGate() {
+    const wrap = $('#profile-cards');
+    if (!wrap) return;
+    wrap.innerHTML = ['link', 'rylo'].map(id => {
+      const prof = PROFILES[id];
+      const partyIds = profileMgr.getParty(id);
+      const sprites = Array.from({ length: MAX_PARTY }, (_, i) => {
+        const pid = partyIds[i];
+        const poke = pid ? BY_ID.get(pid) : null;
+        return poke
+          ? `<img src="${miniSpriteUrl(pid)}" alt="${escapeHtml(poke.n)}" title="${escapeHtml(poke.n)}" loading="lazy" />`
+          : `<span class="profile-party-pip" aria-hidden="true"></span>`;
+      }).join('');
+      return `
+        <button class="profile-card" data-profile="${id}" type="button" style="--p-accent:${prof.accent}">
+          <div class="profile-avatar-ring">
+            <img src="${artworkUrl(prof.avatarId)}" alt="${escapeHtml(prof.avatarName)}" />
+          </div>
+          <h2 class="profile-card-name">${escapeHtml(prof.name)}</h2>
+          <span class="profile-card-sub">Partner: ${escapeHtml(prof.avatarName)} · ${escapeHtml(prof.tagline)}</span>
+          <div class="profile-party-preview">${sprites}</div>
+          <span class="profile-count-label">${partyIds.length} / ${MAX_PARTY} Pokémon in party</span>
+        </button>`;
+    }).join('');
+  }
+
+  function showProfileGate() {
+    renderProfileGate();
+    $('#profile-gate').classList.remove('is-hidden');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function hideProfileGate() {
+    $('#profile-gate').classList.add('is-hidden');
+    if (state.modalId == null) document.body.style.overflow = '';
+  }
+
+  function syncTrainerChrome() {
+    const prof = profileMgr.getProfile();
+    const party = profileMgr.getParty();
+    const pill = $('#btn-switch-profile');
+    if (pill) {
+      pill.style.setProperty('--p-accent', prof.accent);
+      $('#active-avatar-img').src = miniSpriteUrl(prof.avatarId);
+      $('#active-avatar-img').alt = prof.avatarName;
+      $('#active-trainer-name').textContent = prof.name;
+    }
+    const badge = $('#nav-party-count');
+    if (badge) badge.textContent = `${party.length}/${MAX_PARTY}`;
+    if (state.modalId != null) syncModalPartyBtn(state.modalId);
+  }
+
+  function initProfileGate() {
+    renderProfileGate();
+    $('#profile-cards').addEventListener('click', (e) => {
+      const card = e.target.closest('.profile-card');
+      if (!card) return;
+      profileMgr.setActiveProfile(card.dataset.profile);
+      syncTrainerChrome();
+      hideProfileGate();
+      if (state.view === 'party') renderPartyView();
+      if (state.view === 'battle' && state.battleMode === 'party') renderPartyBattleView();
+      showToast(`Welcome, ${profileMgr.getProfile().name}!`);
+    });
+
+    $('#btn-switch-profile').addEventListener('click', showProfileGate);
+
+    profileMgr.onChange(() => {
+      syncTrainerChrome();
+      if (state.view === 'party') renderPartyView();
+      if (state.view === 'battle' && state.battleMode === 'party') renderPartyBattleView();
+    });
+
+    // Always show the profile selection screen FIRST when opening the app
+    showProfileGate();
+    if (profileMgr.importedFromUrl) {
+      showToast('Imported shared Link & Rylo parties!');
+    }
+  }
+
+  // ==========================================================================
+  // Party Helpers, Detail Modal Button & Party Full Warning Dialog
+  // ==========================================================================
+  function syncModalPartyBtn(pokemonId) {
+    const btn = $('#modal-party-btn');
+    if (!btn) return;
+    const prof = profileMgr.getProfile();
+    const inParty = profileMgr.isInParty(pokemonId);
+    if (inParty) {
+      btn.textContent = `✓ In ${prof.name}’s Party (Remove)`;
+      btn.classList.add('is-in-party');
+      btn.classList.remove('btn-primary');
+      btn.classList.add('btn-secondary');
+    } else {
+      btn.textContent = `+ Add to ${prof.name}’s Party`;
+      btn.classList.remove('is-in-party');
+      btn.classList.remove('btn-secondary');
+      btn.classList.add('btn-primary');
+    }
+  }
+
+  function tryAddToParty(pokemonId) {
+    const p = BY_ID.get(Number(pokemonId));
+    if (!p) return;
+    const prof = profileMgr.getProfile();
+    const res = profileMgr.addToParty(p.id);
+    if (res.ok) {
+      showToast(`Added ${p.n} to ${prof.name}’s party (${res.party.length}/${MAX_PARTY})!`);
+      return;
+    }
+    if (res.reason === 'duplicate') {
+      showToast(`${p.n} is already in ${prof.name}’s party.`);
+      return;
+    }
+    if (res.reason === 'full') {
+      openPartyFullModal(p);
+    }
+  }
+
+  function togglePokemonInParty(pokemonId) {
+    const p = BY_ID.get(Number(pokemonId));
+    if (!p) return;
+    const prof = profileMgr.getProfile();
+    if (profileMgr.isInParty(p.id)) {
+      profileMgr.removeByPokemonId(p.id);
+      showToast(`Removed ${p.n} from ${prof.name}’s party.`);
+    } else {
+      tryAddToParty(p.id);
+    }
+  }
+
+  function openPartyFullModal(pokemonToAdd) {
+    state.pendingAddId = pokemonToAdd.id;
+    const prof = profileMgr.getProfile();
+    const party = profileMgr.getParty();
+    $('#pf-title').textContent = `${prof.name}’s party is full (6/6)`;
+    $('#pf-desc').textContent = `To add ${pokemonToAdd.n}, you need to remove one of the Pokémon from ${prof.name}’s party first. Remove one below to swap it in, or manage the full team.`;
+
+    $('#pf-list').innerHTML = party.map((id, idx) => {
+      const m = BY_ID.get(id);
+      if (!m) return '';
+      return `
+        <div class="full-party-row">
+          <img src="${miniSpriteUrl(m.id)}" alt="" />
+          <div class="fp-info">
+            <span class="fp-name">${escapeHtml(m.n)}</span>
+            <span class="fp-meta">${formatDex(m.id)} · BST ${getBST(m)}</span>
+          </div>
+          <button class="mini-action-btn is-danger" data-pf-remove="${idx}" type="button">Remove</button>
+        </div>`;
+    }).join('');
+
+    const modal = $('#party-full-modal');
+    modal.hidden = false;
+    requestAnimationFrame(() => modal.classList.add('is-open'));
+  }
+
+  function closePartyFullModal() {
+    const modal = $('#party-full-modal');
+    modal.classList.remove('is-open');
+    setTimeout(() => { if (!modal.classList.contains('is-open')) modal.hidden = true; }, 220);
+    state.pendingAddId = null;
+  }
+
+  function openSyncModal() {
+    const url = profileMgr.getShareUrl();
+    $('#sync-share-url').value = url;
+    $('#sync-import-input').value = '';
+    const modal = $('#sync-modal');
+    modal.hidden = false;
+    requestAnimationFrame(() => modal.classList.add('is-open'));
+  }
+
+  function closeSyncModal() {
+    const modal = $('#sync-modal');
+    modal.classList.remove('is-open');
+    setTimeout(() => { if (!modal.classList.contains('is-open')) modal.hidden = true; }, 220);
+  }
+
+  function initPartyDialogs() {
+    $('#pf-cancel').addEventListener('click', closePartyFullModal);
+    $('#pf-go-party').addEventListener('click', () => {
+      closePartyFullModal();
+      if (state.modalId != null) closeModal();
+      switchView('party');
+    });
+    $('#party-full-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'party-full-modal') closePartyFullModal();
+      const rmBtn = e.target.closest('[data-pf-remove]');
+      if (!rmBtn) return;
+      const idx = Number(rmBtn.dataset.pfRemove);
+      const pending = state.pendingAddId;
+      const prof = profileMgr.getProfile();
+      const removedPoke = BY_ID.get(profileMgr.getParty()[idx]);
+      profileMgr.removeByIndex(idx);
+      if (pending) {
+        profileMgr.addToParty(pending);
+        const addedPoke = BY_ID.get(pending);
+        showToast(`Swapped ${removedPoke ? removedPoke.n : 'Pokémon'} for ${addedPoke ? addedPoke.n : 'Pokémon'} in ${prof.name}’s party!`);
+      }
+      closePartyFullModal();
+    });
+
+    $('#sync-close').addEventListener('click', closeSyncModal);
+    $('#sync-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'sync-modal') closeSyncModal();
+    });
+    $('#sync-copy-btn').addEventListener('click', () => {
+      const input = $('#sync-share-url');
+      input.select();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(input.value).then(() => showToast('Share link copied!')).catch(() => showToast('Select and copy the link manually.'));
+      } else {
+        document.execCommand('copy');
+        showToast('Share link copied!');
+      }
+    });
+    $('#sync-import-btn').addEventListener('click', () => {
+      const val = $('#sync-import-input').value;
+      if (profileMgr.importFromCode(val)) {
+        closeSyncModal();
+        showToast('Imported Link & Rylo parties!');
+      } else {
+        showToast('Invalid share link or code.');
+      }
+    });
+  }
+
+  // ==========================================================================
+  // Dedicated Party Section View
+  // ==========================================================================
+  function renderPartyView() {
+    const container = $('#party-container');
+    if (!container) return;
+
+    const prof = profileMgr.getProfile();
+    const rival = profileMgr.getRivalProfile();
+    const ids = profileMgr.getParty(prof.id);
+    const party = ids.map(id => BY_ID.get(id)).filter(Boolean);
+    const rivalIds = profileMgr.getParty(rival.id);
+    const rivalParty = rivalIds.map(id => BY_ID.get(id)).filter(Boolean);
+
+    const totalBst = party.reduce((s, p) => s + getBST(p), 0);
+    const avgSpd = party.length ? Math.round(party.reduce((s, p) => s + p.s[5], 0) / party.length) : 0;
+    const covTypes = Array.from(new Set(party.flatMap(p => p.t)));
+
+    // Find top shared weaknesses
+    const weakCount = {};
+    for (const p of party) {
+      const def = getDefensiveProfile(p.t);
+      for (const [atkT, mult] of Object.entries(def)) {
+        if (mult >= 2) weakCount[atkT] = (weakCount[atkT] || 0) + 1;
+      }
+    }
+    const topWeak = Object.entries(weakCount)
+      .filter(([, c]) => c >= 2)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([t]) => t);
+
+    const slotsHtml = Array.from({ length: MAX_PARTY }, (_, i) => {
+      const p = party[i];
+      if (!p) {
+        return `
+          <div class="party-slot-card is-empty">
+            <span class="slot-badge">Slot ${i + 1}</span>
+            <span style="font-size:0.88rem; font-weight:600;">Empty Slot</span>
+            <button class="btn btn-secondary btn-sm" data-empty-add type="button">+ Browse Pokédex</button>
+          </div>`;
+      }
+      return `
+        <div class="party-slot-card" style="--c-tint:${TYPE_COLORS[p.t[0]] || '#888'}">
+          <div class="party-slot-head">
+            <span class="slot-badge${i === 0 ? ' is-lead' : ''}">${i === 0 ? '★ Lead · #1' : `Slot ${i + 1}`}</span>
+            <span class="dex-code">${formatDex(p.id)}</span>
+          </div>
+          <div class="party-slot-art" data-inspect-id="${p.id}" title="Inspect ${escapeHtml(p.n)}">
+            <img src="${artworkUrl(p.id)}" alt="${escapeHtml(p.n)}" />
+          </div>
+          <h3 class="party-slot-name">${escapeHtml(p.n)}</h3>
+          <div class="type-list" style="margin-top:6px;">${typeBadgesHtml(p.t)}</div>
+          <div style="font-family:var(--font-mono); font-size:0.74rem; color:var(--ink-muted); margin-top:6px;">BST ${getBST(p)} · SPE ${p.s[5]}</div>
+          <div class="party-slot-actions">
+            <div class="mini-icon-group">
+              ${i > 0 ? `<button class="mini-action-btn" data-move="${i},-1" type="button" title="Move left">←</button>` : ''}
+              ${i < party.length - 1 ? `<button class="mini-action-btn" data-move="${i},1" type="button" title="Move right">→</button>` : ''}
+              ${i > 0 ? `<button class="mini-action-btn" data-lead="${i}" type="button" title="Set as lead">Lead</button>` : ''}
+            </div>
+            <button class="mini-action-btn is-danger" data-remove="${i}" type="button">Remove</button>
+          </div>
+        </div>`;
+    }).join('');
+
+    container.innerHTML = `
+      <div class="party-hero" style="--p-accent:${prof.accent}">
+        <div class="party-hero-left">
+          <div class="party-avatar-lg">
+            <img src="${artworkUrl(prof.avatarId)}" alt="${escapeHtml(prof.avatarName)}" />
+          </div>
+          <div>
+            <h1>${escapeHtml(prof.name)}’s Party</h1>
+            <div class="party-hero-meta">${party.length} of ${MAX_PARTY} Pokémon · Saved automatically to ${escapeHtml(prof.name)}’s profile</div>
+          </div>
+        </div>
+        <div class="party-hero-actions">
+          <button class="btn btn-primary btn-sm" id="party-launch-battle" type="button">⚔ Battle Link vs Rylo</button>
+          <button class="btn btn-secondary btn-sm" id="party-sync-btn" type="button">Share / Sync</button>
+          ${party.length ? `<button class="btn btn-ghost btn-sm" id="party-clear-btn" type="button">Clear Party</button>` : ''}
+        </div>
+      </div>
+
+      <div class="party-analytics">
+        <div class="pa-card"><span class="k">Party Size</span><span class="v">${party.length} / ${MAX_PARTY}</span></div>
+        <div class="pa-card"><span class="k">Total BST</span><span class="v">${totalBst.toLocaleString()}</span></div>
+        <div class="pa-card"><span class="k">Avg Speed</span><span class="v">${avgSpd || '—'}</span></div>
+        <div class="pa-card"><span class="k">Type Coverage</span><span class="v">${covTypes.length} Types</span></div>
+      </div>
+
+      <div class="party-grid-6">${slotsHtml}</div>
+
+      <div class="party-lower-grid">
+        <div class="party-box">
+          <h3>Quick Add to ${escapeHtml(prof.name)}’s Party</h3>
+          <p>Search any of the 1,025 Pokémon to add right here, or add from any Pokémon’s detail page.</p>
+          <div class="combo-wrap">
+            <input id="party-quick-input" class="combo-input" type="text" placeholder="Search name or #0025 to add…" autocomplete="off" />
+            <div id="party-quick-dropdown" class="combo-dropdown" role="listbox"></div>
+          </div>
+          ${topWeak.length ? `<div style="margin-top:14px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><span style="font-size:0.74rem; font-weight:700; text-transform:uppercase; color:var(--danger);">Shared Weaknesses:</span>${typeBadgesHtml(topWeak)}</div>` : ''}
+        </div>
+
+        <div class="party-box" style="--p-accent:${rival.accent}">
+          <h3>${escapeHtml(rival.name)}’s Party (${rivalParty.length}/${MAX_PARTY})</h3>
+          <p>Partner: ${escapeHtml(rival.avatarName)} · Ready for a 20-second team battle?</p>
+          <div class="rival-sprites">
+            ${rivalParty.length
+              ? rivalParty.map(m => `<img src="${miniSpriteUrl(m.id)}" alt="${escapeHtml(m.n)}" title="${escapeHtml(m.n)}" />`).join('')
+              : `<span style="font-size:0.82rem; color:var(--ink-muted);">No Pokémon in ${escapeHtml(rival.name)}’s party yet.</span>`}
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-secondary btn-sm" id="party-switch-rival" type="button">Switch to ${escapeHtml(rival.name)}</button>
+            <button class="btn btn-ghost btn-sm" id="party-load-samples" type="button">Load Sample Teams</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    // Wire events
+    container.querySelectorAll('[data-inspect-id]').forEach(el => {
+      el.addEventListener('click', () => openModal(Number(el.dataset.inspectId)));
+    });
+    container.querySelectorAll('[data-empty-add]').forEach(el => {
+      el.addEventListener('click', () => switchView('explore'));
+    });
+    container.querySelectorAll('[data-move]').forEach(el => {
+      el.addEventListener('click', () => {
+        const [idx, dir] = el.dataset.move.split(',').map(Number);
+        profileMgr.moveMember(idx, idx + dir);
+      });
+    });
+    container.querySelectorAll('[data-lead]').forEach(el => {
+      el.addEventListener('click', () => {
+        profileMgr.setLead(Number(el.dataset.lead));
+        showToast('Updated Lead Pokémon!');
+      });
+    });
+    container.querySelectorAll('[data-remove]').forEach(el => {
+      el.addEventListener('click', () => {
+        const idx = Number(el.dataset.remove);
+        const removed = party[idx];
+        profileMgr.removeByIndex(idx);
+        if (removed) showToast(`Removed ${removed.n} from ${prof.name}’s party.`);
+      });
+    });
+
+    $('#party-launch-battle').addEventListener('click', () => {
+      state.battleMode = 'party';
+      switchView('battle');
+    });
+    $('#party-sync-btn').addEventListener('click', openSyncModal);
+    const clearBtn = $('#party-clear-btn');
+    if (clearBtn) {
+      clearBtn.addEventListener('click', () => {
+        profileMgr.clearParty();
+        showToast(`Cleared ${prof.name}’s party.`);
+      });
+    }
+    $('#party-switch-rival').addEventListener('click', () => {
+      profileMgr.setActiveProfile(rival.id);
+      showToast(`Switched to ${rival.name}!`);
+    });
+    $('#party-load-samples').addEventListener('click', () => {
+      profileMgr.loadSampleParties();
+      showToast('Loaded sample 6-Pokémon teams for Link & Rylo!');
+    });
+
+    // Inline quick-add autocomplete
+    const qInput = $('#party-quick-input');
+    const qDrop = $('#party-quick-dropdown');
+    const renderQuick = (query) => {
+      const q = query.trim().toLowerCase().replace(/^#/, '');
+      const list = q
+        ? DATA.filter(p => p.n.toLowerCase().includes(q) || String(p.id) === q || String(p.id).padStart(4, '0').includes(q)).slice(0, 14)
+        : DATA.slice(0, 14);
+      qDrop.innerHTML = list.length
+        ? list.map(p => `
+          <button class="combo-opt" data-qa-id="${p.id}" type="button" role="option">
+            <img src="${miniSpriteUrl(p.id)}" alt="" loading="lazy" />
+            <span class="combo-opt-name">${escapeHtml(p.n)}</span>
+            <span class="combo-opt-num">${profileMgr.isInParty(p.id) ? 'In party' : formatDex(p.id)}</span>
+          </button>`).join('')
+        : `<div style="padding:10px; font-size:0.84rem; color:var(--ink-muted);">No Pokémon found</div>`;
+      qDrop.classList.add('is-open');
+    };
+    qInput.addEventListener('focus', () => renderQuick(qInput.value));
+    qInput.addEventListener('input', () => renderQuick(qInput.value));
+    qDrop.addEventListener('mousedown', (e) => {
+      const opt = e.target.closest('[data-qa-id]');
+      if (!opt) return;
+      e.preventDefault();
+      qDrop.classList.remove('is-open');
+      qInput.value = '';
+      tryAddToParty(Number(opt.dataset.qaId));
+    });
+    qInput.addEventListener('blur', () => {
+      setTimeout(() => qDrop.classList.remove('is-open'), 130);
+    });
+  }
+
+  // ==========================================================================
+  // Battle Mode Tabs & 20-Second Party Battle Controller
+  // ==========================================================================
+  let partyBattleInited = false;
+
+  function setBattleMode(mode) {
+    state.battleMode = mode;
+    const isParty = mode === 'party';
+    $('#battle-mode-1v1').classList.toggle('is-active', !isParty);
+    $('#battle-mode-1v1').setAttribute('aria-selected', String(!isParty));
+    $('#battle-mode-party').classList.toggle('is-active', isParty);
+    $('#battle-mode-party').setAttribute('aria-selected', String(isParty));
+    $('#battle-panel-1v1').hidden = isParty;
+    $('#battle-panel-party').hidden = !isParty;
+    $('#btn-random-matchup').style.display = isParty ? 'none' : '';
+
+    if (isParty) {
+      if (renderer && renderer.playing) renderer.pause();
+      ensurePartyBattleInit();
+      renderPartyBattleView();
+    } else {
+      if (partyRenderer && partyRenderer.playing) partyRenderer.pause();
+      updateBattleMatchup();
+    }
+  }
+
+  function ensurePartyBattleInit() {
+    if (partyBattleInited) return;
+    partyBattleInited = true;
+
+    partyRenderer = new window.DEX_PARTY_BATTLE.PartyBattleRenderer($('#party-battle-canvas'), {
+      onTime: (t, dur) => {
+        $('#pb-scrubber').value = t.toFixed(2);
+        $('#pb-time').textContent = `${t.toFixed(1)}s / ${dur.toFixed(1)}s`;
+        const events = partyRenderer.result ? partyRenderer.result.events : [];
+        $$('#pb-round-log .log-step').forEach((el, idx) => {
+          const ev = events[idx];
+          el.classList.toggle('is-now', !!ev && t >= ev.start && t <= ev.end);
+        });
+      },
+      onState: (st) => {
+        const overlay = $('#pb-overlay');
+        const playBtn = $('#btn-pb-play-pause');
+        if (st === 'playing') {
+          overlay.classList.add('is-hidden');
+          playBtn.textContent = 'Pause';
+        } else if (st === 'paused') {
+          playBtn.textContent = 'Resume';
+        } else if (st === 'ended') {
+          playBtn.textContent = 'Replay';
+          overlay.classList.remove('is-hidden');
+          $('#btn-pb-start').innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg> Watch Again`;
+        } else {
+          playBtn.textContent = 'Play';
+          overlay.classList.remove('is-hidden');
+          $('#btn-pb-start').innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg> Watch 20s Party Battle`;
+        }
+      }
+    });
+
+    $('#btn-pb-start').addEventListener('click', () => partyRenderer.play(true));
+    $('#btn-pb-play-pause').addEventListener('click', () => {
+      if (partyRenderer.playing) partyRenderer.pause();
+      else partyRenderer.play(partyRenderer.time >= 19.9);
+    });
+    $('#btn-pb-replay').addEventListener('click', () => partyRenderer.play(true));
+    $('#pb-scrubber').addEventListener('input', (e) => {
+      if (partyRenderer.playing) partyRenderer.pause();
+      $('#pb-overlay').classList.add('is-hidden');
+      partyRenderer.seek(Number(e.target.value));
+    });
+    $('#btn-pb-sfx').addEventListener('click', (e) => {
+      const on = !e.currentTarget.classList.contains('is-on');
+      e.currentTarget.classList.toggle('is-on', on);
+      partyRenderer.setSfx(on);
+    });
+  }
+
+  function renderPartyBattleView() {
+    const teamA = profileMgr.getParty('link').map(id => BY_ID.get(id)).filter(Boolean);
+    const teamB = profileMgr.getParty('rylo').map(id => BY_ID.get(id)).filter(Boolean);
+    const emptyEl = $('#party-battle-empty');
+    const arenaEl = $('#party-battle-arena');
+
+    if (!teamA.length || !teamB.length) {
+      arenaEl.hidden = true;
+      const missing = !teamA.length && !teamB.length
+        ? 'Both Link and Rylo need at least 1 Pokémon'
+        : (!teamA.length ? 'Link needs at least 1 Pokémon' : 'Rylo needs at least 1 Pokémon');
+      emptyEl.innerHTML = `
+        <div class="pb-empty-card">
+          <h3>${escapeHtml(missing)} to start a Party Battle</h3>
+          <p>Add up to 6 Pokémon to each trainer’s party from any Pokémon detail page or the Party tab—or load balanced sample 6-Pokémon teams right now to try the 20-second battle!</p>
+          <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" id="pb-go-build" type="button">Build My Party</button>
+            <button class="btn btn-secondary btn-sm" id="pb-load-samples" type="button">Load Sample Parties (6v6)</button>
+          </div>
+        </div>`;
+      $('#pb-go-build').addEventListener('click', () => switchView('party'));
+      $('#pb-load-samples').addEventListener('click', () => {
+        profileMgr.loadSampleParties();
+        showToast('Loaded sample 6v6 parties for Link & Rylo!');
+        renderPartyBattleView();
+      });
+      return;
+    }
+
+    emptyEl.innerHTML = '';
+    arenaEl.hidden = false;
+
+    const res = window.DEX_PARTY_BATTLE.simulatePartyBattle(teamA, teamB, PROFILES.link, PROFILES.rylo);
+
+    const renderTeamBox = (prof, teamState, bst, isWinner) => `
+      <div class="pb-team-card${isWinner ? ' is-winner' : ''}" style="--p-accent:${prof.accent}">
+        <div class="pb-team-head">
+          <img src="${artworkUrl(prof.avatarId)}" alt="${escapeHtml(prof.avatarName)}" />
+          <div style="flex:1; min-width:0;">
+            <h3>${escapeHtml(prof.name)}’s Party</h3>
+            <div class="pb-meta">${teamState.length} Pokémon · ${bst.toLocaleString()} Total BST</div>
+          </div>
+          ${isWinner ? `<span class="winner-ribbon" style="display:inline-flex;">Winner</span>` : ''}
+        </div>
+        <div class="pb-roster">
+          ${teamState.map(u => `
+            <div class="pb-mon${u.fainted ? ' is-fainted' : ''}">
+              <img src="${miniSpriteUrl(u.p.id)}" alt="${escapeHtml(u.p.n)}" />
+              <strong>${escapeHtml(u.p.n)}</strong>
+              <span>${u.fainted ? 'Fainted' : `${Math.round(u.hp)}% HP`}${u.kos ? ` · ${u.kos} KO` : ''}</span>
+            </div>`).join('')}
+        </div>
+      </div>`;
+
+    $('#party-versus-grid').innerHTML = `
+      ${renderTeamBox(PROFILES.link, res.teamA, res.bstA, res.winnerSide === 'left')}
+      <div class="versus-center"><div class="vs-emblem" aria-hidden="true">VS</div></div>
+      ${renderTeamBox(PROFILES.rylo, res.teamB, res.bstB, res.winnerSide === 'right')}
+    `;
+
+    $('#pb-verdict').innerHTML = `<span>${escapeHtml(res.winnerProfile.name)}</span> wins the party battle!`;
+    $('#pb-confidence').textContent = `${res.winnerAlive}/${res.winnerTotal} Surviving · ${res.winnerSide === 'left' ? res.probA : res.probB}% Win Odds`;
+
+    $('#pb-prob-left').innerHTML = `Link <span class="pct" style="color:${PROFILES.link.accent}">${res.probA}%</span>`;
+    $('#pb-prob-right').innerHTML = `<span class="pct" style="color:${PROFILES.rylo.accent}">${res.probB}%</span> Rylo`;
+    $('#pb-seg-left').style.width = `${res.probA}%`;
+    $('#pb-seg-left').style.background = PROFILES.link.accent;
+    $('#pb-seg-right').style.width = `${res.probB}%`;
+    $('#pb-seg-right').style.background = PROFILES.rylo.accent;
+
+    $('#pb-reasons-list').innerHTML = res.reasons.map(r => `
+      <li class="reason-item">
+        <span class="reason-icon" aria-hidden="true">${r.icon}</span>
+        <div>
+          <strong>${escapeHtml(r.title)}</strong>
+          <p>${escapeHtml(r.text)}</p>
+        </div>
+      </li>`).join('');
+
+    $('#pb-round-log').innerHTML = res.events.map(ev => `
+      <div class="log-step">
+        <span class="lt">${ev.start.toFixed(1)}s – ${ev.end.toFixed(1)}s</span>
+        <strong>${escapeHtml(ev.atkOwner)}’s ${escapeHtml(ev.atkName)} · ${escapeHtml(ev.moveName)}</strong>
+        <span style="color:var(--ink-muted);">${ev.isKO ? `K.O. ${escapeHtml(ev.defName)}` : `-${ev.damageNum} HP`}</span>
+      </div>`).join('');
+
+    if (partyRenderer) partyRenderer.setBattle(res);
+  }
+
+  function initBattleModeTabs() {
+    $('#battle-mode-1v1').addEventListener('click', () => setBattleMode('1v1'));
+    $('#battle-mode-party').addEventListener('click', () => setBattleMode('party'));
+  }
+
   // Boot
   function init() {
     if (!DATA.length) {
@@ -5293,6 +8118,10 @@ window.POKEDEX_DATA = [{"id":1,"slug":"bulbasaur","n":"Bulbasaur","g":1,"t":["gr
     initPotd();
     initExplorer();
     initModal();
+    initPartyDialogs();
+    initBattleModeTabs();
+    initProfileGate();
+    syncTrainerChrome();
   }
 
   if (document.readyState === 'loading') {
