@@ -1396,7 +1396,7 @@
           <h3>Quick Add to ${escapeHtml(prof.name)}’s Party</h3>
           <p>Search any of the 1,025 Pokémon to add right here, or add from any Pokémon’s detail page.</p>
           <div class="combo-wrap">
-            <input id="party-quick-input" class="combo-input" type="text" placeholder="Search name or #0025 to add…" autocomplete="off" />
+            <input id="party-quick-input" class="combo-input" type="text" placeholder="Search name or #0025 to add…" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" />
             <div id="party-quick-dropdown" class="combo-dropdown" role="listbox"></div>
           </div>
           ${topWeak.length ? `<div style="margin-top:14px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><span style="font-size:0.74rem; font-weight:700; text-transform:uppercase; color:var(--danger);">Shared Weaknesses:</span>${typeBadgesHtml(topWeak)}</div>` : ''}

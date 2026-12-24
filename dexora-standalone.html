@@ -3775,7 +3775,7 @@ html[data-theme='dark'] .profile-gate::before {
           <div class="toolbar-top">
             <div class="search-wrap">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-              <input id="search-input" class="search-input" type="search" placeholder="Search name, #0025, ability, or category…" autocomplete="off" />
+              <input id="search-input" class="search-input" type="search" placeholder="Search name, #0025, ability, or category…" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" />
               <button id="search-clear" class="search-clear" type="button" aria-label="Clear search">&times;</button>
             </div>
 
@@ -3887,7 +3887,7 @@ html[data-theme='dark'] .profile-gate::before {
               <span class="winner-ribbon">Favored</span>
             </div>
             <div class="combo-wrap">
-              <input id="input-left" class="combo-input" type="text" placeholder="Search Pokémon A…" autocomplete="off" aria-label="Select Challenger A" />
+              <input id="input-left" class="combo-input" type="text" placeholder="Search Pokémon A…" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-label="Select Challenger A" />
               <div id="dropdown-left" class="combo-dropdown" role="listbox"></div>
             </div>
             <div class="fighter-preview" id="preview-left"></div>
@@ -3906,7 +3906,7 @@ html[data-theme='dark'] .profile-gate::before {
               <span class="winner-ribbon">Favored</span>
             </div>
             <div class="combo-wrap">
-              <input id="input-right" class="combo-input" type="text" placeholder="Search Pokémon B…" autocomplete="off" aria-label="Select Challenger B" />
+              <input id="input-right" class="combo-input" type="text" placeholder="Search Pokémon B…" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-label="Select Challenger B" />
               <div id="dropdown-right" class="combo-dropdown" role="listbox"></div>
             </div>
             <div class="fighter-preview" id="preview-right"></div>
@@ -8458,7 +8458,7 @@ window.DEX_FIREBASE_CONFIG = {
           <h3>Quick Add to ${escapeHtml(prof.name)}’s Party</h3>
           <p>Search any of the 1,025 Pokémon to add right here, or add from any Pokémon’s detail page.</p>
           <div class="combo-wrap">
-            <input id="party-quick-input" class="combo-input" type="text" placeholder="Search name or #0025 to add…" autocomplete="off" />
+            <input id="party-quick-input" class="combo-input" type="text" placeholder="Search name or #0025 to add…" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" />
             <div id="party-quick-dropdown" class="combo-dropdown" role="listbox"></div>
           </div>
           ${topWeak.length ? `<div style="margin-top:14px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><span style="font-size:0.74rem; font-weight:700; text-transform:uppercase; color:var(--danger);">Shared Weaknesses:</span>${typeBadgesHtml(topWeak)}</div>` : ''}
