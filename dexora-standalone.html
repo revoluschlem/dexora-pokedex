@@ -3342,23 +3342,64 @@ html[data-theme='dark'] .profile-gate::before {
 }
 
 /* 4-Trainer Profile Cards, Rival List & Party Battle Selector */
+.profile-gate {
+  align-items: flex-start;
+  padding: 20px 24px;
+}
+
 .profile-gate-inner {
   width: min(860px, 100%);
+  margin: auto;
+}
+
+.gate-brand {
+  margin-bottom: 10px;
+}
+
+.gate-title {
+  font-size: clamp(1.9rem, 3.8vw, 2.75rem);
+}
+
+.gate-sub {
+  margin: 8px auto 20px;
+  font-size: 0.94rem;
+}
+
+.profile-cards {
+  gap: 16px;
 }
 
 .profile-card {
-  padding: 26px 20px 22px;
+  padding: 18px 20px 16px;
 }
 
 .profile-avatar-ring {
-  width: 124px;
-  height: 124px;
-  margin-bottom: 14px;
+  width: 96px;
+  height: 96px;
+  margin-bottom: 10px;
 }
 
 .profile-avatar-ring img {
-  width: 108px;
-  height: 108px;
+  width: 84px;
+  height: 84px;
+}
+
+.profile-card-name {
+  font-size: 1.45rem;
+}
+
+.profile-party-preview {
+  min-height: 32px;
+  margin-top: 10px;
+}
+
+.profile-party-preview img {
+  width: 32px;
+  height: 32px;
+}
+
+.gate-note {
+  margin: 16px 0 0;
 }
 
 .party-rivals-list {
