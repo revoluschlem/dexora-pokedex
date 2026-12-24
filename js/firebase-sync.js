@@ -1,12 +1,12 @@
 /* ============================================================================
    DEXORA — Real-Time Firebase Firestore Sync Adapter
-   Syncs Link's and Rylo's parties across separate devices using Cloud Firestore
-   onSnapshot listeners, with graceful localStorage fallback when offline/unset.
+   Syncs Link, Rylo, Daddy, and Mommy parties across separate devices using
+   Cloud Firestore onSnapshot listeners, with localStorage cache fallback.
    ============================================================================ */
 
 (function () {
   const SDK_VERSION = '10.14.1';
-  const ALLOWED_PROFILES = ['link', 'rylo'];
+  const ALLOWED_PROFILES = ['link', 'rylo', 'daddy', 'mommy'];
 
   function hasValidConfig(cfg) {
     return !!(
@@ -25,11 +25,13 @@
       this.status = this.configured ? 'connecting' : 'unconfigured';
       this.statusMessage = this.configured
         ? 'Connecting to cloud database…'
-        : 'Cloud sync pending Firebase setup (saving locally on this device).';
+        : 'Cloud sync pending Firebase setup (saved locally).';
       this.db = null;
       this.fs = null;
       this.ready = false;
       this.unsubs = [];
+      this.deniedProfiles = new Set();
+      this.syncedProfiles = new Set();
       this.initPromise = null;
     }
 
@@ -37,6 +39,17 @@
       this.status = status;
       this.statusMessage = message;
       try { this.onStatus(status, message); } catch {}
+    }
+
+    refreshStatus() {
+      if (this.deniedProfiles.size > 0) {
+        const names = Array.from(this.deniedProfiles).map(s => s.charAt(0).toUpperCase() + s.slice(1)).join(' & ');
+        this.setStatus('error', `Publish updated Firestore rules to sync ${names}`);
+        return;
+      }
+      if (this.syncedProfiles.size > 0) {
+        this.setStatus('synced', 'Cloud synced · Live across devices');
+      }
     }
 
     async init() {
@@ -58,26 +71,29 @@
           this.fs = fs;
           this.ready = true;
 
-          let initialSnapshots = 0;
           for (const profileId of ALLOWED_PROFILES) {
             const ref = fs.doc(this.db, 'parties', profileId);
             const unsub = fs.onSnapshot(
               ref,
               (snap) => {
-                initialSnapshots++;
+                this.deniedProfiles.delete(profileId);
+                this.syncedProfiles.add(profileId);
                 if (snap.exists()) {
                   const data = snap.data();
                   if (Array.isArray(data.pokemonIds)) {
                     this.onRemoteParty(profileId, data.pokemonIds, data.updatedAt || null);
                   }
                 }
-                if (initialSnapshots >= 1) {
-                  this.setStatus('synced', 'Cloud synced · Live across devices');
-                }
+                this.refreshStatus();
               },
               (err) => {
-                console.warn('Firestore listener error:', err);
-                this.setStatus('error', 'Cloud sync interrupted — using local copy.');
+                console.warn(`Firestore listener error (${profileId}):`, err);
+                if (err && err.code === 'permission-denied') {
+                  this.deniedProfiles.add(profileId);
+                  this.refreshStatus();
+                } else {
+                  this.setStatus('error', 'Cloud sync interrupted — using local copy.');
+                }
               }
             );
             this.unsubs.push(unsub);
@@ -111,11 +127,18 @@
           pokemonIds: cleanIds,
           updatedAt: this.fs.serverTimestamp()
         });
-        this.setStatus('synced', 'Cloud synced · Live across devices');
+        this.deniedProfiles.delete(profileId);
+        this.syncedProfiles.add(profileId);
+        this.refreshStatus();
         return true;
       } catch (err) {
-        console.warn('Firestore save failed:', err);
-        this.setStatus('error', 'Cloud save failed — kept locally.');
+        console.warn(`Firestore save failed (${profileId}):`, err);
+        if (err && err.code === 'permission-denied') {
+          this.deniedProfiles.add(profileId);
+          this.refreshStatus();
+        } else {
+          this.setStatus('error', 'Cloud save failed — kept locally.');
+        }
         return false;
       }
     }
@@ -130,6 +153,7 @@
 
   window.DEX_FIREBASE = {
     FirestoreSync,
-    hasValidConfig
+    hasValidConfig,
+    ALLOWED_PROFILES
   };
 })();

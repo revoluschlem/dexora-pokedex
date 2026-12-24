@@ -54,10 +54,12 @@
     battleLeftId: 6,   // Charizard
     battleRightId: 9,  // Blastoise
     battleMode: '1v1',
+    pbLeftId: 'link',
+    pbRightId: 'rylo',
     pendingAddId: null
   };
 
-  const { PROFILES, MAX_PARTY, ProfileManager } = window.DEX_PROFILES;
+  const { PROFILES, PROFILE_ORDER, MAX_PARTY, ProfileManager } = window.DEX_PROFILES;
   const profileMgr = new ProfileManager(DATA);
   let cloudSync = null;
   let cloudStatus = { code: 'unconfigured', message: 'Cloud sync pending Firebase setup — saved locally.' };
@@ -823,7 +825,6 @@
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         if (!$('#party-full-modal').hidden) { closePartyFullModal(); return; }
-        if (!$('#sync-modal').hidden) { closeSyncModal(); return; }
       }
       if (state.modalId == null) return;
       if (e.key === 'Escape') closeModal();
@@ -1060,10 +1061,10 @@
     const wrap = $('#profile-cards');
     if (!wrap) return;
     const rematch = profileMgr.getRematchStatus();
-    wrap.innerHTML = ['link', 'rylo'].map(id => {
+    wrap.innerHTML = PROFILE_ORDER.map(id => {
       const prof = PROFILES[id];
       const partyIds = profileMgr.getParty(id);
-      const isUpdated = id === 'link' ? rematch.linkUpdated : rematch.ryloUpdated;
+      const isUpdated = !!rematch.updated[id];
       const sprites = Array.from({ length: MAX_PARTY }, (_, i) => {
         const pid = partyIds[i];
         const poke = pid ? BY_ID.get(pid) : null;
@@ -1121,7 +1122,13 @@
     $('#profile-cards').addEventListener('click', (e) => {
       const card = e.target.closest('.profile-card');
       if (!card) return;
-      profileMgr.setActiveProfile(card.dataset.profile);
+      const picked = card.dataset.profile;
+      profileMgr.setActiveProfile(picked);
+      // Default party battle left slot to the newly selected trainer
+      state.pbLeftId = picked;
+      if (state.pbRightId === picked) {
+        state.pbRightId = PROFILE_ORDER.find(id => id !== picked) || 'rylo';
+      }
       syncTrainerChrome();
       hideProfileGate();
       if (state.view === 'party') renderPartyView();
@@ -1138,16 +1145,13 @@
         renderPartyBattleView();
       }
       if (reason === 'battle') {
-        // Clear any rematch badges inside the visible party battle cards without resetting canvas
         $$('.pb-team-card .rematch-badge').forEach(el => el.remove());
+        $$('.pb-trainer-btn .pb-btn-dot').forEach(el => el.remove());
       }
     });
 
     // Always show the profile selection screen FIRST when opening the app
     showProfileGate();
-    if (profileMgr.importedFromUrl) {
-      showToast('Imported shared Link & Rylo parties!');
-    }
   }
 
   // ==========================================================================
@@ -1234,27 +1238,6 @@
     state.pendingAddId = null;
   }
 
-  function openSyncModal() {
-    const url = profileMgr.getShareUrl();
-    $('#sync-share-url').value = url;
-    $('#sync-import-input').value = '';
-    const note = $('#sync-cloud-note');
-    if (note) {
-      note.textContent = cloudStatus.code === 'synced'
-        ? 'Connected to Firebase Firestore — Link’s and Rylo’s parties sync automatically across all devices in real time. You can also copy a share link as an extra backup.'
-        : `${cloudStatus.message} You can also copy a share link to move both parties between devices.`;
-    }
-    const modal = $('#sync-modal');
-    modal.hidden = false;
-    requestAnimationFrame(() => modal.classList.add('is-open'));
-  }
-
-  function closeSyncModal() {
-    const modal = $('#sync-modal');
-    modal.classList.remove('is-open');
-    setTimeout(() => { if (!modal.classList.contains('is-open')) modal.hidden = true; }, 220);
-  }
-
   function initPartyDialogs() {
     $('#pf-cancel').addEventListener('click', closePartyFullModal);
     $('#pf-go-party').addEventListener('click', () => {
@@ -1278,30 +1261,6 @@
       }
       closePartyFullModal();
     });
-
-    $('#sync-close').addEventListener('click', closeSyncModal);
-    $('#sync-modal').addEventListener('click', (e) => {
-      if (e.target.id === 'sync-modal') closeSyncModal();
-    });
-    $('#sync-copy-btn').addEventListener('click', () => {
-      const input = $('#sync-share-url');
-      input.select();
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(input.value).then(() => showToast('Share link copied!')).catch(() => showToast('Select and copy the link manually.'));
-      } else {
-        document.execCommand('copy');
-        showToast('Share link copied!');
-      }
-    });
-    $('#sync-import-btn').addEventListener('click', () => {
-      const val = $('#sync-import-input').value;
-      if (profileMgr.importFromCode(val)) {
-        closeSyncModal();
-        showToast('Imported Link & Rylo parties!');
-      } else {
-        showToast('Invalid share link or code.');
-      }
-    });
   }
 
   // ==========================================================================
@@ -1312,11 +1271,9 @@
     if (!container) return;
 
     const prof = profileMgr.getProfile();
-    const rival = profileMgr.getRivalProfile();
+    const others = profileMgr.getOtherProfiles(prof.id);
     const ids = profileMgr.getParty(prof.id);
     const party = ids.map(id => BY_ID.get(id)).filter(Boolean);
-    const rivalIds = profileMgr.getParty(rival.id);
-    const rivalParty = rivalIds.map(id => BY_ID.get(id)).filter(Boolean);
 
     const totalBst = party.reduce((s, p) => s + getBST(p), 0);
     const avgSpd = party.length ? Math.round(party.reduce((s, p) => s + p.s[5], 0) / party.length) : 0;
@@ -1370,8 +1327,36 @@
     }).join('');
 
     const rematch = profileMgr.getRematchStatus();
-    const selfUpdated = prof.id === 'link' ? rematch.linkUpdated : rematch.ryloUpdated;
-    const rivalUpdated = rival.id === 'link' ? rematch.linkUpdated : rematch.ryloUpdated;
+    const selfUpdated = !!rematch.updated[prof.id];
+    const anyOtherUpdated = others.some(o => rematch.updated[o.id]);
+
+    const rivalsHtml = others.map(r => {
+      const rIds = profileMgr.getParty(r.id);
+      const rParty = rIds.map(id => BY_ID.get(id)).filter(Boolean);
+      const rUpdated = !!rematch.updated[r.id];
+      return `
+        <div class="rival-row${rUpdated ? ' has-update' : ''}" style="--p-accent:${r.accent}">
+          <div class="rival-row-left">
+            <img class="rival-row-avatar" src="${artworkUrl(r.avatarId)}" alt="${escapeHtml(r.avatarName)}" />
+            <div class="rival-row-info">
+              <div class="rival-row-name">
+                <span>${escapeHtml(r.name)}</span>
+                <span class="rival-row-count">${rParty.length}/${MAX_PARTY}</span>
+                ${rUpdated ? rematchBadgeHtml('Updated · Rematch!') : ''}
+              </div>
+              <div class="rival-row-sprites">
+                ${rParty.length
+                  ? rParty.map(m => `<img src="${miniSpriteUrl(m.id)}" alt="${escapeHtml(m.n)}" title="${escapeHtml(m.n)}" />`).join('')
+                  : `<span style="font-size:0.76rem; color:var(--ink-muted);">Empty party</span>`}
+              </div>
+            </div>
+          </div>
+          <div class="rival-row-actions">
+            <button class="mini-action-btn" data-switch-to="${r.id}" type="button">Switch</button>
+            <button class="btn btn-primary btn-sm" data-battle-vs="${r.id}" type="button">${rUpdated ? 'Rematch' : 'Battle'}</button>
+          </div>
+        </div>`;
+    }).join('');
 
     container.innerHTML = `
       <div class="party-hero" style="--p-accent:${prof.accent}">
@@ -1387,13 +1372,12 @@
                 <span class="cp-dot" aria-hidden="true"></span>
                 <span>${escapeHtml(cloudStatus.message)}</span>
               </div>
-              ${selfUpdated ? rematchBadgeHtml(`Updated since last battle — rematch ${rival.name}!`) : ''}
+              ${selfUpdated ? rematchBadgeHtml('Updated since last battle — ready for a rematch!') : ''}
             </div>
           </div>
         </div>
         <div class="party-hero-actions">
-          <button class="btn btn-primary btn-sm" id="party-launch-battle" type="button">${rematch.anyUpdated ? '⚔ Rematch Link vs Rylo' : '⚔ Battle Link vs Rylo'}</button>
-          <button class="btn btn-secondary btn-sm" id="party-sync-btn" type="button">Share / Sync</button>
+          <button class="btn btn-primary btn-sm" id="party-launch-battle" type="button">${selfUpdated || anyOtherUpdated ? '⚔ Party Battle Rematch' : '⚔ Party Battle'}</button>
           ${party.length ? `<button class="btn btn-ghost btn-sm" id="party-clear-btn" type="button">Clear Party</button>` : ''}
         </div>
       </div>
@@ -1418,18 +1402,12 @@
           ${topWeak.length ? `<div style="margin-top:14px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><span style="font-size:0.74rem; font-weight:700; text-transform:uppercase; color:var(--danger);">Shared Weaknesses:</span>${typeBadgesHtml(topWeak)}</div>` : ''}
         </div>
 
-        <div class="party-box" style="--p-accent:${rival.accent}">
-          <h3>${escapeHtml(rival.name)}’s Party (${rivalParty.length}/${MAX_PARTY})</h3>
-          ${rivalUpdated ? `<div style="margin-bottom:8px;">${rematchBadgeHtml(`${rival.name} updated their party — rematch time!`)}</div>` : ''}
-          <p>Partner: ${escapeHtml(rival.avatarName)} · Ready for a 20-second team battle?</p>
-          <div class="rival-sprites">
-            ${rivalParty.length
-              ? rivalParty.map(m => `<img src="${miniSpriteUrl(m.id)}" alt="${escapeHtml(m.n)}" title="${escapeHtml(m.n)}" />`).join('')
-              : `<span style="font-size:0.82rem; color:var(--ink-muted);">No Pokémon in ${escapeHtml(rival.name)}’s party yet.</span>`}
-          </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button class="btn btn-secondary btn-sm" id="party-switch-rival" type="button">Switch to ${escapeHtml(rival.name)}</button>
-            <button class="btn btn-ghost btn-sm" id="party-load-samples" type="button">Load Sample Teams</button>
+        <div class="party-box">
+          <h3>Other Trainers</h3>
+          <p>Pick anyone to switch profiles or jump straight into a 20-second Party Battle.</p>
+          <div class="party-rivals-list">${rivalsHtml}</div>
+          <div style="margin-top:12px;">
+            <button class="btn btn-ghost btn-sm" id="party-load-samples" type="button">Load Sample Teams (All 4 Trainers)</button>
           </div>
         </div>
       </div>
@@ -1462,12 +1440,34 @@
         if (removed) showToast(`Removed ${removed.n} from ${prof.name}’s party.`);
       });
     });
+    container.querySelectorAll('[data-switch-to]').forEach(el => {
+      el.addEventListener('click', () => {
+        const target = el.dataset.switchTo;
+        profileMgr.setActiveProfile(target);
+        state.pbLeftId = target;
+        if (state.pbRightId === target) {
+          state.pbRightId = PROFILE_ORDER.find(id => id !== target) || 'rylo';
+        }
+        showToast(`Switched to ${PROFILES[target].name}!`);
+      });
+    });
+    container.querySelectorAll('[data-battle-vs]').forEach(el => {
+      el.addEventListener('click', () => {
+        state.pbLeftId = prof.id;
+        state.pbRightId = el.dataset.battleVs;
+        state.battleMode = 'party';
+        switchView('battle');
+      });
+    });
 
     $('#party-launch-battle').addEventListener('click', () => {
+      state.pbLeftId = prof.id;
+      if (state.pbRightId === prof.id) {
+        state.pbRightId = PROFILE_ORDER.find(id => id !== prof.id) || 'rylo';
+      }
       state.battleMode = 'party';
       switchView('battle');
     });
-    $('#party-sync-btn').addEventListener('click', openSyncModal);
     const clearBtn = $('#party-clear-btn');
     if (clearBtn) {
       clearBtn.addEventListener('click', () => {
@@ -1475,13 +1475,9 @@
         showToast(`Cleared ${prof.name}’s party.`);
       });
     }
-    $('#party-switch-rival').addEventListener('click', () => {
-      profileMgr.setActiveProfile(rival.id);
-      showToast(`Switched to ${rival.name}!`);
-    });
     $('#party-load-samples').addEventListener('click', () => {
       profileMgr.loadSampleParties();
-      showToast('Loaded sample 6-Pokémon teams for Link & Rylo!');
+      showToast('Loaded sample 6-Pokémon teams for Link, Rylo, Daddy & Mommy!');
     });
 
     // Inline quick-add autocomplete
@@ -1569,7 +1565,7 @@
           playBtn.textContent = 'Replay';
           overlay.classList.remove('is-hidden');
           $('#btn-pb-start').innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg> Watch Again`;
-          profileMgr.recordPartyBattle();
+          profileMgr.recordPartyBattle(state.pbLeftId, state.pbRightId);
         } else {
           playBtn.textContent = 'Play';
           overlay.classList.remove('is-hidden');
@@ -1596,17 +1592,82 @@
     });
   }
 
+  function renderPartyBattlePicker(pairRematch) {
+    const picker = $('#pb-picker');
+    if (!picker) return;
+    const renderSide = (side, selectedId, otherId, label) => {
+      const buttons = PROFILE_ORDER.map(id => {
+        const p = PROFILES[id];
+        const count = profileMgr.getParty(id).length;
+        const isSel = id === selectedId;
+        const isDisabled = id === otherId;
+        const isUpd = (side === 'left' && isSel && pairRematch.aUpdated) || (side === 'right' && isSel && pairRematch.bUpdated);
+        return `
+          <button class="pb-trainer-btn${isSel ? ' is-selected' : ''}" data-pb-side="${side}" data-pb-id="${id}" type="button" style="--p-accent:${p.accent}"${isDisabled ? ' disabled' : ''}>
+            <img src="${artworkUrl(p.avatarId)}" alt="${escapeHtml(p.avatarName)}" />
+            <span class="pb-trainer-btn-text">
+              <strong>${escapeHtml(p.name)}</strong>
+              <span>${count}/${MAX_PARTY} Pokémon</span>
+            </span>
+            ${isUpd ? '<span class="pb-btn-dot" title="Party updated — rematch ready!"></span>' : ''}
+          </button>`;
+      }).join('');
+      return `
+        <div class="pb-pick-slot">
+          <span class="pb-pick-label">${label}</span>
+          <div class="pb-pick-pills">${buttons}</div>
+        </div>`;
+    };
+
+    picker.innerHTML = `
+      ${renderSide('left', state.pbLeftId, state.pbRightId, 'Challenger A')}
+      <div class="versus-center">
+        <div class="vs-emblem" aria-hidden="true">VS</div>
+        <button class="icon-btn" id="btn-pb-swap" type="button" title="Swap challengers" aria-label="Swap Party Battle challengers">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
+        </button>
+      </div>
+      ${renderSide('right', state.pbRightId, state.pbLeftId, 'Challenger B')}
+    `;
+
+    picker.querySelectorAll('.pb-trainer-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const side = btn.dataset.pbSide;
+        const id = btn.dataset.pbId;
+        if (side === 'left') state.pbLeftId = id;
+        else state.pbRightId = id;
+        renderPartyBattleView();
+      });
+    });
+
+    $('#btn-pb-swap').addEventListener('click', () => {
+      [state.pbLeftId, state.pbRightId] = [state.pbRightId, state.pbLeftId];
+      renderPartyBattleView();
+    });
+  }
+
   function renderPartyBattleView() {
-    const teamA = profileMgr.getParty('link').map(id => BY_ID.get(id)).filter(Boolean);
-    const teamB = profileMgr.getParty('rylo').map(id => BY_ID.get(id)).filter(Boolean);
+    if (!PROFILES[state.pbLeftId]) state.pbLeftId = 'link';
+    if (!PROFILES[state.pbRightId] || state.pbRightId === state.pbLeftId) {
+      state.pbRightId = PROFILE_ORDER.find(id => id !== state.pbLeftId) || 'rylo';
+    }
+
+    const profA = PROFILES[state.pbLeftId];
+    const profB = PROFILES[state.pbRightId];
+    const pairRematch = profileMgr.getPairRematchStatus(profA.id, profB.id);
+
+    renderPartyBattlePicker(pairRematch);
+
+    const teamA = profileMgr.getParty(profA.id).map(id => BY_ID.get(id)).filter(Boolean);
+    const teamB = profileMgr.getParty(profB.id).map(id => BY_ID.get(id)).filter(Boolean);
     const emptyEl = $('#party-battle-empty');
     const arenaEl = $('#party-battle-arena');
 
     if (!teamA.length || !teamB.length) {
       arenaEl.hidden = true;
       const missing = !teamA.length && !teamB.length
-        ? 'Both Link and Rylo need at least 1 Pokémon'
-        : (!teamA.length ? 'Link needs at least 1 Pokémon' : 'Rylo needs at least 1 Pokémon');
+        ? `Both ${profA.name} and ${profB.name} need at least 1 Pokémon`
+        : (!teamA.length ? `${profA.name} needs at least 1 Pokémon` : `${profB.name} needs at least 1 Pokémon`);
       emptyEl.innerHTML = `
         <div class="pb-empty-card">
           <h3>${escapeHtml(missing)} to start a Party Battle</h3>
@@ -1618,8 +1679,8 @@
         </div>`;
       $('#pb-go-build').addEventListener('click', () => switchView('party'));
       $('#pb-load-samples').addEventListener('click', () => {
-        profileMgr.loadSampleParties();
-        showToast('Loaded sample 6v6 parties for Link & Rylo!');
+        profileMgr.loadSampleParties([profA.id, profB.id]);
+        showToast(`Loaded sample 6v6 parties for ${profA.name} & ${profB.name}!`);
         renderPartyBattleView();
       });
       return;
@@ -1628,9 +1689,11 @@
     emptyEl.innerHTML = '';
     arenaEl.hidden = false;
 
-    const res = window.DEX_PARTY_BATTLE.simulatePartyBattle(teamA, teamB, PROFILES.link, PROFILES.rylo);
+    const noteEl = $('#pb-overlay-note');
+    if (noteEl) noteEl.textContent = `${profA.name}’s Party vs ${profB.name}’s Party · 1280 × 720 animation`;
 
-    const rematch = profileMgr.getRematchStatus();
+    const res = window.DEX_PARTY_BATTLE.simulatePartyBattle(teamA, teamB, profA, profB);
+
     const renderTeamBox = (prof, teamState, bst, isWinner, isUpdated) => `
       <div class="pb-team-card${isWinner ? ' is-winner' : ''}" style="--p-accent:${prof.accent}">
         <div class="pb-team-head">
@@ -1655,20 +1718,20 @@
       </div>`;
 
     $('#party-versus-grid').innerHTML = `
-      ${renderTeamBox(PROFILES.link, res.teamA, res.bstA, res.winnerSide === 'left', rematch.linkUpdated)}
+      ${renderTeamBox(profA, res.teamA, res.bstA, res.winnerSide === 'left', pairRematch.aUpdated)}
       <div class="versus-center"><div class="vs-emblem" aria-hidden="true">VS</div></div>
-      ${renderTeamBox(PROFILES.rylo, res.teamB, res.bstB, res.winnerSide === 'right', rematch.ryloUpdated)}
+      ${renderTeamBox(profB, res.teamB, res.bstB, res.winnerSide === 'right', pairRematch.bUpdated)}
     `;
 
     $('#pb-verdict').innerHTML = `<span>${escapeHtml(res.winnerProfile.name)}</span> wins the party battle!`;
     $('#pb-confidence').textContent = `${res.winnerAlive}/${res.winnerTotal} Surviving · ${res.winnerSide === 'left' ? res.probA : res.probB}% Win Odds`;
 
-    $('#pb-prob-left').innerHTML = `Link <span class="pct" style="color:${PROFILES.link.accent}">${res.probA}%</span>`;
-    $('#pb-prob-right').innerHTML = `<span class="pct" style="color:${PROFILES.rylo.accent}">${res.probB}%</span> Rylo`;
+    $('#pb-prob-left').innerHTML = `${escapeHtml(profA.name)} <span class="pct" style="color:${profA.accent}">${res.probA}%</span>`;
+    $('#pb-prob-right').innerHTML = `<span class="pct" style="color:${profB.accent}">${res.probB}%</span> ${escapeHtml(profB.name)}`;
     $('#pb-seg-left').style.width = `${res.probA}%`;
-    $('#pb-seg-left').style.background = PROFILES.link.accent;
+    $('#pb-seg-left').style.background = profA.accent;
     $('#pb-seg-right').style.width = `${res.probB}%`;
-    $('#pb-seg-right').style.background = PROFILES.rylo.accent;
+    $('#pb-seg-right').style.background = profB.accent;
 
     $('#pb-reasons-list').innerHTML = res.reasons.map(r => `
       <li class="reason-item">

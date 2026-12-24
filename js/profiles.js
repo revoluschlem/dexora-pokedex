@@ -1,41 +1,16 @@
 /* ============================================================================
-   DEXORA — Trainer Profiles & Party Storage (Link & Rylo)
-   Persists parties in localStorage with max 6 Pokémon per trainer,
-   plus shareable URL-hash sync links to move parties across devices.
+   DEXORA — Trainer Profiles & Party Storage (Link, Rylo, Daddy, Mommy)
+   Persists parties in Cloud Firestore (via FirestoreSync) with localStorage
+   caching, max 6 Pokémon per trainer, and per-trainer rematch detection.
    ============================================================================ */
 
 (function () {
   const MAX_PARTY = 6;
   const STORAGE_KEY = 'dexora-parties-v1';
   const PROFILE_KEY = 'dexora-active-profile-v1';
-  const LAST_BATTLE_KEY = 'dexora-last-battle-v1';
+  const LAST_BATTLE_KEY = 'dexora-last-battle-v2';
 
-  function arraysEqual(a, b) {
-    if (!Array.isArray(a) || !Array.isArray(b)) return false;
-    return a.length === b.length && a.every((v, i) => v === b[i]);
-  }
-
-  function loadLastBattle() {
-    try {
-      const raw = localStorage.getItem(LAST_BATTLE_KEY);
-      if (!raw) return null;
-      const parsed = JSON.parse(raw);
-      if (!parsed || !Array.isArray(parsed.link) || !Array.isArray(parsed.rylo)) return null;
-      return {
-        link: parsed.link.map(Number),
-        rylo: parsed.rylo.map(Number),
-        at: parsed.at || null
-      };
-    } catch {
-      return null;
-    }
-  }
-
-  function saveLastBattle(snap) {
-    try {
-      localStorage.setItem(LAST_BATTLE_KEY, JSON.stringify(snap));
-    } catch {}
-  }
+  const PROFILE_ORDER = ['link', 'rylo', 'daddy', 'mommy'];
 
   const PROFILES = {
     link: {
@@ -57,13 +32,44 @@
       accentDark: '#47C478',
       tagline: 'Grass powerhouse',
       sampleParty: [812, 658, 282, 376, 149, 468] // Rillaboom, Greninja, Gardevoir, Metagross, Dragonite, Togekiss
+    },
+    daddy: {
+      id: 'daddy',
+      name: 'Daddy',
+      avatarId: 59, // Arcanine
+      avatarName: 'Arcanine',
+      accent: '#D95B26',
+      accentDark: '#F07B42',
+      tagline: 'Fire powerhouse',
+      sampleParty: [59, 448, 130, 389, 248, 466] // Arcanine, Lucario, Gyarados, Torterra, Tyranitar, Electivire
+    },
+    mommy: {
+      id: 'mommy',
+      name: 'Mommy',
+      avatarId: 677, // Espurr
+      avatarName: 'Espurr',
+      accent: '#B85A8F',
+      accentDark: '#DB7EB2',
+      tagline: 'Psychic strategist',
+      sampleParty: [678, 700, 350, 196, 428, 763] // Meowstic, Sylveon, Milotic, Espeon, Lopunny, Tsareena
     }
   };
+
+  function arraysEqual(a, b) {
+    if (!Array.isArray(a) || !Array.isArray(b)) return false;
+    return a.length === b.length && a.every((v, i) => v === b[i]);
+  }
+
+  function pairKey(idA, idB) {
+    return [idA, idB].sort().join('__');
+  }
 
   function defaultStore() {
     return {
       link: [],
       rylo: [],
+      daddy: [],
+      mommy: [],
       updatedAt: null
     };
   }
@@ -85,11 +91,12 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return defaultStore();
       const parsed = JSON.parse(raw);
-      return {
-        link: sanitizeIds(parsed.link, validSet),
-        rylo: sanitizeIds(parsed.rylo, validSet),
-        updatedAt: parsed.updatedAt || null
-      };
+      const out = defaultStore();
+      for (const id of PROFILE_ORDER) {
+        out[id] = sanitizeIds(parsed[id], validSet);
+      }
+      out.updatedAt = parsed.updatedAt || null;
+      return out;
     } catch {
       return defaultStore();
     }
@@ -105,32 +112,37 @@
     }
   }
 
-  function encodeShareCode(store) {
-    const payload = {
-      l: store.link,
-      r: store.rylo
-    };
-    const json = JSON.stringify(payload);
-    return btoa(json).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  function loadLastBattle() {
+    try {
+      const raw = localStorage.getItem(LAST_BATTLE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          return {
+            byTrainer: parsed.byTrainer && typeof parsed.byTrainer === 'object' ? parsed.byTrainer : {},
+            byPair: parsed.byPair && typeof parsed.byPair === 'object' ? parsed.byPair : {}
+          };
+        }
+      }
+      // Migrate v1 Link vs Rylo snapshot cleanly if present
+      const legacy = localStorage.getItem('dexora-last-battle-v1');
+      if (legacy) {
+        const p = JSON.parse(legacy);
+        if (p && Array.isArray(p.link) && Array.isArray(p.rylo)) {
+          return {
+            byTrainer: { link: p.link.map(Number), rylo: p.rylo.map(Number) },
+            byPair: { link__rylo: { link: p.link.map(Number), rylo: p.rylo.map(Number), at: p.at || null } }
+          };
+        }
+      }
+    } catch {}
+    return { byTrainer: {}, byPair: {} };
   }
 
-  function decodeShareCode(code, validSet) {
+  function saveLastBattle(data) {
     try {
-      let clean = String(code || '').trim();
-      // Allow pasting a full share URL containing #parties=...
-      const m = clean.match(/parties=([A-Za-z0-9\-_]+)/);
-      if (m) clean = m[1];
-      clean = clean.replace(/-/g, '+').replace(/_/g, '/');
-      while (clean.length % 4) clean += '=';
-      const parsed = JSON.parse(atob(clean));
-      if (!parsed || (!Array.isArray(parsed.l) && !Array.isArray(parsed.r))) return null;
-      return {
-        link: sanitizeIds(parsed.l || [], validSet),
-        rylo: sanitizeIds(parsed.r || [], validSet)
-      };
-    } catch {
-      return null;
-    }
+      localStorage.setItem(LAST_BATTLE_KEY, JSON.stringify(data));
+    } catch {}
   }
 
   class ProfileManager {
@@ -140,9 +152,7 @@
       this.activeId = this.readSavedProfile();
       this.lastBattle = loadLastBattle();
       this.listeners = new Set();
-
-      // Auto-import if opened via a shared #parties=... link
-      this.importedFromUrl = this.tryImportHash();
+      this.cloudSync = null;
     }
 
     readSavedProfile() {
@@ -151,26 +161,6 @@
         return PROFILES[id] ? id : null;
       } catch {
         return null;
-      }
-    }
-
-    tryImportHash() {
-      try {
-        const hash = window.location.hash || '';
-        const match = hash.match(/parties=([A-Za-z0-9\-_]+)/);
-        if (!match) return false;
-        const decoded = decodeShareCode(match[1], this.validIds);
-        if (!decoded) return false;
-        this.store.link = decoded.link;
-        this.store.rylo = decoded.rylo;
-        saveToStorage(this.store);
-        // Clean hash cleanly without losing page state
-        if (history.replaceState) {
-          history.replaceState(null, '', window.location.pathname + window.location.search);
-        }
-        return true;
-      } catch {
-        return false;
       }
     }
 
@@ -192,7 +182,7 @@
       }
       this.store[profileId] = clean;
       saveToStorage(this.store);
-      this.emit();
+      this.emit('party');
     }
 
     onChange(fn) {
@@ -210,25 +200,26 @@
       if (!PROFILES[id]) return;
       this.activeId = id;
       try { localStorage.setItem(PROFILE_KEY, id); } catch {}
-      this.emit();
+      this.emit('profile');
     }
 
     getProfile(id = this.activeId) {
       return PROFILES[id] || PROFILES.link;
     }
 
-    getRivalProfile(id = this.activeId) {
-      return id === 'link' ? PROFILES.rylo : PROFILES.link;
+    getOtherProfiles(id = this.activeId) {
+      const active = PROFILES[id] ? id : 'link';
+      return PROFILE_ORDER.filter(k => k !== active).map(k => PROFILES[k]);
     }
 
     getParty(id = this.activeId) {
       const key = PROFILES[id] ? id : 'link';
-      return this.store[key].slice();
+      return (this.store[key] || []).slice();
     }
 
     isInParty(pokemonId, id = this.activeId) {
       const key = PROFILES[id] ? id : 'link';
-      return this.store[key].includes(Number(pokemonId));
+      return (this.store[key] || []).includes(Number(pokemonId));
     }
 
     addToParty(pokemonId, id = this.activeId) {
@@ -245,7 +236,7 @@
       list.push(pid);
       saveToStorage(this.store);
       this.pushCloud(key);
-      this.emit();
+      this.emit('party');
       return { ok: true, reason: 'added', party: list.slice() };
     }
 
@@ -256,7 +247,7 @@
       list.splice(index, 1);
       saveToStorage(this.store);
       this.pushCloud(key);
-      this.emit();
+      this.emit('party');
       return true;
     }
 
@@ -279,7 +270,7 @@
       list.splice(toIdx, 0, item);
       saveToStorage(this.store);
       this.pushCloud(key);
-      this.emit();
+      this.emit('party');
       return true;
     }
 
@@ -292,72 +283,79 @@
       this.store[key] = [];
       saveToStorage(this.store);
       this.pushCloud(key);
-      this.emit();
+      this.emit('party');
     }
 
-    loadSampleParties() {
-      this.store.link = PROFILES.link.sampleParty.slice();
-      this.store.rylo = PROFILES.rylo.sampleParty.slice();
+    loadSampleParties(ids = PROFILE_ORDER) {
+      for (const id of ids) {
+        if (!PROFILES[id]) continue;
+        this.store[id] = PROFILES[id].sampleParty.slice();
+        this.pushCloud(id);
+      }
       saveToStorage(this.store);
-      this.pushCloud('link');
-      this.pushCloud('rylo');
-      this.emit();
+      this.emit('party');
     }
 
-    getShareUrl() {
-      const code = encodeShareCode(this.store);
-      return `${window.location.origin}${window.location.pathname}#parties=${code}`;
-    }
-
-    getShareCode() {
-      return encodeShareCode(this.store);
-    }
-
-    importFromCode(input) {
-      const decoded = decodeShareCode(input, this.validIds);
-      if (!decoded) return false;
-      this.store.link = decoded.link;
-      this.store.rylo = decoded.rylo;
-      saveToStorage(this.store);
-      this.pushCloud('link');
-      this.pushCloud('rylo');
-      this.emit();
-      return true;
-    }
-
-    recordPartyBattle() {
-      const snap = {
-        link: this.store.link.slice(),
-        rylo: this.store.rylo.slice(),
-        at: Date.now()
+    recordPartyBattle(idA, idB) {
+      if (!PROFILES[idA] || !PROFILES[idB] || idA === idB) return;
+      const snapA = this.store[idA].slice();
+      const snapB = this.store[idB].slice();
+      const at = Date.now();
+      this.lastBattle.byTrainer[idA] = snapA;
+      this.lastBattle.byTrainer[idB] = snapB;
+      this.lastBattle.byPair[pairKey(idA, idB)] = {
+        [idA]: snapA,
+        [idB]: snapB,
+        at
       };
-      this.lastBattle = snap;
-      saveLastBattle(snap);
+      saveLastBattle(this.lastBattle);
       this.emit('battle');
     }
 
-    getRematchStatus() {
-      if (!this.lastBattle) {
-        return {
-          hasBattled: false,
-          linkUpdated: false,
-          ryloUpdated: false,
-          anyUpdated: false
-        };
+    isTrainerUpdated(id) {
+      const snap = this.lastBattle.byTrainer[id];
+      if (!Array.isArray(snap)) return false;
+      return !arraysEqual(this.store[id], snap);
+    }
+
+    getPairRematchStatus(idA, idB) {
+      const pk = pairKey(idA, idB);
+      const pairSnap = this.lastBattle.byPair[pk];
+      if (pairSnap && Array.isArray(pairSnap[idA]) && Array.isArray(pairSnap[idB])) {
+        const aUpdated = !arraysEqual(this.store[idA], pairSnap[idA]);
+        const bUpdated = !arraysEqual(this.store[idB], pairSnap[idB]);
+        return { hasBattled: true, aUpdated, bUpdated, anyUpdated: aUpdated || bUpdated };
       }
-      const linkUpdated = !arraysEqual(this.store.link, this.lastBattle.link);
-      const ryloUpdated = !arraysEqual(this.store.rylo, this.lastBattle.rylo);
+      // Fall back to each trainer's global last battle snapshot
+      const aUpdated = this.isTrainerUpdated(idA);
+      const bUpdated = this.isTrainerUpdated(idB);
       return {
-        hasBattled: true,
-        linkUpdated,
-        ryloUpdated,
-        anyUpdated: linkUpdated || ryloUpdated
+        hasBattled: Array.isArray(this.lastBattle.byTrainer[idA]) || Array.isArray(this.lastBattle.byTrainer[idB]),
+        aUpdated,
+        bUpdated,
+        anyUpdated: aUpdated || bUpdated
+      };
+    }
+
+    getRematchStatus() {
+      const updated = {};
+      let anyUpdated = false;
+      for (const id of PROFILE_ORDER) {
+        const flag = this.isTrainerUpdated(id);
+        updated[id] = flag;
+        if (flag) anyUpdated = true;
+      }
+      return {
+        updated,
+        anyUpdated,
+        hasBattled: Object.keys(this.lastBattle.byTrainer).length > 0
       };
     }
   }
 
   window.DEX_PROFILES = {
     MAX_PARTY,
+    PROFILE_ORDER,
     PROFILES,
     ProfileManager
   };

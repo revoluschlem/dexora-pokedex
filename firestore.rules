@@ -21,10 +21,10 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
-    // Only allow reading and writing the two trainer party documents
+    // Only allow reading and writing the four family trainer party documents
     match /parties/{profileId} {
-      allow read: if profileId in ['link', 'rylo'];
-      allow create, update: if profileId in ['link', 'rylo']
+      allow read: if profileId in ['link', 'rylo', 'daddy', 'mommy'];
+      allow create, update: if profileId in ['link', 'rylo', 'daddy', 'mommy']
         && validPartyDoc(request.resource.data);
       allow delete: if false;
     }

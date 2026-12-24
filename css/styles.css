@@ -3314,3 +3314,217 @@ html[data-theme='dark'] .profile-gate::before {
   gap: 8px;
   margin-top: 8px;
 }
+
+/* 4-Trainer Profile Cards, Rival List & Party Battle Selector */
+.profile-gate-inner {
+  width: min(860px, 100%);
+}
+
+.profile-card {
+  padding: 26px 20px 22px;
+}
+
+.profile-avatar-ring {
+  width: 124px;
+  height: 124px;
+  margin-bottom: 14px;
+}
+
+.profile-avatar-ring img {
+  width: 108px;
+  height: 108px;
+}
+
+.party-rivals-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rival-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 11px 13px;
+  border-radius: var(--radius-md);
+  background: var(--surface-inset);
+  border: 1px solid var(--border);
+  transition: border-color 0.2s ease;
+}
+
+.rival-row.has-update {
+  border-color: color-mix(in srgb, var(--warning) 45%, var(--border));
+}
+
+.rival-row-left {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  flex: 1;
+}
+
+.rival-row-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: contain;
+  background: color-mix(in srgb, var(--p-accent, var(--accent)) 14%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--p-accent, var(--accent)) 32%, transparent);
+  flex-shrink: 0;
+}
+
+.rival-row-info {
+  min-width: 0;
+}
+
+.rival-row-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.96rem;
+}
+
+.rival-row-sprites {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 4px;
+}
+
+.rival-row-sprites img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+.rival-row-count {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+}
+
+.rival-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Party Battle Trainer Selector */
+.pb-picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  padding: 18px 20px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 20px;
+}
+
+.pb-pick-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pb-pick-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--ink-muted);
+}
+
+.pb-pick-pills {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pb-trainer-btn {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-inset);
+  color: var(--ink-secondary);
+  text-align: left;
+  transition: transform 0.16s var(--ease-spring), border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+  position: relative;
+}
+
+.pb-trainer-btn:hover:not(:disabled) {
+  color: var(--ink);
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.pb-trainer-btn:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
+}
+
+.pb-trainer-btn.is-selected {
+  background: color-mix(in srgb, var(--p-accent, var(--accent)) 14%, var(--surface));
+  border-color: color-mix(in srgb, var(--p-accent, var(--accent)) 62%, var(--border));
+  color: var(--ink);
+  box-shadow: var(--shadow-xs);
+}
+
+.pb-trainer-btn img {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  object-fit: contain;
+  background: color-mix(in srgb, var(--p-accent, var(--accent)) 12%, var(--surface));
+  flex-shrink: 0;
+}
+
+.pb-trainer-btn-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.pb-trainer-btn-text strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  line-height: 1.1;
+}
+
+.pb-trainer-btn-text span {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.pb-btn-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--warning);
+}
+
+@media (max-width: 820px) {
+  .pb-picker {
+    grid-template-columns: 1fr;
+  }
+  .pb-picker .versus-center {
+    flex-direction: row;
+  }
+}
