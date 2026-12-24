@@ -945,27 +945,6 @@
       e.currentTarget.classList.toggle('is-on', on);
       renderer.setSfx(on);
     });
-
-    $('#btn-record-video').addEventListener('click', () => {
-      const btn = $('#btn-record-video');
-      const status = $('#record-status');
-      const statusText = $('#record-status-text');
-      btn.disabled = true;
-      renderer.recordVideo((phase, msg) => {
-        if (phase === 'recording') {
-          status.classList.add('is-active');
-          statusText.textContent = msg;
-        } else if (phase === 'done') {
-          status.classList.remove('is-active');
-          btn.disabled = false;
-          showToast(msg);
-        } else {
-          status.classList.remove('is-active');
-          btn.disabled = false;
-          showToast(msg);
-        }
-      });
-    });
   }
 
   function renderFighterCard(side, p, isWinner) {

@@ -233,7 +233,7 @@
         <div class="battle-intro">
           <div>
             <h1>Who Would Win?</h1>
-            <p>Pick any two of the 1,025 Pokémon to forecast the matchup using type effectiveness, STAB offense, defensive bulk, and speed—then watch a 10-second animated battle and export it as a video.</p>
+            <p>Pick any two of the 1,025 Pokémon to forecast the matchup using type effectiveness, STAB offense, defensive bulk, and speed—then watch a 10-second animated battle right in your browser.</p>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button class="btn btn-secondary btn-sm" id="btn-random-matchup" type="button">
@@ -319,7 +319,7 @@
           </div>
         </div>
 
-        <!-- 10-Second Animated Battle Simulator & Video Export -->
+        <!-- 10-Second Animated Battle Simulator -->
         <div class="cinema-card">
           <div class="cinema-head">
             <div>
@@ -327,17 +327,9 @@
               <p>Choreographed in real time from this matchup’s actual moves, speed order, and type effectiveness.</p>
             </div>
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-              <span class="record-status" id="record-status">
-                <span class="rec-dot"></span>
-                <span id="record-status-text">Recording 10s video…</span>
-              </span>
               <button class="pill-toggle is-on" id="btn-sfx-toggle" type="button">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
                 Battle SFX
-              </button>
-              <button class="btn btn-primary btn-sm" id="btn-record-video" type="button">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                Generate &amp; Download 10s Video
               </button>
             </div>
           </div>
@@ -349,7 +341,7 @@
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
                 Watch 10s Battle
               </button>
-              <span class="cinema-overlay-note" id="cinema-overlay-note">1280 × 720 animated simulation · Exportable to WebM</span>
+              <span class="cinema-overlay-note" id="cinema-overlay-note">1280 × 720 live animated simulation</span>
             </div>
           </div>
 
@@ -365,7 +357,7 @@
           <div class="battle-log-strip" id="battle-log-strip" aria-label="Battle sequence timeline"></div>
 
           <div class="cinema-disclaimer">
-            <strong>How the 10-second video works:</strong> Rather than calling a paid cloud AI video model, Dexora renders a real-time 1280×720 HTML5 Canvas battle directly in your browser using official artwork, custom elemental attack effects, hit-stop flashes, and synchronized HP bars—and records it straight to a downloadable <strong>.webm</strong> video file with zero external API keys required.
+            <strong>How the 10-second battle works:</strong> Dexora renders a real-time 1280×720 HTML5 Canvas battle directly in your browser using official artwork, custom elemental attack effects, hit-stop flashes, and synchronized HP bars—no external API keys required.
           </div>
         </div>
       </div>

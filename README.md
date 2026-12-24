@@ -9,7 +9,7 @@ A sleek, responsive National Pokédex web app covering **all 1,025 Pokémon** fr
 - **Pokémon of the Day** — Deterministically rotates to a different Pokémon every calendar day based on your local date, with quick stats, Shiny toggle, cry audio, and subtle 3D parallax artwork.
 - **Detailed Entry Modal** — Official artwork, Shiny form, cry audio, flavor text, height/weight, habitat, capture rate, abilities, animated Base Stats (**Bars / Radar SVG** toggle + percentile vs. all 1,025 species), defensive type effectiveness matrix, clickable evolution chains (including branching lines like Eevee), and live level-up moves from PokéAPI.
 - **Who Would Win Predictor** — Select any two Pokémon to compute win probability and factor-by-factor reasoning (STAB type matchups, physical/special offense vs. bulk, speed initiative, and Base Stat Totals) with head-to-head stat bars.
-- **10-Second Animated Battle Simulator & Video Export** — Renders a choreographed 1280×720 HTML5 Canvas battle with official artwork, elemental attack VFX, camera shake, synchronized HP bars, optional synthesized SFX, timeline scrubbing, and one-click `.webm` video export via `MediaRecorder`.
+- **10-Second Animated Battle Simulator** — Renders a choreographed 1280×720 HTML5 Canvas battle directly in your browser with official artwork, elemental attack VFX, camera shake, synchronized HP bars, optional synthesized SFX, and timeline scrubbing.
 - **Light & Dark Mode** — Smooth, high-contrast theme toggle persisted in `localStorage`.
 
 ## Run Locally

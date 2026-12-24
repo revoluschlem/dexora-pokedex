@@ -1,6 +1,6 @@
 /* ============================================================================
-   DEXORA — Cinematic 10-Second HTML5 Canvas Battle Simulator & Video Exporter
-   Time-deterministic 1280×720 animation + Web Audio SFX + MediaRecorder (.webm)
+   DEXORA — Cinematic 10-Second HTML5 Canvas Battle Simulator
+   Time-deterministic 1280×720 animation + Web Audio SFX
    ============================================================================ */
 
 (function () {
@@ -121,8 +121,6 @@
       this.rafId = null;
       this.lastTs = 0;
       this.triggeredSfx = new Set();
-      this.recording = false;
-      this.mediaRecorder = null;
 
       // Ambient arena particles
       this.motes = Array.from({ length: 42 }, (_, i) => ({
@@ -188,9 +186,6 @@
         if (this.time >= 10.0) {
           this.playing = false;
           if (this.cb.onState) this.cb.onState('ended');
-          if (this.recording && this.mediaRecorder && this.mediaRecorder.state === 'recording') {
-            this.mediaRecorder.stop();
-          }
           return;
         }
         this.rafId = requestAnimationFrame(tick);
@@ -235,65 +230,6 @@
         this.triggeredSfx.add('victory');
         this.sfx.playVictory();
       }
-    }
-
-    recordVideo(onStatus) {
-      if (!this.prediction || this.recording) return;
-      if (typeof MediaRecorder === 'undefined' || !this.canvas.captureStream) {
-        if (onStatus) onStatus('error', 'Your browser does not support canvas video recording.');
-        return;
-      }
-
-      const mimeCandidates = [
-        'video/webm;codecs=vp9',
-        'video/webm;codecs=vp8',
-        'video/webm'
-      ];
-      const mimeType = mimeCandidates.find(m => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '';
-
-      let stream;
-      try {
-        stream = this.canvas.captureStream(30);
-      } catch (err) {
-        if (onStatus) onStatus('error', 'Unable to capture canvas stream.');
-        return;
-      }
-
-      const chunks = [];
-      let recorder;
-      try {
-        recorder = mimeType ? new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 4500000 }) : new MediaRecorder(stream);
-      } catch (e) {
-        if (onStatus) onStatus('error', 'Video encoder could not initialize.');
-        return;
-      }
-
-      this.mediaRecorder = recorder;
-      this.recording = true;
-      if (onStatus) onStatus('recording', 'Recording 10s HD battle (.webm)…');
-
-      recorder.ondataavailable = (e) => {
-        if (e.data && e.data.size > 0) chunks.push(e.data);
-      };
-
-      recorder.onstop = () => {
-        this.recording = false;
-        const blob = new Blob(chunks, { type: mimeType || 'video/webm' });
-        const url = URL.createObjectURL(blob);
-        const aSlug = this.prediction.a.slug;
-        const bSlug = this.prediction.b.slug;
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `dexora-${aSlug}-vs-${bSlug}-10s.webm`;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 4000);
-        if (onStatus) onStatus('done', `Saved dexora-${aSlug}-vs-${bSlug}-10s.webm`);
-      };
-
-      recorder.start(120);
-      this.play(true);
     }
 
     // ------------------------------------------------------------------------

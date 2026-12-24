@@ -2243,32 +2243,6 @@ html[data-theme='dark'] .poke-card-img {
   min-width: 78px;
 }
 
-.record-status {
-  display: none;
-  align-items: center;
-  gap: 7px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--accent);
-}
-
-.record-status.is-active {
-  display: inline-flex;
-}
-
-.rec-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--accent);
-  animation: pulseRec 1s ease-in-out infinite;
-}
-
-@keyframes pulseRec {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.25; }
-}
-
 .cinema-disclaimer {
   margin-top: 14px;
   padding: 11px 14px;
