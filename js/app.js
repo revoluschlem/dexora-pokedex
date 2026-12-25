@@ -1203,7 +1203,7 @@
     renderer = new window.BattleRenderer($('#battle-canvas'), {
       onTime: (t, dur) => {
         $('#battle-scrubber').value = t.toFixed(2);
-        $('#battle-time').textContent = `${t.toFixed(1)}s / ${dur.toFixed(1)}s`;
+        $('#battle-time').textContent = `${t.toFixed(1)}s`;
         // Highlight current timeline log step
         const events = renderer.prediction ? renderer.prediction.script.events : [];
         $$('#battle-log-strip .log-step').forEach((el, idx) => {
@@ -1230,7 +1230,7 @@
         } else {
           playBtn.textContent = 'Play';
           overlay.classList.remove('is-hidden');
-          $('#btn-cinema-start').innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg> Watch 10s Battle`;
+          $('#btn-cinema-start').innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg> View Battle Simulation`;
         }
       }
     });
@@ -1822,10 +1822,10 @@
 
         <div class="party-box">
           <h3>Other Trainers</h3>
-          <p>Pick anyone to switch profiles or jump straight into a 20-second Party Battle.</p>
+          <p>Pick anyone to switch profiles or jump straight into a Party Battle.</p>
           <div class="party-rivals-list">${rivalsHtml}</div>
           <div style="margin-top:12px;">
-            <button class="btn btn-ghost btn-sm" id="party-load-samples" type="button">Load Sample Teams (All 4 Trainers)</button>
+            <button class="btn btn-ghost btn-sm" id="party-load-samples" type="button">Load Sample Teams (All 5 Trainers)</button>
           </div>
         </div>
       </div>
@@ -1958,7 +1958,7 @@
     partyRenderer = new window.DEX_PARTY_BATTLE.PartyBattleRenderer($('#party-battle-canvas'), {
       onTime: (t, dur) => {
         $('#pb-scrubber').value = t.toFixed(2);
-        $('#pb-time').textContent = `${t.toFixed(1)}s / ${dur.toFixed(1)}s`;
+        $('#pb-time').textContent = `${t.toFixed(1)}s`;
         const events = partyRenderer.result ? partyRenderer.result.events : [];
         $$('#pb-round-log .log-step').forEach((el, idx) => {
           const ev = events[idx];
@@ -1981,7 +1981,7 @@
         } else {
           playBtn.textContent = 'Play';
           overlay.classList.remove('is-hidden');
-          $('#btn-pb-start').innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg> Watch 20s Party Battle`;
+          $('#btn-pb-start').innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg> View Battle Simulation`;
         }
       }
     });
@@ -1989,7 +1989,7 @@
     $('#btn-pb-start').addEventListener('click', () => partyRenderer.play(true));
     $('#btn-pb-play-pause').addEventListener('click', () => {
       if (partyRenderer.playing) partyRenderer.pause();
-      else partyRenderer.play(partyRenderer.time >= 19.9);
+      else partyRenderer.play(partyRenderer.time >= partyRenderer.DURATION - 0.1);
     });
     $('#btn-pb-replay').addEventListener('click', () => partyRenderer.play(true));
     $('#pb-scrubber').addEventListener('input', (e) => {
@@ -2083,7 +2083,7 @@
       emptyEl.innerHTML = `
         <div class="pb-empty-card">
           <h3>${escapeHtml(missing)} to start a Party Battle</h3>
-          <p>Add up to 6 Pokémon to each trainer’s party from any Pokémon detail page or the Party tab—or load balanced sample 6-Pokémon teams right now to try the 20-second battle!</p>
+          <p>Add up to 6 Pokémon to each trainer’s party from any Pokémon detail page or the Party tab—or load balanced sample 6-Pokémon teams right now to try a Party Battle!</p>
           <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
             <button class="btn btn-primary btn-sm" id="pb-go-build" type="button">Build My Party</button>
             <button class="btn btn-secondary btn-sm" id="pb-load-samples" type="button">Load Sample Parties (6v6)</button>
@@ -2102,7 +2102,7 @@
     arenaEl.hidden = false;
 
     const noteEl = $('#pb-overlay-note');
-    if (noteEl) noteEl.textContent = `${profA.name}’s Party vs ${profB.name}’s Party · 1280 × 720 animation`;
+    if (noteEl) noteEl.textContent = `${profA.name}’s Party vs ${profB.name}’s Party`;
 
     const res = window.DEX_PARTY_BATTLE.simulatePartyBattle(teamA, teamB, profA, profB);
 

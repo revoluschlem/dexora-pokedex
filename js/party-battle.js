@@ -246,9 +246,9 @@
 
     const { stateA, stateB, aliveA, aliveB, exchanges } = chosenSim;
 
-    // Assign exact timestamps across 1.45s → 17.65s (duration 20.0s total)
-    const ACTION_START = 1.45;
-    const ACTION_END = 17.65;
+    // Assign exact timestamps across 1.9s → 36.2s (duration 40.0s total)
+    const ACTION_START = 1.9;
+    const ACTION_END = 36.2;
     const span = ACTION_END - ACTION_START;
     const perStep = span / Math.max(1, exchanges.length);
 
@@ -260,7 +260,7 @@
         id: i + 1,
         start,
         end,
-        impact: +(start + perStep * 0.5).toFixed(3)
+        impact: +(start + perStep * 0.52).toFixed(3)
       };
     });
 
@@ -311,7 +311,7 @@
     ];
 
     return {
-      duration: 20.0,
+      duration: 40.0,
       profileA,
       profileB,
       teamA: stateA,
@@ -415,7 +415,7 @@
       this.ctx = canvas.getContext('2d');
       this.W = 1280;
       this.H = 720;
-      this.DURATION = 20.0;
+      this.DURATION = 40.0;
       this.cb = callbacks;
       this.sfx = new PartySFX();
 
@@ -530,7 +530,7 @@
           this.sfx.playImpact(ev.isKO);
         }
       }
-      if (this.time >= 17.8 && !this.triggeredSfx.has('victory')) {
+      if (this.time >= 36.4 && !this.triggeredSfx.has('victory')) {
         this.triggeredSfx.add('victory');
         this.sfx.playVictory();
       }
@@ -734,9 +734,9 @@
         }
       }
 
-      // Final victory pose (17.8 → 20.0s)
-      if (t >= 17.8) {
-        const bounce = Math.abs(Math.sin((t - 17.8) * 6.5)) * 16;
+      // Final victory pose (36.4 → 40.0s)
+      if (t >= 36.4) {
+        const bounce = Math.abs(Math.sin((t - 36.4) * 6.5)) * 16;
         if (res.winnerSide === 'left') { rAlpha = 0.1; ly -= bounce; lScale = 1.08; }
         else { lAlpha = 0.1; ry -= bounce; rScale = 1.08; }
       }
@@ -806,7 +806,7 @@
       let caption = `${profileA.name} (${teamA.length}) vs ${profileB.name} (${teamB.length}) — Get ready!`;
       let capColor = '#ffffff';
       if (activeEv) { caption = activeEv.caption; capColor = activeEv.c2; }
-      else if (t >= 17.8) {
+      else if (t >= 36.4) {
         caption = `${res.winnerProfile.name} wins with ${res.winnerAlive}/${res.winnerTotal} Pokémon remaining!`;
         capColor = res.winnerSide === 'left' ? accentA : accentB;
       }
@@ -822,9 +822,9 @@
       ctx.fillText(caption, W / 2, H - 44);
       ctx.restore();
 
-      // 4. Intro Banner (0.0 – 1.4s)
-      if (t < 1.4) {
-        const ip = t < 0.3 ? t / 0.3 : (t > 1.05 ? (1.4 - t) / 0.35 : 1);
+      // 4. Intro Banner (0.0 – 1.85s)
+      if (t < 1.85) {
+        const ip = t < 0.35 ? t / 0.35 : (t > 1.45 ? (1.85 - t) / 0.4 : 1);
         ctx.save();
         ctx.globalAlpha = Math.max(0, Math.min(1, ip));
         ctx.translate(W / 2, H / 2 - 20);
@@ -836,7 +836,7 @@
         ctx.textAlign = 'center';
         ctx.fillStyle = '#fde047';
         ctx.font = '700 14px "JetBrains Mono", monospace';
-        ctx.fillText('PARTY BATTLE · 20-SECOND SIMULATION', 0, -24);
+        ctx.fillText('PARTY BATTLE SIMULATION', 0, -24);
         ctx.fillStyle = '#ffffff';
         ctx.font = '700 44px "Space Grotesk", sans-serif';
         ctx.fillText(`${profileA.name}  vs  ${profileB.name}`, 0, 20);
@@ -846,9 +846,9 @@
         ctx.restore();
       }
 
-      // 5. Victory Banner (17.8 – 20.0s)
-      if (t >= 17.8) {
-        const vp = this.easeOutCubic((t - 17.8) / 0.45);
+      // 5. Victory Banner (36.4 – 40.0s)
+      if (t >= 36.4) {
+        const vp = this.easeOutCubic((t - 36.4) / 0.5);
         const wColor = res.winnerSide === 'left' ? accentA : accentB;
         const winProb = res.winnerSide === 'left' ? res.probA : res.probB;
         ctx.save();
@@ -978,10 +978,18 @@
       const fromY = ev.attacker === 'left' ? ly - 10 : ry - 10;
       const toX = ev.defender === 'left' ? lx : rx;
       const toY = ev.defender === 'left' ? ly - 10 : ry - 10;
-      const travelStart = ev.start + (ev.end - ev.start) * 0.18;
+      const dur = ev.end - ev.start;
+      const travelStart = ev.start + Math.min(0.45, dur * 0.2);
+      const fadeDur = Math.min(0.68, (ev.end - ev.impact) * 0.72);
       if (t < travelStart) return;
+
+      if (window.MOVE_VFX && typeof window.MOVE_VFX.drawMoveEffect === 'function') {
+        window.MOVE_VFX.drawMoveEffect(ctx, ev, fromX, fromY, toX, toY, t, travelStart, fadeDur);
+        return;
+      }
+
       const p = Math.min(1, (t - travelStart) / Math.max(0.1, ev.impact - travelStart));
-      const fade = t > ev.impact ? Math.max(0, 1 - (t - ev.impact) / ((ev.end - ev.impact) * 0.72)) : 1;
+      const fade = t > ev.impact ? Math.max(0, 1 - (t - ev.impact) / Math.max(0.12, fadeDur)) : 1;
 
       ctx.save();
       ctx.globalAlpha = fade;

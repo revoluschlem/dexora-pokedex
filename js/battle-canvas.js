@@ -1,6 +1,6 @@
 /* ============================================================================
-   DEXORA — Cinematic 10-Second HTML5 Canvas Battle Simulator
-   Time-deterministic 1280×720 animation + Web Audio SFX
+   DEXORA — Cinematic HTML5 Canvas Battle Simulator
+   Time-deterministic animation + Web Audio SFX
    ============================================================================ */
 
 (function () {
@@ -657,6 +657,11 @@
       const travelEnd = ev.impact + 0.35;
       if (t < travelStart || t > travelEnd) return;
 
+      if (window.MOVE_VFX && typeof window.MOVE_VFX.drawMoveEffect === 'function') {
+        window.MOVE_VFX.drawMoveEffect(ctx, ev, fromX, fromY, toX, toY, t, travelStart, 0.38);
+        return;
+      }
+
       const p = (t - travelStart) / (ev.impact - travelStart);
       const cp = Math.max(0, Math.min(1, p));
       const fade = t > ev.impact ? Math.max(0, 1 - (t - ev.impact) / 0.35) : 1;
@@ -886,7 +891,7 @@
         caption = activeEv.caption;
         accent = activeEv.c2;
       } else if (t >= 8.35) {
-        caption = `${this.prediction.script.winnerName} claims victory after a fierce 10-second exchange!`;
+        caption = `${this.prediction.script.winnerName} claims victory after a fierce battle!`;
         accent = this.prediction.script.winnerColor;
       }
 

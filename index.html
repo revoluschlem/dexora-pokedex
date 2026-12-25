@@ -314,14 +314,14 @@
     </section>
 
     <!-- ====================================================================
-         VIEW 3: BATTLES (1v1 10s + Party Battle 20s)
+         VIEW 3: BATTLES (1v1 + Party Battle)
          ==================================================================== -->
     <section id="view-battle" class="view-panel">
       <div class="container battle-section">
         <div class="battle-intro">
           <div>
             <h1>Who Would Win?</h1>
-            <p>Forecast any 1v1 matchup (10-second battle) or choose any two trainers’ parties for a full 20-second animated team battle.</p>
+            <p>Forecast any 1v1 matchup or choose any two trainers’ parties for a full animated team battle.</p>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;" id="battle-header-actions">
             <button class="btn btn-secondary btn-sm" id="btn-random-matchup" type="button">
@@ -332,8 +332,8 @@
         </div>
 
         <div class="battle-mode-switch" role="tablist" aria-label="Battle mode">
-          <button class="battle-mode-btn is-active" id="battle-mode-1v1" data-bmode="1v1" type="button" role="tab" aria-selected="true">1v1 Matchup · 10s</button>
-          <button class="battle-mode-btn" id="battle-mode-party" data-bmode="party" type="button" role="tab" aria-selected="false">Party Battle · 20s</button>
+          <button class="battle-mode-btn is-active" id="battle-mode-1v1" data-bmode="1v1" type="button" role="tab" aria-selected="true">1v1 Matchup</button>
+          <button class="battle-mode-btn" id="battle-mode-party" data-bmode="party" type="button" role="tab" aria-selected="false">Party Battle</button>
         </div>
 
         <div id="battle-panel-1v1">
@@ -413,11 +413,11 @@
           </div>
         </div>
 
-        <!-- 10-Second Animated Battle Simulator -->
+        <!-- Animated Battle Simulator -->
         <div class="cinema-card">
           <div class="cinema-head">
             <div>
-              <h2>10-Second Battle Simulation</h2>
+              <h2>Battle Simulation</h2>
               <p>Choreographed in real time from this matchup’s actual moves, speed order, and type effectiveness.</p>
             </div>
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -429,13 +429,13 @@
           </div>
 
           <div class="cinema-frame">
-            <canvas id="battle-canvas" width="1280" height="720" aria-label="10-second animated Pokémon battle"></canvas>
+            <canvas id="battle-canvas" width="1280" height="720" aria-label="Animated Pokémon battle"></canvas>
             <div class="cinema-overlay-start" id="cinema-overlay">
               <button class="play-big-btn" id="btn-cinema-start" type="button">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
-                Watch 10s Battle
+                View Battle Simulation
               </button>
-              <span class="cinema-overlay-note" id="cinema-overlay-note">1280 × 720 live animated simulation</span>
+              <span class="cinema-overlay-note" id="cinema-overlay-note">Choreographed from real moves &amp; stats</span>
             </div>
           </div>
 
@@ -444,19 +444,19 @@
             <button class="btn btn-ghost btn-sm" id="btn-replay" type="button">Replay</button>
             <div class="scrubber-wrap">
               <input id="battle-scrubber" class="scrubber" type="range" min="0" max="10" step="0.02" value="0" aria-label="Battle timeline" />
-              <span class="time-code" id="battle-time">0.0s / 10.0s</span>
+              <span class="time-code" id="battle-time">0.0s</span>
             </div>
           </div>
 
           <div class="battle-log-strip" id="battle-log-strip" aria-label="Battle sequence timeline"></div>
 
           <div class="cinema-disclaimer">
-            <strong>How the 10-second battle works:</strong> Dexora renders a real-time 1280×720 HTML5 Canvas battle directly in your browser using official artwork, custom elemental attack effects, hit-stop flashes, and synchronized HP bars—no external API keys required.
+            <strong>How the battle simulation works:</strong> Dexora renders a real-time animated battle directly in your browser using official artwork, custom type-specific attack effects, hit-stop flashes, and synchronized HP bars—no external API keys required.
           </div>
         </div>
         </div>
 
-        <!-- Party Battle Panel (Choose any 2 trainers · 20s) -->
+        <!-- Party Battle Panel (Choose any 2 trainers) -->
         <div id="battle-panel-party" hidden>
           <div class="pb-picker" id="pb-picker" aria-label="Choose two trainers for Party Battle"></div>
           <div id="party-battle-empty"></div>
@@ -488,7 +488,7 @@
             <div class="cinema-card">
               <div class="cinema-head">
                 <div>
-                  <h2>20-Second Party Battle Simulation</h2>
+                  <h2>Party Battle Simulation</h2>
                   <p>Full sequential team battle featuring knockouts, switch-ins, and live Pokéball counters.</p>
                 </div>
                 <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -500,13 +500,13 @@
               </div>
 
               <div class="cinema-frame">
-                <canvas id="party-battle-canvas" width="1280" height="720" aria-label="20-second animated party battle"></canvas>
+                <canvas id="party-battle-canvas" width="1280" height="720" aria-label="Animated party battle"></canvas>
                 <div class="cinema-overlay-start" id="pb-overlay">
                   <button class="play-big-btn" id="btn-pb-start" type="button">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
-                    Watch 20s Party Battle
+                    View Battle Simulation
                   </button>
-                  <span class="cinema-overlay-note" id="pb-overlay-note">1280 × 720 animated team battle</span>
+                  <span class="cinema-overlay-note" id="pb-overlay-note">Full sequential team battle</span>
                 </div>
               </div>
 
@@ -514,8 +514,8 @@
                 <button class="btn btn-secondary btn-sm" id="btn-pb-play-pause" type="button">Play</button>
                 <button class="btn btn-ghost btn-sm" id="btn-pb-replay" type="button">Replay</button>
                 <div class="scrubber-wrap">
-                  <input id="pb-scrubber" class="scrubber" type="range" min="0" max="20" step="0.04" value="0" aria-label="Party battle timeline" />
-                  <span class="time-code" id="pb-time">0.0s / 20.0s</span>
+                  <input id="pb-scrubber" class="scrubber" type="range" min="0" max="40" step="0.05" value="0" aria-label="Party battle timeline" />
+                  <span class="time-code" id="pb-time">0.0s</span>
                 </div>
               </div>
 
@@ -632,8 +632,9 @@
   <script src="js/firebase-sync.js?v=20261224-v2"></script>
   <script src="js/profiles.js?v=20261224-v2"></script>
   <script src="js/battle-engine.js?v=20261224-v2"></script>
-  <script src="js/battle-canvas.js?v=20261224-v2"></script>
-  <script src="js/party-battle.js?v=20261224-v2"></script>
-  <script src="js/app.js?v=20261224-v2"></script>
+  <script src="js/move-vfx.js?v=20261224-vfx"></script>
+  <script src="js/battle-canvas.js?v=20261224-vfx"></script>
+  <script src="js/party-battle.js?v=20261224-vfx"></script>
+  <script src="js/app.js?v=20261224-vfx"></script>
 </body>
 </html>
