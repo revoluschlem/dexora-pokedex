@@ -3220,6 +3220,10 @@ html[data-theme='dark'] .profile-gate::before {
   .profile-cards {
     grid-template-columns: 1fr;
   }
+  .profile-card {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
   .trainer-pill span {
     display: none;
   }
@@ -3365,23 +3369,32 @@ html[data-theme='dark'] .profile-gate::before {
   font-size: 0.94rem;
 }
 
+.profile-gate-inner {
+  max-width: 880px;
+}
+
 .profile-cards {
-  gap: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
 }
 
 .profile-card {
-  padding: 18px 20px 16px;
+  flex: 0 1 calc((100% - 28px) / 3);
+  min-width: 215px;
+  padding: 16px 18px 14px;
 }
 
 .profile-avatar-ring {
-  width: 96px;
-  height: 96px;
-  margin-bottom: 10px;
+  width: 88px;
+  height: 88px;
+  margin-bottom: 8px;
 }
 
 .profile-avatar-ring img {
-  width: 84px;
-  height: 84px;
+  width: 76px;
+  height: 76px;
 }
 
 .profile-card-name {
@@ -4245,6 +4258,368 @@ html[data-theme='dark'] .profile-gate::before {
   }
 }
 
+/* ============================================================================
+   Interactive Origin-Region Encounter Maps
+   ============================================================================ */
+.rm-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rm-source-tag {
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.rm-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.rm-summary {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--ink-secondary);
+}
+
+.rm-evo-jump {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, #d97706 42%, var(--border));
+  background: color-mix(in srgb, #f59e0b 12%, var(--surface));
+  color: #b45309;
+  font-size: 0.74rem;
+  font-weight: 700;
+  transition: transform 0.16s var(--ease-spring), background-color 0.15s ease;
+}
+
+[data-theme="dark"] .rm-evo-jump {
+  color: #fcd34d;
+  background: color-mix(in srgb, #f59e0b 18%, var(--surface));
+}
+
+.rm-evo-jump:hover {
+  transform: translateY(-1px);
+}
+
+.rm-canvas-wrap {
+  position: relative;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: linear-gradient(180deg, #dceefb 0%, #c8e3f5 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+[data-theme="dark"] .rm-canvas-wrap {
+  background: linear-gradient(180deg, #0f1d2e 0%, #0b1624 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.rm-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 600 / 380;
+}
+
+.rm-grid line {
+  stroke: rgba(29, 78, 122, 0.1);
+  stroke-width: 1;
+  stroke-dasharray: 4 5;
+}
+
+[data-theme="dark"] .rm-grid line {
+  stroke: rgba(148, 197, 240, 0.08);
+}
+
+.rm-land {
+  fill: #e7eed8;
+  stroke: #8ea97d;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+[data-theme="dark"] .rm-land {
+  fill: #1f332c;
+  stroke: #3f6a58;
+}
+
+.rm-lake,
+.rm-water-patch {
+  fill: #b9dcf2;
+  stroke: #7db4d8;
+  stroke-width: 1.5;
+}
+
+[data-theme="dark"] .rm-lake,
+[data-theme="dark"] .rm-water-patch {
+  fill: #13283f;
+  stroke: #2c5276;
+}
+
+.rm-crater {
+  fill: #d9d1ea;
+  stroke: #8a7ab3;
+  stroke-width: 2;
+  stroke-dasharray: 5 3;
+}
+
+[data-theme="dark"] .rm-crater {
+  fill: #27213d;
+  stroke: #6e5ea3;
+}
+
+.rm-ridge {
+  fill: none;
+  stroke: rgba(100, 116, 94, 0.45);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+[data-theme="dark"] .rm-ridge {
+  stroke: rgba(148, 184, 162, 0.3);
+}
+
+.rm-inset-box {
+  fill: rgba(255, 255, 255, 0.32);
+  stroke: rgba(29, 78, 122, 0.32);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 3;
+}
+
+[data-theme="dark"] .rm-inset-box {
+  fill: rgba(15, 29, 46, 0.55);
+  stroke: rgba(148, 197, 240, 0.28);
+}
+
+.rm-inset-label {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  fill: rgba(30, 58, 90, 0.72);
+}
+
+[data-theme="dark"] .rm-inset-label {
+  fill: rgba(186, 214, 240, 0.72);
+}
+
+.rm-city-label {
+  font-family: var(--font-body);
+  font-size: 9.5px;
+  font-weight: 700;
+  fill: rgba(26, 46, 36, 0.76);
+  paint-order: stroke;
+  stroke: rgba(231, 238, 216, 0.9);
+  stroke-width: 2.5px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+[data-theme="dark"] .rm-city-label {
+  fill: rgba(226, 238, 232, 0.82);
+  stroke: rgba(15, 29, 46, 0.85);
+}
+
+.rm-landmark-dot {
+  fill: rgba(30, 58, 90, 0.16);
+  stroke: rgba(30, 58, 90, 0.4);
+  stroke-width: 1.2;
+}
+
+[data-theme="dark"] .rm-landmark-dot {
+  fill: rgba(186, 214, 240, 0.16);
+  stroke: rgba(186, 214, 240, 0.45);
+}
+
+.rm-compass circle {
+  fill: rgba(255, 255, 255, 0.65);
+  stroke: rgba(30, 58, 90, 0.3);
+  stroke-width: 1.2;
+}
+
+[data-theme="dark"] .rm-compass circle {
+  fill: rgba(15, 29, 46, 0.72);
+  stroke: rgba(186, 214, 240, 0.3);
+}
+
+.rm-compass-n {
+  fill: var(--accent);
+}
+
+.rm-compass text {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  fill: rgba(30, 58, 90, 0.72);
+}
+
+[data-theme="dark"] .rm-compass text {
+  fill: rgba(186, 214, 240, 0.78);
+}
+
+@keyframes rmPulse {
+  0% { transform: scale(0.8); opacity: 0.75; }
+  70% { transform: scale(2.05); opacity: 0; }
+  100% { transform: scale(2.05); opacity: 0; }
+}
+
+.rm-pin {
+  cursor: pointer;
+  outline: none;
+}
+
+.rm-pin-pulse {
+  fill: color-mix(in srgb, var(--m-tint, #dc2626) 55%, transparent);
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+}
+
+.rm-pin.is-active .rm-pin-pulse {
+  animation: rmPulse 1.8s ease-out infinite;
+}
+
+.rm-pin-ring {
+  fill: color-mix(in srgb, var(--m-tint, #dc2626) 24%, #ffffff);
+  stroke: var(--m-tint, #dc2626);
+  stroke-width: 2;
+  transition: transform 0.16s var(--ease-spring), stroke-width 0.16s ease;
+}
+
+.rm-pin-core {
+  fill: var(--m-tint, #dc2626);
+}
+
+.rm-pin.is-alt .rm-pin-pulse {
+  fill: rgba(245, 158, 11, 0.55);
+}
+
+.rm-pin.is-alt .rm-pin-ring {
+  fill: rgba(254, 243, 199, 0.92);
+  stroke: #d97706;
+  stroke-dasharray: 3 2;
+}
+
+.rm-pin.is-alt .rm-pin-core {
+  fill: #d97706;
+}
+
+.rm-pin.is-active .rm-pin-ring {
+  stroke-width: 2.8;
+  transform: scale(1.22);
+}
+
+.rm-tooltip {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  max-width: calc(100% - 24px);
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  border: 1px solid var(--border-strong);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--shadow-sm);
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rm-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.rm-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--surface-inset);
+  border: 1px solid var(--border);
+  font-size: 0.74rem;
+  color: var(--ink);
+  transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.14s ease;
+}
+
+.rm-chip.is-extra {
+  display: none;
+}
+
+.rm-block.is-expanded .rm-chip.is-extra {
+  display: inline-flex;
+}
+
+.rm-chip:hover,
+.rm-chip.is-active {
+  border-color: var(--m-tint, var(--accent));
+  background: color-mix(in srgb, var(--m-tint, var(--accent)) 10%, var(--surface));
+  transform: translateY(-1px);
+}
+
+.rm-chip.is-alt:hover,
+.rm-chip.is-alt.is-active {
+  border-color: #d97706;
+  background: color-mix(in srgb, #f59e0b 14%, var(--surface));
+}
+
+.rm-chip-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--m-tint, var(--accent));
+  flex-shrink: 0;
+}
+
+.rm-chip.is-alt .rm-chip-dot {
+  background: #d97706;
+}
+
+.rm-chip-name {
+  font-weight: 600;
+}
+
+.rm-chip-method {
+  font-size: 0.68rem;
+  color: var(--ink-muted);
+}
+
+.rm-chip-more {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: transparent;
+  border: 1px dashed var(--border-strong);
+  font-size: 0.73rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+.rm-chip-more:hover {
+  border-color: var(--ink-secondary);
+  color: var(--ink);
+}
+
+
 
 </style>
 </head>
@@ -4271,10 +4646,10 @@ html[data-theme='dark'] .profile-gate::before {
       <p class="gate-sub">Choose your trainer profile to manage your 6-Pokémon party and battle each other.</p>
 
       <div class="profile-cards" id="profile-cards">
-        <!-- Populated dynamically with Link, Rylo, Daddy, and Mommy -->
+        <!-- Populated dynamically with Link, Rylo, Daddy, Mommy, and Big Fella -->
       </div>
 
-      <p class="gate-note">Protected by each trainer’s 4-digit PIN · All 4 trainers’ parties sync automatically with Cloud Firestore.</p>
+      <p class="gate-note">Protected by each trainer’s 4-digit PIN · All 5 trainers’ parties sync automatically with Cloud Firestore.</p>
     </div>
   </div>
 
@@ -4815,6 +5190,12 @@ window.SPECIAL_FORMS = {"mega":{"3":[{"id":10033,"n":"Mega Venusaur","t":["grass
 
 </script>
   <script>
+// Auto-generated from PokéAPI GraphQL v1beta2 origin-region encounters
+// Paired with stylized SVG region maps in js/region-maps.js
+window.REGION_MAPS_DATA = {"coords":{"pallet-town":[168,252],"viridian-city":[168,200],"viridian-forest":[168,158],"pewter-city":[168,118],"mt-moon":[244,108],"cerulean-city":[310,112],"cerulean-cave":[290,96],"vermilion-city":[310,212],"ss-anne":[318,224],"digletts-cave":[224,152],"rock-tunnel":[380,126],"kanto-power-plant":[392,148],"lavender-town":[388,168],"pokemon-tower":[398,164],"celadon-city":[262,168],"saffron-city":[310,168],"fuchsia-city":[264,266],"kanto-safari-zone":[264,250],"seafoam-islands":[224,314],"cinnabar-island":[168,316],"pokemon-mansion":[160,310],"kanto-victory-road-1":[108,114],"kanto-victory-road-2":[108,100],"kanto-underground-path":[310,150],"kanto-pokecenter":[310,180],"kanto-altering-cave":[540,286],"kanto-route-1":[168,226],"kanto-route-2":[168,178],"kanto-route-3":[208,118],"kanto-route-4":[276,112],"kanto-route-5":[310,140],"kanto-route-6":[310,190],"kanto-route-7":[286,168],"kanto-route-8":[348,168],"kanto-route-9":[348,112],"kanto-route-10":[388,142],"kanto-route-11":[346,212],"kanto-route-12":[388,212],"kanto-route-13":[360,246],"kanto-route-14":[326,256],"kanto-route-15":[298,266],"kanto-route-16":[226,168],"kanto-route-17":[210,216],"kanto-route-18":[226,266],"kanto-sea-route-19":[264,294],"kanto-sea-route-20":[196,316],"kanto-sea-route-21":[168,284],"kanto-route-22":[132,200],"kanto-route-23":[108,156],"kanto-route-24":[310,82],"kanto-route-25":[344,72],"kanto-route-26":[86,218],"kanto-route-27":[68,250],"kanto-route-28":[72,190],"one-island":[482,248],"treasure-beach":[480,266],"kindle-road":[498,240],"mt-ember":[498,224],"two-island":[520,256],"cape-brink":[522,238],"three-island":[552,256],"bond-bridge":[540,254],"berry-forest":[532,244],"four-island":[484,300],"icefall-cave":[492,290],"five-island":[522,300],"five-isle-meadow":[530,306],"memorial-pillar":[534,316],"resort-gorgeous":[526,288],"water-labyrinth":[510,292],"lost-cave":[540,294],"six-island":[556,302],"green-path":[552,288],"water-path":[566,300],"pattern-bush":[550,280],"outcast-island":[546,272],"ruin-valley":[554,318],"sevault-canyon":[508,336],"tanoby-ruins":[500,352],"canyon-entrance":[496,330],"trainer-tower":[484,326],"birth-island":[552,344],"new-bark-town":[468,266],"cherrygrove-city":[376,266],"violet-city":[344,188],"azalea-town":[266,300],"goldenrod-city":[210,232],"ecruteak-city":[244,128],"olivine-city":[132,180],"cianwood-city":[78,272],"mahogany-town":[356,126],"blackthorn-city":[448,134],"mt-silver":[522,200],"lake-of-rage":[356,80],"bell-tower":[264,110],"burned-tower":[228,114],"national-park":[210,174],"ruins-of-alph":[324,214],"union-cave":[328,274],"ilex-forest":[228,294],"dark-cave":[416,198],"mt-mortar":[310,128],"ice-path":[418,116],"whirl-islands":[112,298],"cliff-cave":[90,224],"cliff-edge-gate":[96,236],"johto-safari-zone":[66,206],"safari-zone-gate":[74,216],"roaming-johto":[300,186],"johto-route-29":[422,266],"johto-route-30":[384,226],"johto-route-31":[376,188],"johto-route-32":[344,232],"johto-route-33":[298,298],"johto-route-34":[210,270],"johto-route-35":[210,202],"johto-route-36":[278,178],"johto-route-37":[244,154],"johto-route-38":[190,132],"johto-route-39":[146,150],"johto-sea-route-40":[104,218],"johto-sea-route-41":[96,268],"johto-route-42":[306,126],"johto-route-43":[356,102],"johto-route-44":[398,126],"johto-route-45":[448,196],"johto-route-46":[432,236],"johto-route-47":[72,242],"johto-route-48":[68,224],"littleroot-town":[162,290],"oldale-town":[162,250],"petalburg-city":[108,250],"petalburg-woods":[68,226],"rustboro-city":[68,186],"dewford-town":[108,336],"slateport-city":[206,272],"mauville-city":[206,196],"verdanturf-town":[142,196],"lavaridge-town":[156,146],"fallarbor-town":[126,98],"fortree-city":[286,114],"lilycove-city":[376,136],"mossdeep-city":[498,168],"mossdeep-space-center":[512,160],"sootopolis-city":[426,216],"pacifidlog-town":[350,294],"ever-grande-city":[538,250],"battle-resort":[520,326],"hoenn-victory-road":[536,232],"granite-cave":[88,332],"rusturf-tunnel":[110,192],"meteor-falls":[68,132],"fiery-path":[182,142],"jagged-pass":[174,158],"desert-ruins":[206,126],"desert-underpass":[194,108],"mirage-tower":[214,120],"mt-pyre":[336,180],"shoal-cave":[498,126],"seafloor-cavern":[448,266],"cave-of-origin":[432,206],"sky-pillar":[392,286],"island-cave":[80,298],"ancient-tomb":[316,136],"magma-hideout":[184,128],"marine-cave":[468,298],"terra-cave":[228,156],"mirage-island":[390,308],"southern-island":[288,338],"hoenn-pokecenter":[206,196],"roaming-hoenn":[290,206],"hoenn-route-101":[162,270],"hoenn-route-102":[134,250],"hoenn-route-103":[182,240],"hoenn-route-104":[68,236],"hoenn-route-105":[72,290],"hoenn-route-106":[86,324],"hoenn-route-107":[138,334],"hoenn-route-108":[168,322],"hoenn-route-109":[196,298],"hoenn-route-110":[206,236],"hoenn-route-111":[206,146],"hoenn-route-112":[180,148],"hoenn-route-113":[164,98],"hoenn-route-114":[84,110],"hoenn-route-115":[68,154],"hoenn-route-116":[96,184],"hoenn-route-117":[174,196],"hoenn-route-118":[238,196],"hoenn-route-119":[266,156],"hoenn-route-120":[310,134],"hoenn-route-121":[346,138],"hoenn-route-122":[336,166],"hoenn-route-123":[296,192],"hoenn-route-124":[442,150],"hoenn-route-125":[498,144],"hoenn-route-126":[426,210],"hoenn-route-127":[478,206],"hoenn-route-128":[482,250],"hoenn-route-129":[454,286],"hoenn-route-130":[406,294],"hoenn-route-131":[376,294],"hoenn-route-132":[314,294],"hoenn-route-133":[278,294],"hoenn-route-134":[242,290],"twinleaf-town":[146,326],"sandgem-town":[168,300],"jubilife-city":[156,260],"oreburgh-city":[228,262],"canalave-city":[84,256],"iron-island":[96,174],"floaroma-meadow":[154,204],"valley-windworks":[182,208],"eterna-forest":[166,174],"old-chateau":[158,164],"eterna-city":[204,166],"hearthome-city":[286,232],"solaceon-town":[326,204],"pastoria-city":[328,286],"great-marsh":[328,272],"sunyshore-city":[428,258],"snowpoint-city":[266,68],"snowpoint-temple":[266,56],"lake-verity":[126,314],"lake-acuity":[238,76],"acuity-lakefront":[244,96],"lake-valor":[380,260],"valor-lakefront":[376,274],"mt-coronet":[246,186],"spear-pillar":[246,152],"sinnoh-hall-of-origin-1":[246,140],"distortion-world":[246,126],"wayward-cave":[228,194],"fuego-ironworks":[172,192],"maniac-tunnel":[310,212],"ruin-maniac-cave":[320,224],"trophy-garden":[284,272],"sendoff-spring":[398,226],"turnback-cave":[412,224],"flower-paradise":[498,142],"newmoon-island":[74,130],"fullmoon-island":[108,126],"sinnoh-victory-road":[434,208],"stark-mountain":[442,68],"sinnoh-pokemart":[286,232],"trainers-school":[150,266],"roaming-sinnoh":[268,214],"sinnoh-route-201":[146,312],"sinnoh-route-202":[162,280],"sinnoh-route-203":[194,262],"sinnoh-route-204":[156,232],"sinnoh-route-205":[182,186],"sinnoh-route-206":[212,212],"sinnoh-route-207":[232,240],"sinnoh-route-208":[258,232],"sinnoh-route-209":[310,226],"sinnoh-route-210":[326,168],"sinnoh-route-211":[228,166],"sinnoh-route-212":[284,284],"sinnoh-route-213":[358,288],"sinnoh-route-214":[380,230],"sinnoh-route-215":[354,198],"sinnoh-route-216":[252,132],"sinnoh-route-217":[252,108],"sinnoh-route-218":[118,260],"sinnoh-route-219":[168,318],"sinnoh-sea-route-220":[188,336],"sinnoh-route-221":[230,336],"sinnoh-route-222":[404,262],"sinnoh-sea-route-223":[434,230],"sinnoh-route-224":[468,180],"sinnoh-route-225":[376,114],"sinnoh-route-226":[416,104],"sinnoh-route-227":[442,86],"sinnoh-route-228":[462,106],"sinnoh-route-229":[464,132],"sinnoh-sea-route-230":[404,132],"nuvema-town":[466,304],"accumula-town":[448,266],"striaton-city":[422,230],"nacrene-city":[374,250],"castelia-city":[292,280],"nimbasa-city":[292,178],"driftveil-city":[174,178],"mistralton-city":[134,128],"icirrus-city":[206,78],"opelucid-city":[310,78],"lacunosa-town":[418,92],"undella-town":[472,146],"humilau-city":[498,72],"aspertia-city":[78,264],"virbank-city":[132,276],"virbank-complex":[146,286],"floccesy-ranch":[92,238],"dreamyard":[438,224],"pinwheel-forest":[344,272],"liberty-garden":[232,316],"desert-resort":[254,214],"relic-castle":[242,224],"relic-passage":[240,240],"driftveil-drawbridge":[228,178],"cold-storage":[174,198],"chargestone-cave":[152,152],"mistralton-cave":[142,108],"clay-tunnel":[176,150],"twist-mountain":[194,108],"dragonspiral-tower":[206,60],"moor-of-icirrus":[192,74],"lostlorn-forest":[306,146],"abundant-shrine":[400,122],"giant-chasm":[448,86],"undella-bay":[502,150],"seaside-cave":[490,118],"reversal-mountain":[468,184],"strange-house":[454,174],"celestial-tower":[182,128],"village-bridge":[376,104],"marvelous-bridge":[380,166],"wellspring-cave":[392,214],"challengers-cave":[324,96],"underground-ruins":[206,134],"glacier-room":[212,140],"iron-room":[198,140],"rocky-mountain-room":[206,146],"guidance-chamber":[152,102],"trial-chamber":[158,112],"nature-sanctuary":[214,118],"ns-castle":[292,54],"unova-victory-road":[348,72],"unova-victory-road-2":[374,72],"p2-laboratory":[422,326],"unova-route-1":[456,286],"unova-route-2":[436,248],"unova-route-3":[396,238],"unova-route-4":[292,224],"unova-route-5":[256,178],"unova-route-6":[154,156],"unova-route-7":[162,122],"unova-route-8":[244,78],"unova-route-9":[274,78],"unova-route-10":[332,74],"unova-route-11":[348,104],"unova-route-12":[400,102],"unova-route-13":[448,124],"unova-route-14":[428,166],"unova-route-15":[342,174],"unova-route-16":[316,174],"unova-route-17":[444,304],"unova-route-18":[422,304],"unova-route-19":[84,248],"unova-route-20":[112,250],"unova-route-21":[498,96],"unova-route-22":[448,72],"unova-route-23":[404,72],"aquacorde-town":[296,290],"santalune-forest":[296,260],"ambrette-town":[168,258],"cyllage-city":[146,210],"glittering-cave":[194,262],"reflection-cave":[166,158],"azure-bay":[166,98],"frost-cavern":[374,92],"lost-hotel":[392,146],"terminus-cave":[466,174],"kalos-berry-fields":[224,198],"kalos-victory-road":[448,224],"team-flare-secret-hq":[296,168],"friend-safari":[324,314],"kalos-route-2":[296,276],"kalos-route-3":[296,240],"kalos-route-4":[296,206],"kalos-route-5":[256,184],"kalos-route-6":[224,218],"kalos-route-7":[198,198],"kalos-route-8":[156,232],"kalos-route-9":[184,264],"kalos-route-10":[154,184],"kalos-route-11":[192,148],"kalos-route-12":[210,128],"kalos-route-14":[336,134],"kalos-route-15":[378,126],"kalos-route-16":[348,166],"kalos-route-19":[432,190],"kalos-route-20":[406,232],"kalos-route-22":[344,242],"iki-town":[146,138],"hauoli-city":[128,164],"kalae-bay":[98,176],"melemele-sea":[112,188],"melemele-meadow":[100,132],"mahalo-trail":[148,120],"ruins-of-conflict":[154,108],"ten-carat-hill":[108,152],"verdant-cavern":[116,114],"verdant-cavern--trial-site":[124,112],"alola-route-1":[132,148],"alola-route-2":[114,134],"alola-route-3":[142,118],"alola-berry-fields":[118,128],"aether-paradise":[298,192],"heahea-beach":[244,118],"paniola-ranch":[276,106],"brooklet-hill":[252,82],"wela-volcano-park":[298,92],"lush-jungle":[314,118],"digletts-tunnel":[296,132],"memorial-hill":[332,124],"akala-outskirts":[346,134],"ruins-of-life":[354,116],"hano-beach":[334,96],"dividing-peak-tunnel":[278,120],"alola-route-4":[262,112],"alola-route-5":[288,102],"alola-route-6":[270,130],"alola-route-7":[324,86],"alola-route-8":[308,74],"alola-route-9":[312,138],"malie-city":[474,114],"malie-garden":[482,104],"mount-hokulani":[448,142],"blush-mountain":[434,128],"tapu-village":[438,166],"thrifty-megamart":[424,160],"haina-desert":[468,168],"ruins-of-abundance":[486,174],"ulaula-meadow":[498,148],"ulaula-beach":[416,152],"mount-lanakila":[470,138],"secluded-shore":[504,128],"lake-of-the-sunne":[502,156],"lake-of-the-moone":[512,160],"alola-route-10":[460,124],"alola-route-11":[496,124],"alola-route-12":[436,136],"alola-route-13":[428,152],"alola-route-14":[416,170],"alola-route-15":[446,178],"alola-route-16":[488,158],"alola-route-17":[480,180],"seafolk-village":[326,294],"poni-wilds":[348,286],"ancient-poni-path":[364,280],"poni-breaker-coast":[346,306],"ruins-of-hope":[340,316],"vast-poni-canyon":[380,272],"altar-of-the-sunne":[398,256],"altar-of-the-moone":[406,256],"poni-grove":[392,290],"poni-plains":[414,298],"poni-meadow":[426,284],"resolution-cave":[434,276],"poni-gauntlet":[426,314],"poke-pelago":[206,240],"ultra-space":[298,232],"ultra-megalopolis":[306,224],"postwick":[274,336],"slumbering-weald":[230,336],"motostoke":[276,226],"motostoke-outskirts":[298,212],"motostoke-riverbank":[260,244],"hulbury":[348,200],"stow-on-side":[204,188],"ballonlea":[194,148],"glimwood-tangle":[182,166],"wyndon":[274,62],"energy-plant":[288,128],"galar-mine":[236,220],"galar-mine-no-2":[324,198],"galar-route-1":[274,322],"galar-route-2":[300,316],"galar-route-3":[248,234],"galar-route-4":[232,210],"galar-route-5":[308,210],"galar-route-6":[214,178],"galar-route-7":[298,144],"galar-route-8":[326,128],"galar-route-9":[356,152],"galar-route-10":[284,88],"rolling-fields":[264,286],"dappled-grove":[236,284],"watchtower-ruins":[232,266],"east-lake-axewell":[284,272],"west-lake-axewell":[254,270],"axews-eye":[270,276],"south-lake-miloch":[306,282],"north-lake-miloch":[306,258],"giants-seat":[314,294],"bridge-field":[264,250],"stony-wilderness":[256,206],"giants-cap":[240,192],"giants-mirror":[298,198],"dusty-bowl":[278,186],"hammerlocke-hills":[268,168],"lake-of-outrage":[240,164],"galar-wild-area-max-dens":[274,240],"fields-of-honor":[482,162],"master-dojo":[498,152],"soothing-wetlands":[472,138],"brawlers-cave":[478,126],"forest-of-focus":[468,114],"challenge-beach":[460,152],"challenge-road":[486,118],"courageous-cavern":[504,128],"loop-lagoon":[520,162],"training-lowlands":[524,136],"potbottom-desert":[528,118],"workout-sea":[512,182],"stepping-stone-sea":[466,182],"insular-sea":[540,174],"honeycalm-sea":[544,146],"honeycalm-island":[544,134],"slippery-slope":[482,260],"frostpoint-field":[486,276],"freezington":[498,282],"giants-bed":[512,290],"old-cemetery":[526,282],"snowslide-slope":[486,304],"path-to-the-peak":[470,292],"crown-shrine":[466,272],"lakeside-cave":[492,326],"ballimere-lake":[502,336],"dyna-tree-hill":[498,342],"giants-foot":[526,308],"three-point-pass":[536,326],"frigid-sea":[546,338],"split-decision-ruins":[534,296],"max-lair":[462,256],"cabo-poco":[288,316],"los-platos":[278,288],"mesagoza":[298,256],"south-province-area-one":[298,292],"south-province-area-two":[232,278],"south-province-area-three":[356,272],"south-province-area-four":[210,302],"south-province-area-five":[384,292],"south-province-area-six":[168,276],"west-province-area-one":[182,232],"west-province-area-two":[168,178],"west-province-area-three":[224,174],"asado-desert":[146,196],"casseroya-lake":[190,114],"glaseado-mountain":[298,108],"dalizapa-passage":[266,146],"east-province-area-one":[412,256],"east-province-area-two":[438,214],"east-province-area-three":[412,174],"tagtree-thicket":[368,166],"north-province-area-one":[422,106],"north-province-area-two":[456,134],"north-province-area-three":[336,68],"area-zero":[298,190]},"encounters":{"1":[["cerulean-city",["Gift"]],["pallet-town",["Gift"]],["viridian-forest",["Overworld Special"]]],"4":[["kanto-route-24",["Gift"]],["kanto-route-3",["Overworld Special"]],["kanto-route-4",["Overworld Special"]],["pallet-town",["Gift"]],["rock-tunnel",["Overworld Special"]]],"6":[["kanto-route-1",["Overworld Flying Special"]],["kanto-route-10",["Overworld Flying Special"]],["kanto-route-11",["Overworld Flying Special"]],["kanto-route-12",["Overworld Flying Special"]],["kanto-route-13",["Overworld Flying Special"]],["kanto-route-14",["Overworld Flying Special"]],["kanto-route-15",["Overworld Flying Special"]],["kanto-route-16",["Overworld Flying Special"]],["kanto-route-17",["Overworld Flying Special"]],["kanto-route-18",["Overworld Flying Special"]],["kanto-route-2",["Overworld Flying Special"]],["kanto-route-22",["Overworld Flying Special"]],["kanto-route-23",["Overworld Flying Special"]],["kanto-route-24",["Overworld Flying Special"]],["kanto-route-25",["Overworld Flying Special"]],["kanto-route-3",["Overworld Flying Special"]],["kanto-route-4",["Overworld Flying Special"]],["kanto-route-6",["Overworld Flying Special"]]],"7":[["kanto-route-24",["Overworld Special"]],["kanto-route-25",["Overworld Special"]],["pallet-town",["Gift"]],["seafoam-islands",["Overworld Special"]],["vermilion-city",["Gift"]]],"10":[["kanto-route-2",["Overworld","Grass / Walk"]],["kanto-route-24",["Grass / Walk"]],["kanto-route-25",["Grass / Walk"]],["kanto-route-26",["Headbutt Normal"]],["kanto-route-27",["Headbutt High"]],["pattern-bush",["Grass / Walk"]],["viridian-forest",["Grass / Walk"]]],"11":[["kanto-route-2",["Grass / Walk"]],["kanto-route-24",["Grass / Walk"]],["kanto-route-25",["Grass / Walk"]],["kanto-route-26",["Headbutt Low"]],["kanto-route-27",["Headbutt Low"]],["pattern-bush",["Grass / Walk"]],["viridian-forest",["Overworld"]]],"12":[["kanto-route-2",["Grass / Walk"]],["kanto-route-24",["Grass / Walk"]],["kanto-route-25",["Grass / Walk"]],["kanto-route-26",["Headbutt Low"]],["kanto-route-27",["Headbutt Normal"]],["viridian-forest",["Grass / Walk"]]],"13":[["kanto-route-2",["Overworld","Grass / Walk"]],["kanto-route-24",["Grass / Walk"]],["kanto-route-25",["Grass / Walk"]],["kanto-route-26",["Headbutt Low"]],["kanto-route-27",["Headbutt Normal"]],["pattern-bush",["Grass / Walk"]],["viridian-forest",["Grass / Walk"]]],"14":[["kanto-route-2",["Grass / Walk"]],["kanto-route-24",["Grass / Walk"]],["kanto-route-25",["Grass / Walk"]],["kanto-route-26",["Headbutt Low"]],["kanto-route-27",["Headbutt Low"]],["pattern-bush",["Grass / Walk"]],["viridian-forest",["Grass / Walk"]]],"15":[["kanto-route-2",["Grass / Walk"]],["kanto-route-26",["Headbutt Normal"]],["kanto-route-27",["Headbutt High"]],["viridian-forest",["Grass / Walk"]]],"16":[["berry-forest",["Grass / Walk"]],["bond-bridge",["Grass / Walk"]],["five-isle-meadow",["Grass / Walk"]],["kanto-route-1",["Grass / Walk"]],["kanto-route-11",["Overworld Flying"]],["kanto-route-12",["Grass / Walk"]],["kanto-route-13",["Grass / Walk"]],["kanto-route-14",["Grass / Walk"]],["kanto-route-15",["Grass / Walk"]],["kanto-route-16",["Overworld"]],["kanto-route-17",["Overworld"]],["kanto-route-18",["Overworld Flying"]],["kanto-route-2",["Grass / Walk"]],["kanto-route-24",["Overworld"]],["kanto-route-25",["Grass / Walk"]],["kanto-route-3",["Grass / Walk"]],["kanto-route-5",["Overworld"]],["kanto-route-6",["Grass / Walk"]]],"17":[["berry-forest",["Grass / Walk"]],["bond-bridge",["Grass / Walk"]],["five-isle-meadow",["Grass / Walk"]],["kanto-route-1",["Overworld Flying"]],["kanto-route-11",["Overworld"]],["kanto-route-12",["Grass / Walk"]],["kanto-route-13",["Overworld"]],["kanto-route-14",["Overworld Flying"]],["kanto-route-15",["Grass / Walk"]],["kanto-route-16",["Overworld Flying"]],["kanto-route-17",["Overworld Flying"]],["kanto-route-18",["Overworld Flying"]],["kanto-route-2",["Overworld Flying","Grass / Walk"]],["kanto-route-24",["Grass / Walk"]],["kanto-route-25",["Grass / Walk"]],["kanto-route-5",["Overworld"]],["kanto-route-6",["Grass / Walk"]],["kanto-route-7",["Overworld Flying"]]],"18":[["kanto-route-1",["Overworld Flying"]],["kanto-route-11",["Overworld Flying"]],["kanto-route-12",["Overworld Flying"]],["kanto-route-13",["Overworld Flying"]],["kanto-route-14",["Overworld Flying"]],["kanto-route-15",["Overworld Flying"]],["kanto-route-16",["Overworld Flying"]],["kanto-route-17",["Overworld Flying"]],["kanto-route-18",["Overworld Flying"]],["kanto-route-2",["Overworld Flying"]],["kanto-route-24",["Overworld Flying"]],["kanto-route-25",["Overworld Flying"]],["kanto-route-5",["Overworld Flying"]],["kanto-route-6",["Overworld Flying"]],["kanto-route-7",["Overworld Flying"]],["kanto-route-8",["Overworld Flying"]],["kanto-sea-route-19",["Overworld Flying"]],["kanto-sea-route-20",["Overworld Flying"]]],"19":[["kanto-route-1",["Grass / Walk"]],["kanto-route-10",["Grass / Walk"]],["kanto-route-11",["Grass / Walk"]],["kanto-route-16",["Grass / Walk"]],["kanto-route-17",["Grass / Walk"]],["kanto-route-18",["Grass / Walk"]],["kanto-route-2",["Overworld"]],["kanto-route-22",["Grass / Walk"]],["kanto-route-3",["Grass / Walk"]],["kanto-route-4",["Grass / Walk"]],["kanto-route-5",["Overworld"]],["kanto-route-6",["Overworld"]],["kanto-route-7",["Grass / Walk"]],["kanto-route-8",["Overworld"]],["kanto-route-9",["Grass / Walk"]],["kanto-sea-route-21",["Grass / Walk"]],["pokemon-mansion",["Grass / Walk"]]],"20":[["kanto-route-1",["Grass / Walk"]],["kanto-route-10",["Overworld"]],["kanto-route-11",["Grass / Walk"]],["kanto-route-16",["Grass / Walk"]],["kanto-route-17",["Grass / Walk"]],["kanto-route-18",["Grass / Walk"]],["kanto-route-26",["Grass / Walk"]],["kanto-route-27",["Grass / Walk"]],["kanto-route-3",["Grass / Walk"]],["kanto-route-4",["Grass / Walk"]],["kanto-route-6",["Grass / Walk"]],["kanto-route-7",["Grass / Walk"]],["kanto-route-8",["Overworld"]],["kanto-route-9",["Grass / Walk"]],["kanto-sea-route-21",["Grass / Walk"]],["pokemon-mansion",["Grass / Walk"]]],"21":[["canyon-entrance",["Grass / Walk"]],["cape-brink",["Grass / Walk"]],["celadon-city",["Headbutt"]],["kanto-route-10",["Grass / Walk"]],["kanto-route-11",["Grass / Walk"]],["kanto-route-16",["Headbutt"]],["kanto-route-17",["Grass / Walk"]],["kanto-route-18",["Grass / Walk"]],["kanto-route-22",["Grass / Walk"]],["kanto-route-23",["Grass / Walk"]],["kanto-route-3",["Grass / Walk"]],["kanto-route-4",["Grass / Walk"]],["kanto-route-7",["Grass / Walk"]],["kanto-route-9",["Grass / Walk"]],["kindle-road",["Grass / Walk"]],["mt-ember",["Grass / Walk"]],["ruin-valley",["Grass / Walk"]],["treasure-beach",["Grass / Walk"]]],"22":[["canyon-entrance",["Grass / Walk"]],["cape-brink",["Grass / Walk"]],["kanto-route-10",["Grass / Walk"]],["kanto-route-16",["Grass / Walk"]],["kanto-route-17",["Grass / Walk"]],["kanto-route-18",["Grass / Walk"]],["kanto-route-22",["Overworld Flying"]],["kanto-route-23",["Grass / Walk"]],["kanto-route-3",["Overworld Flying"]],["kanto-route-4",["Overworld Flying"]],["kanto-route-9",["Grass / Walk"]],["kindle-road",["Grass / Walk"]],["mt-ember",["Grass / Walk"]],["ruin-valley",["Grass / Walk"]],["sevault-canyon",["Grass / Walk"]],["treasure-beach",["Grass / Walk"]],["water-path",["Grass / Walk"]]],"23":[["kanto-route-10",["Grass / Walk"]],["kanto-route-11",["Grass / Walk"]],["kanto-route-23",["Grass / Walk"]],["kanto-route-26",["Headbutt Normal"]],["kanto-route-27",["Headbutt Normal"]],["kanto-route-3",["Grass / Walk"]],["kanto-route-4",["Grass / Walk"]],["kanto-route-8",["Grass / Walk"]],["kanto-route-9",["Grass / Walk"]]],"24":[["cerulean-cave",["Grass / Walk"]],["kanto-route-23",["Grass / Walk"]],["kanto-route-26",["Grass / Walk"]],["kanto-route-27",["Grass / Walk"]],["kanto-route-28",["Grass / Walk"]],["kanto-route-3",["Grass / Walk"]],["kanto-route-4",["Grass / Walk"]],["kanto-victory-road-2",["Grass / Walk"]]],"25":[["celadon-city",["Gift"]],["kanto-pokecenter",["Colosseum Bonus Disc Jpn"]],["kanto-power-plant",["Grass / Walk"]],["kanto-route-2",["Grass / Walk"]],["pallet-town",["Gift"]],["saffron-city",["Npc Trade"]],["viridian-forest",["Grass / Walk"]]],"26":[["cerulean-cave",["Grass / Walk"]],["kanto-power-plant",["Grass / Walk"]]],"27":[["kanto-route-10",["Grass / Walk"]],["kanto-route-11",["Grass / Walk"]],["kanto-route-23",["Grass / Walk"]],["kanto-route-3",["Overworld"]],["kanto-route-4",["Grass / Walk"]],["kanto-route-8",["Grass / Walk"]],["kanto-route-9",["Grass / Walk"]],["mt-moon",["Grass / Walk"]]],"28":[["cerulean-cave",["Grass / Walk"]],["kanto-route-23",["Grass / Walk"]],["kanto-route-26",["Grass / Walk"]],["kanto-route-27",["Grass / Walk"]],["kanto-victory-road-1",["Grass / Walk"]],["kanto-victory-road-2",["Grass / Walk"]],["mt-moon",["Grass / Walk"]]],"29":[["kanto-route-10",["Grass / Walk"]],["kanto-route-2",["Grass / Walk"]],["kanto-route-22",["Grass / Walk"]],["kanto-route-23",["Overworld"]],["kanto-route-3",["Grass / Walk"]],["kanto-route-9",["Grass / Walk"]],["kanto-safari-zone",["Grass / Walk"]],["kanto-underground-path",["Npc Trade"]]],"30":[["celadon-city",["Gift"]],["kanto-route-10",["Overworld"]],["kanto-route-11",["Npc Trade"]],["kanto-route-13",["Grass / Walk"]],["kanto-route-14",["Grass / Walk"]],["kanto-route-15",["Grass / Walk"]],["kanto-route-23",["Overworld"]],["kanto-route-9",["Grass / Walk"]],["kanto-safari-zone",["Grass / Walk"]]],"31":[["kanto-route-23",["Overworld"]]],"32":[["kanto-route-10",["Grass / Walk"]],["kanto-route-2",["Grass / Walk"]],["kanto-route-22",["Grass / Walk"]],["kanto-route-23",["Overworld"]],["kanto-route-3",["Grass / Walk"]],["kanto-route-9",["Grass / Walk"]],["kanto-safari-zone",["Grass / Walk"]],["kanto-underground-path",["Npc Trade"]]],"33":[["celadon-city",["Gift"]],["kanto-route-10",["Overworld"]],["kanto-route-11",["Npc Trade"]],["kanto-route-13",["Grass / Walk"]],["kanto-route-14",["Grass / Walk"]],["kanto-route-15",["Grass / Walk"]],["kanto-route-23",["Overworld"]],["kanto-route-9",["Overworld"]],["kanto-safari-zone",["Grass / Walk"]]],"34":[["kanto-route-23",["Overworld"]]],"35":[["celadon-city",["Gift"]],["kanto-route-3",["Grass / Walk"]],["kanto-route-4",["Grass / Walk"]],["mt-moon",["Overworld","Grass / Walk"]]],"36":[["celadon-city",["Gift"]],["mt-moon",["Overworld"]]],"37":[["celadon-city",["Gift"]],["kanto-route-5",["Overworld"]],["kanto-route-6",["Overworld"]],["kanto-route-7",["Grass / Walk"]],["kanto-route-8",["Grass / Walk"]],["pokemon-mansion",["Grass / Walk"]]],"38":[["kanto-route-7",["Overworld"]],["kanto-route-8",["Overworld"]]],"39":[["kanto-route-3",["Grass / Walk"]],["kanto-route-4",["Grass / Walk"]],["kanto-route-5",["Grass / Walk"]],["kanto-route-6",["Grass / Walk"]],["kanto-route-7",["Grass / Walk"]],["kanto-route-8",["Grass / Walk"]]],"40":[["celadon-city",["Gift"]],["cerulean-cave",["Grass / Walk"]]],"41":[["cerulean-cave",["Overworld"]],["digletts-cave",["Overworld"]],["icefall-cave",["Grass / Walk"]],["kanto-altering-cave",["Grass / Walk"]],["kanto-route-10",["Grass / Walk"]],["kanto-route-3",["Grass / Walk"]],["kanto-route-4",["Grass / Walk"]],["kanto-route-9",["Grass / Walk"]],["kanto-victory-road-1",["Overworld"]],["kanto-victory-road-2",["Grass / Walk"]],["lost-cave",["Grass / Walk"]],["mt-moon",["Grass / Walk"]],["pokemon-tower",["Overworld"]],["rock-tunnel",["Grass / Walk"]],["seafoam-islands",["Grass / Walk"]]],"42":[["cerulean-cave",["Grass / Walk"]],["icefall-cave",["Grass / Walk"]],["kanto-route-28",["Grass / Walk"]],["kanto-victory-road-1",["Grass / Walk"]],["kanto-victory-road-2",["Grass / Walk"]],["lost-cave",["Grass / Walk"]],["pokemon-tower",["Overworld"]],["rock-tunnel",["Overworld"]],["seafoam-islands",["Overworld","Grass / Walk"]]],"43":[["berry-forest",["Grass / Walk"]],["bond-bridge",["Grass / Walk"]],["cape-brink",["Grass / Walk"]],["kanto-route-1",["Overworld"]],["kanto-route-12",["Grass / Walk"]],["kanto-route-13",["Overworld"]],["kanto-route-14",["Grass / Walk"]],["kanto-route-15",["Grass / Walk"]],["kanto-route-2",["Overworld"]],["kanto-route-24",["Grass / Walk"]],["kanto-route-25",["Grass / Walk"]],["kanto-route-5",["Grass / Walk"]],["kanto-route-6",["Grass / Walk"]],["kanto-route-7",["Grass / Walk"]],["kanto-sea-route-21",["Overworld"]],["viridian-forest",["Overworld"]],["water-path",["Grass / Walk"]]],"44":[["berry-forest",["Grass / Walk"]],["bond-bridge",["Grass / Walk"]],["cape-brink",["Grass / Walk"]],["cerulean-cave",["Grass / Walk"]],["kanto-route-12",["Grass / Walk"]],["kanto-route-13",["Grass / Walk"]],["kanto-route-14",["Overworld"]],["kanto-route-15",["Grass / Walk"]],["kanto-route-24",["Grass / Walk"]],["kanto-route-5",["Grass / Walk"]],["kanto-sea-route-21",["Overworld"]],["water-path",["Grass / Walk"]]],"45":[["kanto-sea-route-21",["Overworld"]]],"46":[["kanto-safari-zone",["Grass / Walk"]],["mt-moon",["Grass / Walk"]]],"47":[["cerulean-cave",["Grass / Walk"]],["kanto-route-18",["Npc Trade"]],["kanto-safari-zone",["Grass / Walk"]]],"48":[["berry-forest",["Grass / Walk"]],["bond-bridge",["Grass / Walk"]],["kanto-route-10",["Grass / Walk"]],["kanto-route-12",["Grass / Walk"]],["kanto-route-13",["Grass / Walk"]],["kanto-route-14",["Grass / Walk"]],["kanto-route-15",["Grass / Walk"]],["kanto-route-24",["Grass / Walk"]],["kanto-route-25",["Grass / Walk"]],["kanto-route-9",["Grass / Walk"]],["kanto-safari-zone",["Grass / Walk"]]],"49":[["berry-forest",["Grass / Walk"]],["cerulean-cave",["Grass / Walk"]],["kanto-route-10",["Grass / Walk"]],["kanto-route-13",["Grass / Walk"]],["kanto-route-14",["Grass / Walk"]],["kanto-route-15",["Grass / Walk"]],["kanto-route-24",["Grass / Walk"]],["kanto-route-25",["Grass / Walk"]],["kanto-route-9",["Grass / Walk"]],["kanto-safari-zone",["Grass / Walk"]],["kanto-victory-road-2",["Grass / Walk"]]],"50":[["digletts-cave",["Grass / Walk"]],["vermilion-city",["Rock Smash"]]],"51":[["digletts-cave",["Grass / Walk"]],["kanto-route-11",["Npc Trade"]]],"52":[["bond-bridge",["Grass / Walk"]],["canyon-entrance",["Grass / Walk"]],["cape-brink",["Grass / Walk"]],["five-isle-meadow",["Grass / Walk"]],["kanto-route-11",["Grass / Walk"]],["kanto-route-24",["Overworld"]],["kanto-route-25",["Overworld"]],["kanto-route-5",["Grass / Walk"]],["kanto-route-6",["Grass / Walk"]],["kanto-route-7",["Grass / Walk"]],["kanto-route-8",["Grass / Walk"]],["kindle-road",["Grass / Walk"]],["ruin-valley",["Grass / Walk"]],["sevault-canyon",["Grass / Walk"]],["treasure-beach",["Grass / Walk"]],["water-path",["Grass / Walk"]]],"53":[["bond-bridge",["Grass / Walk"]],["canyon-entrance",["Grass / Walk"]],["cape-brink",["Grass / Walk"]],["cerulean-cave",["Grass / Walk"]],["five-isle-meadow",["Grass / Walk"]],["kanto-route-7",["Grass / Walk"]],["kindle-road",["Grass / Walk"]],["ruin-valley",["Grass / Walk"]],["sevault-canyon",["Grass / Walk"]],["treasure-beach",["Grass / Walk"]],["vermilion-city",["Gift"]],["water-path",["Grass / Walk"]]],"54":[["berry-forest",["Grass / Walk"]],["bond-bridge",["Super Rod"]],["canyon-entrance",["Grass / Walk"]],["cape-brink",["Grass / Walk"]],["celadon-city",["Surf"]],["cerulean-cave",["Super Rod","Surf"]],["cerulean-city",["Super Rod"]],["cinnabar-island",["Super Rod"]],["five-island",["Super Rod"]],["five-isle-meadow",["Super Rod"]],["four-island",["Super Rod"]],["fuchsia-city",["Surf"]],["green-path",["Super Rod"]],["icefall-cave",["Super Rod","Grass / Walk"]],["kanto-route-10",["Super Rod"]],["kanto-route-11",["Super Rod"]],["kanto-route-12",["Super Rod"]],["kanto-route-13",["Super Rod"]]],"55":[["berry-forest",["Surf"]],["cape-brink",["Grass / Walk"]],["cerulean-cave",["Surf"]],["kanto-route-6",["Surf"]],["seafoam-islands",["Surf","Grass / Walk"]]],"56":[["kanto-route-22",["Grass / Walk"]],["kanto-route-23",["Grass / Walk"]],["kanto-route-3",["Grass / Walk"]],["kanto-route-4",["Grass / Walk"]],["kanto-route-5",["Grass / Walk"]],["kanto-route-6",["Grass / Walk"]],["kanto-route-7",["Grass / Walk"]],["kanto-route-8",["Grass / Walk"]],["kanto-route-9",["Grass / Walk"]],["rock-tunnel",["Grass / Walk"]]],"57":[["cerulean-cave",["Grass / Walk"]],["kanto-route-23",["Grass / Walk"]],["kanto-route-9",["Grass / Walk"]],["kanto-victory-road-2",["Grass / Walk"]]],"58":[["kanto-route-5",["Overworld"]],["kanto-route-6",["Overworld"]],["kanto-route-7",["Grass / Walk"]],["kanto-route-8",["Grass / Walk"]],["pokemon-mansion",["Grass / Walk"]]],"59":[["kanto-route-7",["Overworld"]],["kanto-route-8",["Overworld"]],["vermilion-city",["Gift"]]],"60":[["berry-forest",["Good Rod"]],["cape-brink",["Good Rod"]],["celadon-city",["Good Rod"]],["cerulean-cave",["Good Rod"]],["cerulean-city",["Good Rod"]],["cinnabar-island",["Good Rod"]],["four-island",["Good Rod"]],["fuchsia-city",["Good Rod"]],["icefall-cave",["Super Rod"]],["kanto-route-10",["Good Rod"]],["kanto-route-11",["Good Rod"]],["kanto-route-12",["Good Rod"]],["kanto-route-13",["Good Rod"]],["kanto-route-17",["Good Rod"]],["kanto-route-18",["Good Rod"]],["kanto-route-22",["Overworld Water"]],["kanto-route-23",["Good Rod"]],["kanto-route-24",["Good Rod"]]],"61":[["cape-brink",["Super Rod"]],["celadon-city",["Super Rod"]],["cerulean-cave",["Overworld Water","Super Rod"]],["four-island",["Super Rod"]],["icefall-cave",["Super Rod"]],["kanto-route-10",["Super Rod"]],["kanto-route-22",["Surf"]],["kanto-route-23",["Super Rod"]],["kanto-route-25",["Super Rod"]],["kanto-route-28",["Surf"]],["kanto-route-6",["Super Rod"]],["ruin-valley",["Super Rod"]],["viridian-city",["Surf"]]],"62":[["cerulean-cave",["Overworld Water"]]],"63":[["celadon-city",["Gift"]],["kanto-route-24",["Grass / Walk"]],["kanto-route-25",["Grass / Walk"]],["kanto-route-5",["Grass / Walk"]],["kanto-route-6",["Grass / Walk"]],["kanto-route-7",["Grass / Walk"]],["kanto-route-8",["Grass / Walk"]]],"64":[["cerulean-cave",["Grass / Walk"]],["kanto-route-7",["Overworld"]],["kanto-route-8",["Grass / Walk"]]],"66":[["kanto-route-10",["Grass / Walk"]],["kanto-victory-road-1",["Overworld"]],["kanto-victory-road-2",["Grass / Walk"]],["mt-ember",["Grass / Walk"]],["rock-tunnel",["Grass / Walk"]]],"67":[["cerulean-cave",["Grass / Walk"]],["kanto-underground-path",["Npc Trade"]],["kanto-victory-road-1",["Overworld"]],["kanto-victory-road-2",["Grass / Walk"]],["mt-ember",["Grass / Walk"]],["rock-tunnel",["Grass / Walk"]]],"69":[["berry-forest",["Grass / Walk"]],["bond-bridge",["Grass / Walk"]],["cape-brink",["Grass / Walk"]],["kanto-route-1",["Overworld"]],["kanto-route-12",["Grass / Walk"]],["kanto-route-13",["Grass / Walk"]],["kanto-route-14",["Grass / Walk"]],["kanto-route-15",["Grass / Walk"]],["kanto-route-2",["Overworld"]],["kanto-route-24",["Grass / Walk"]],["kanto-route-25",["Grass / Walk"]],["kanto-route-5",["Grass / Walk"]],["kanto-route-6",["Grass / Walk"]],["kanto-route-7",["Grass / Walk"]],["kanto-sea-route-21",["Overworld"]],["viridian-forest",["Overworld"]],["water-path",["Grass / Walk"]]],"70":[["berry-forest",["Grass / Walk"]],["bond-bridge",["Grass / Walk"]],["cape-brink",["Grass / Walk"]],["cerulean-cave",["Grass / Walk"]],["kanto-route-12",["Grass / Walk"]],["kanto-route-13",["Overworld"]],["kanto-route-14",["Grass / Walk"]],["kanto-route-15",["Grass / Walk"]],["kanto-route-24",["Grass / Walk"]],["kanto-route-25",["Grass / Walk"]],["kanto-sea-route-21",["Overworld"]],["water-path",["Grass / Walk"]]],"71":[["kanto-sea-route-21",["Overworld"]]],"72":[["bond-bridge",["Surf"]],["cerulean-city",["Surf"]],["cinnabar-island",["Surf"]],["five-island",["Surf"]],["five-isle-meadow",["Surf"]],["green-path",["Surf"]],["icefall-cave",["Surf"]],["kanto-route-10",["Surf"]],["kanto-route-11",["Super Rod"]],["kanto-route-12",["Super Rod"]],["kanto-route-13",["Old Rod"]],["kanto-route-17",["Super Rod"]],["kanto-route-18",["Overworld Water"]],["kanto-route-24",["Surf"]],["kanto-route-26",["Surf"]],["kanto-route-27",["Old Rod"]],["kanto-route-4",["Overworld Water"]],["kanto-sea-route-19",["Surf"]]],"73":[["bond-bridge",["Surf"]],["cinnabar-island",["Surf"]],["five-island",["Surf"]],["five-isle-meadow",["Surf"]],["green-path",["Surf"]],["icefall-cave",["Surf"]],["kanto-route-10",["Overworld Water"]],["kanto-route-11",["Overworld Water"]],["kanto-route-12",["Surf"]],["kanto-route-13",["Surf"]],["kanto-route-18",["Overworld Water"]],["kanto-route-24",["Overworld Water"]],["kanto-route-26",["Surf"]],["kanto-route-27",["Surf"]],["kanto-route-4",["Overworld Water"]],["kanto-sea-route-19",["Surf"]],["kanto-sea-route-20",["Surf"]],["kanto-sea-route-21",["Surf"]]],"74":[["cerulean-cave",["Overworld","Rock Smash"]],["kanto-victory-road-1",["Overworld"]],["kanto-victory-road-2",["Grass / Walk"]],["kindle-road",["Rock Smash"]],["mt-ember",["Rock Smash","Grass / Walk"]],["mt-moon",["Grass / Walk"]],["rock-tunnel",["Grass / Walk"]],["sevault-canyon",["Rock Smash"]]],"75":[["cerulean-cave",["Rock Smash","Grass / Walk"]],["kanto-victory-road-1",["Grass / Walk"]],["kanto-victory-road-2",["Grass / Walk"]],["kindle-road",["Rock Smash"]],["mt-ember",["Rock Smash"]],["rock-tunnel",["Overworld","Rock Smash"]],["sevault-canyon",["Rock Smash"]]],"77":[["kanto-route-17",["Grass / Walk"]],["kanto-route-22",["Grass / Walk"]],["kanto-route-26",["Grass / Walk"]],["kanto-route-27",["Grass / Walk"]],["kanto-route-28",["Grass / Walk"]],["kindle-road",["Grass / Walk"]],["mt-ember",["Grass / Walk"]],["pokemon-mansion",["Grass / Walk"]]],"78":[["kanto-route-17",["Overworld"]],["kanto-route-28",["Grass / Walk"]],["kindle-road",["Grass / Walk"]],["mt-ember",["Grass / Walk"]],["pewter-city",["Npc Trade"]]],"79":[["berry-forest",["Surf"]],["bond-bridge",["Super Rod"]],["canyon-entrance",["Grass / Walk"]],["cape-brink",["Surf"]],["celadon-city",["Super Rod"]],["cerulean-cave",["Super Rod"]],["cerulean-city",["Super Rod"]],["cinnabar-island",["Super Rod"]],["five-island",["Super Rod"]],["five-isle-meadow",["Grass / Walk"]],["four-island",["Super Rod"]],["fuchsia-city",["Surf"]],["green-path",["Super Rod"]],["icefall-cave",["Super Rod","Grass / Walk"]],["kanto-route-10",["Super Rod"]],["kanto-route-11",["Super Rod"]],["kanto-route-12",["Surf"]],["kanto-route-13",["Surf"]]],"80":[["berry-forest",["Surf"]],["cape-brink",["Grass / Walk"]],["cerulean-cave",["Super Rod"]],["cinnabar-island",["Super Rod"]],["kanto-route-12",["Surf"]],["kanto-route-13",["Surf"]],["kanto-route-23",["Super Rod"]],["seafoam-islands",["Overworld","Grass / Walk"]]],"81":[["kanto-power-plant",["Grass / Walk"]],["kanto-route-10",["Grass / Walk"]],["kanto-route-11",["Grass / Walk"]],["kanto-route-6",["Grass / Walk"]]],"82":[["cerulean-cave",["Grass / Walk"]],["kanto-power-plant",["Npc Trade"]]],"83":[["kanto-route-12",["Grass / Walk"]],["kanto-route-13",["Grass / Walk"]],["vermilion-city",["Npc Trade"]]],"84":[["kanto-route-16",["Grass / Walk"]],["kanto-route-17",["Grass / Walk"]],["kanto-route-18",["Grass / Walk"]],["kanto-route-22",["Grass / Walk"]],["kanto-route-26",["Grass / Walk"]],["kanto-route-27",["Grass / Walk"]],["kanto-route-28",["Grass / Walk"]],["kanto-safari-zone",["Grass / Walk"]]],"85":[["cerulean-cave",["Grass / Walk"]],["kanto-route-16",["Overworld"]],["kanto-route-17",["Overworld"]],["kanto-route-18",["Overworld"]],["kanto-route-26",["Grass / Walk"]],["kanto-route-27",["Grass / Walk"]],["kanto-route-28",["Grass / Walk"]]],"86":[["cinnabar-island",["Npc Trade"]],["icefall-cave",["Grass / Walk"]],["seafoam-islands",["Grass / Walk"]]],"87":[["cinnabar-island",["Npc Trade"]],["icefall-cave",["Grass / Walk"]],["seafoam-islands",["Overworld","Grass / Walk"]]],"88":[["celadon-city",["Surf"]],["kanto-power-plant",["Grass / Walk"]],["kanto-route-16",["Grass / Walk"]],["kanto-route-17",["Grass / Walk"]],["kanto-route-18",["Grass / Walk"]],["pokemon-mansion",["Overworld","Grass / Walk"]]],"89":[["celadon-city",["Surf"]],["cinnabar-island",["Npc Trade"]],["kanto-power-plant",["Grass / Walk"]],["kanto-route-16",["Grass / Walk"]],["kanto-route-17",["Grass / Walk"]],["kanto-route-18",["Grass / Walk"]],["pokemon-mansion",["Grass / Walk"]]],"90":[["cinnabar-island",["Super Rod"]],["five-island",["Super Rod"]],["icefall-cave",["Super Rod"]],["kanto-route-11",["Super Rod"]],["kanto-route-17",["Super Rod"]],["kanto-route-18",["Super Rod"]],["kanto-route-26",["Good Rod"]],["kanto-route-27",["Good Rod"]],["kanto-route-6",["Super Rod"]],["kanto-sea-route-19",["Super Rod"]],["kanto-sea-route-20",["Good Rod"]],["kanto-sea-route-21",["Good Rod"]],["one-island",["Super Rod"]],["pallet-town",["Super Rod"]],["seafoam-islands",["Super Rod","Grass / Walk"]],["ss-anne",["Super Rod"]],["vermilion-city",["Super Rod"]]],"91":[["seafoam-islands",["Overworld Water"]]],"92":[["lost-cave",["Grass / Walk"]],["pokemon-tower",["Overworld","Grass / Walk"]]],"93":[["kanto-route-8",["Grass / Walk"]],["lost-cave",["Grass / Walk"]],["pokemon-tower",["Overworld","Grass / Walk"]],["rock-tunnel",["Grass / Walk"]]],"95":[["kanto-victory-road-1",["Overworld","Grass / Walk"]],["kanto-victory-road-2",["Grass / Walk"]],["mt-moon",["Overworld"]],["rock-tunnel",["Grass / Walk"]],["sevault-canyon",["Grass / Walk"]]],"96":[["berry-forest",["Grass / Walk"]],["kanto-route-11",["Grass / Walk"]],["kanto-route-6",["Grass / Walk"]]],"97":[["berry-forest",["Grass / Walk"]],["cerulean-cave",["Grass / Walk"]],["kanto-route-11",["Grass / Walk"]]],"98":[["bond-bridge",["Good Rod"]],["cerulean-city",["Super Rod"]],["cinnabar-island",["Good Rod"]],["five-island",["Good Rod"]],["five-isle-meadow",["Good Rod"]],["fuchsia-city",["Super Rod"]],["green-path",["Good Rod"]],["icefall-cave",["Super Rod"]],["kanto-route-10",["Super Rod"]],["kanto-route-11",["Super Rod"]],["kanto-route-12",["Super Rod"]],["kanto-route-13",["Super Rod"]],["kanto-route-17",["Super Rod"]],["kanto-route-18",["Super Rod"]],["kanto-route-24",["Super Rod"]],["kanto-route-25",["Super Rod"]],["kanto-route-4",["Super Rod"]],["kanto-route-6",["Super Rod"]]],"99":[["bond-bridge",["Super Rod"]],["cerulean-cave",["Super Rod"]],["five-island",["Super Rod"]],["five-isle-meadow",["Super Rod"]],["green-path",["Super Rod"]],["icefall-cave",["Super Rod"]],["kanto-route-10",["Super Rod"]],["kanto-route-12",["Overworld"]],["kanto-route-13",["Overworld"]],["kanto-route-23",["Super Rod"]],["kanto-route-25",["Super Rod"]],["kanto-sea-route-19",["Rock Smash"]],["kanto-sea-route-20",["Super Rod"]],["kanto-sea-route-21",["Super Rod"]],["kindle-road",["Super Rod"]],["memorial-pillar",["Super Rod"]],["one-island",["Super Rod"]],["outcast-island",["Super Rod"]]],"100":[["kanto-power-plant",["Static"]],["kanto-route-10",["Grass / Walk"]]],"101":[["cerulean-cave",["Grass / Walk"]],["cinnabar-island",["Npc Trade"]],["kanto-power-plant",["Overworld"]]],"102":[["berry-forest",["Grass / Walk"]],["kanto-route-23",["Overworld"]],["kanto-route-26",["Headbutt"]],["kanto-route-27",["Headbutt High"]],["kanto-safari-zone",["Grass / Walk"]]],"103":[["kanto-route-23",["Overworld"]]],"104":[["kanto-safari-zone",["Grass / Walk"]],["pokemon-tower",["Overworld","Grass / Walk"]],["rock-tunnel",["Grass / Walk"]],["sevault-canyon",["Grass / Walk"]]],"105":[["cerulean-cave",["Grass / Walk"]],["kanto-route-10",["Grass / Walk"]],["kanto-route-9",["Grass / Walk"]],["kanto-safari-zone",["Grass / Walk"]],["kanto-victory-road-2",["Grass / Walk"]],["rock-tunnel",["Grass / Walk"]],["sevault-canyon",["Grass / Walk"]]],"106":[["kanto-victory-road-1",["Overworld Special"]],["saffron-city",["Gift"]]],"107":[["kanto-victory-road-1",["Overworld Special"]],["saffron-city",["Gift"]]],"108":[["cerulean-cave",["Overworld"]],["kanto-route-18",["Npc Trade"]]],"109":[["celadon-city",["Surf"]],["kanto-power-plant",["Overworld"]],["pokemon-mansion",["Grass / Walk"]]],"110":[["kanto-power-plant",["Overworld"]],["pokemon-mansion",["Overworld","Grass / Walk"]]],"111":[["cerulean-cave",["Overworld"]],["digletts-cave",["Npc Trade"]],["kanto-safari-zone",["Grass / Walk"]],["kanto-victory-road-1",["Overworld","Grass / Walk"]],["rock-tunnel",["Overworld"]]],"112":[["cerulean-cave",["Overworld","Grass / Walk"]],["cinnabar-island",["Npc Trade"]],["kanto-victory-road-1",["Overworld","Grass / Walk"]]],"113":[["cerulean-cave",["Grass / Walk"]],["digletts-cave",["Overworld Special"]],["kanto-power-plant",["Overworld Special"]],["kanto-route-10",["Overworld Special"]],["kanto-route-11",["Overworld Special"]],["kanto-route-12",["Overworld Special"]],["kanto-route-13",["Grass / Walk"]],["kanto-route-14",["Grass / Walk"]],["kanto-route-15",["Grass / Walk"]],["kanto-route-16",["Overworld Special"]],["kanto-route-17",["Overworld Special"]],["kanto-route-18",["Overworld Special"]],["kanto-route-23",["Overworld Special"]],["kanto-route-5",["Overworld Special"]],["kanto-route-6",["Overworld Special"]],["kanto-route-8",["Overworld Special"]],["kanto-route-9",["Overworld Special"]],["kanto-safari-zone",["Grass / Walk"]]],"114":[["cinnabar-island",["Npc Trade"]],["fuchsia-city",["Headbutt"]],["kanto-route-12",["Headbutt"]],["kanto-route-13",["Headbutt"]],["kanto-route-14",["Headbutt"]],["kanto-route-15",["Headbutt"]],["kanto-route-18",["Headbutt"]],["kanto-route-28",["Grass / Walk"]],["kanto-safari-zone",["Grass / Walk"]],["kanto-sea-route-21",["Grass / Walk"]],["treasure-beach",["Grass / Walk"]]],"115":[["kanto-safari-zone",["Grass / Walk"]],["rock-tunnel",["Overworld","Grass / Walk"]]],"116":[["bond-bridge",["Good Rod"]],["celadon-city",["Gift"]],["cerulean-city",["Super Rod"]],["cinnabar-island",["Super Rod"]],["five-island",["Good Rod"]],["five-isle-meadow",["Super Rod"]],["green-path",["Good Rod"]],["icefall-cave",["Good Rod"]],["kanto-route-10",["Super Rod"]],["kanto-route-11",["Overworld Water"]],["kanto-route-12",["Super Rod"]],["kanto-route-13",["Super Rod"]],["kanto-route-24",["Super Rod"]],["kanto-route-4",["Good Rod"]],["kanto-sea-route-19",["Super Rod"]],["kanto-sea-route-20",["Super Rod"]],["kanto-sea-route-21",["Super Rod"]],["kindle-road",["Super Rod"]]],"117":[["bond-bridge",["Super Rod"]],["cerulean-cave",["Super Rod"]],["cinnabar-island",["Super Rod"]],["five-island",["Super Rod"]],["five-isle-meadow",["Super Rod"]],["green-path",["Super Rod"]],["icefall-cave",["Super Rod"]],["kanto-route-11",["Overworld Water"]],["kanto-route-12",["Super Rod"]],["kanto-route-13",["Super Rod"]],["kanto-route-23",["Super Rod"]],["kanto-sea-route-19",["Super Rod"]],["kanto-sea-route-20",["Super Rod"]],["kanto-sea-route-21",["Super Rod"]],["kindle-road",["Super Rod"]],["memorial-pillar",["Super Rod"]],["one-island",["Super Rod"]],["outcast-island",["Super Rod"]]],"118":[["berry-forest",["Super Rod"]],["cape-brink",["Good Rod"]],["celadon-city",["Super Rod"]],["cerulean-cave",["Good Rod"]],["cerulean-city",["Super Rod"]],["cinnabar-island",["Super Rod"]],["four-island",["Good Rod"]],["fuchsia-city",["Super Rod"]],["icefall-cave",["Good Rod"]],["kanto-route-10",["Surf"]],["kanto-route-11",["Good Rod"]],["kanto-route-12",["Super Rod"]],["kanto-route-13",["Super Rod"]],["kanto-route-17",["Good Rod"]],["kanto-route-18",["Good Rod"]],["kanto-route-22",["Super Rod"]],["kanto-route-23",["Good Rod"]],["kanto-route-24",["Good Rod"]]],"119":[["berry-forest",["Super Rod"]],["cerulean-cave",["Super Rod"]],["cerulean-city",["Surf"]],["fuchsia-city",["Super Rod"]],["kanto-route-10",["Surf"]],["kanto-route-23",["Super Rod"]],["kanto-route-24",["Surf"]],["kanto-route-25",["Surf"]],["kanto-route-4",["Surf"]],["kanto-route-6",["Overworld Water"]],["kanto-route-9",["Surf"]],["kanto-safari-zone",["Super Rod"]]],"120":[["cinnabar-island",["Super Rod"]],["five-island",["Super Rod"]],["icefall-cave",["Super Rod"]],["kanto-route-18",["Overworld Water"]],["kanto-sea-route-19",["Super Rod"]],["kanto-sea-route-20",["Super Rod"]],["kanto-sea-route-21",["Overworld Water"]],["one-island",["Super Rod"]],["pallet-town",["Super Rod"]],["seafoam-islands",["Grass / Walk"]],["ss-anne",["Super Rod"]],["vermilion-city",["Super Rod"]]],"121":[["kanto-route-18",["Overworld Water"]],["kanto-sea-route-19",["Overworld Water"]],["kanto-sea-route-21",["Overworld Water"]]],"122":[["celadon-city",["Gift"]],["kanto-route-11",["Overworld"]],["kanto-route-2",["Npc Trade"]],["kanto-sea-route-21",["Grass / Walk"]]],"123":[["celadon-city",["Gift"]],["kanto-route-14",["Overworld"]],["kanto-route-15",["Overworld"]],["kanto-safari-zone",["Grass / Walk"]]],"124":[["cerulean-city",["Npc Trade"]],["seafoam-islands",["Overworld","Grass / Walk"]]],"125":[["kanto-power-plant",["Grass / Walk"]],["kanto-route-10",["Grass / Walk"]]],"126":[["mt-ember",["Grass / Walk"]],["pokemon-mansion",["Overworld","Grass / Walk"]]],"127":[["celadon-city",["Gift"]],["kanto-route-14",["Overworld"]],["kanto-route-15",["Overworld"]],["kanto-safari-zone",["Grass / Walk"]]],"128":[["kanto-route-14",["Overworld"]],["kanto-route-15",["Overworld"]],["kanto-safari-zone",["Grass / Walk"]]],"129":[["berry-forest",["Old Rod"]],["bond-bridge",["Good Rod"]],["cape-brink",["Good Rod"]],["celadon-city",["Good Rod"]],["cerulean-cave",["Old Rod"]],["cerulean-city",["Old Rod"]],["cinnabar-island",["Old Rod"]],["five-island",["Old Rod"]],["five-isle-meadow",["Old Rod"]],["four-island",["Old Rod"]],["fuchsia-city",["Super Rod"]],["green-path",["Old Rod"]],["icefall-cave",["Good Rod","Old Rod"]],["kanto-route-10",["Good Rod"]],["kanto-route-11",["Old Rod"]],["kanto-route-12",["Super Rod"]],["kanto-route-13",["Overworld Water"]],["kanto-route-17",["Old Rod"]]],"130":[["berry-forest",["Super Rod"]],["bond-bridge",["Super Rod"]],["cape-brink",["Super Rod"]],["cerulean-cave",["Super Rod"]],["cerulean-city",["Super Rod"]],["cinnabar-island",["Super Rod"]],["five-island",["Super Rod"]],["five-isle-meadow",["Super Rod"]],["four-island",["Super Rod"]],["fuchsia-city",["Super Rod"]],["green-path",["Super Rod"]],["icefall-cave",["Super Rod"]],["kanto-route-10",["Super Rod"]],["kanto-route-11",["Super Rod"]],["kanto-route-12",["Super Rod"]],["kanto-route-13",["Super Rod"]],["kanto-route-22",["Super Rod"]],["kanto-route-23",["Super Rod"]]],"131":[["icefall-cave",["Surf"]],["kanto-sea-route-19",["Overworld Water Special"]],["kanto-sea-route-20",["Overworld Water Special"]],["saffron-city",["Gift"]]],"132":[["cerulean-cave",["Grass / Walk"]],["kanto-route-13",["Grass / Walk"]],["kanto-route-14",["Grass / Walk"]],["kanto-route-15",["Grass / Walk"]],["kanto-route-23",["Grass / Walk"]],["pokemon-mansion",["Overworld","Grass / Walk"]]],"133":[["celadon-city",["Gift"]],["kanto-route-17",["Overworld"]],["pallet-town",["Gift"]]],"137":[["celadon-city",["Gift"]],["kanto-route-7",["Overworld Special"]],["saffron-city",["Gift"]]],"138":[["cinnabar-island",["Gift"]],["pewter-city",["Gift"]]],"140":[["cinnabar-island",["Gift"]],["pewter-city",["Gift"]]],"142":[["cinnabar-island",["Gift"]],["kanto-route-14",["Npc Trade"]],["pewter-city",["Gift"]]],"143":[["cerulean-cave",["Overworld Special"]],["kanto-route-11",["Pok\u00e9 Flute"]],["kanto-route-12",["Pok\u00e9 Flute"]],["kanto-route-16",["Pok\u00e9 Flute"]],["vermilion-city",["Pok\u00e9 Flute"]]],"144":[["kanto-route-1",["Overworld Flying Special"]],["kanto-route-10",["Overworld Flying Special"]],["kanto-route-11",["Overworld Flying Special"]],["kanto-route-12",["Overworld Flying Special"]],["kanto-route-13",["Overworld Flying Special"]],["kanto-route-14",["Overworld Flying Special"]],["kanto-route-15",["Overworld Flying Special"]],["kanto-route-16",["Overworld Flying Special"]],["kanto-route-17",["Overworld Flying Special"]],["kanto-route-18",["Overworld Flying Special"]],["kanto-route-2",["Overworld Flying Special"]],["kanto-route-22",["Overworld Flying Special"]],["kanto-route-23",["Overworld Flying Special"]],["kanto-route-24",["Overworld Flying Special"]],["kanto-route-25",["Overworld Flying Special"]],["kanto-route-3",["Overworld Flying Special"]],["kanto-route-4",["Overworld Flying Special"]],["kanto-route-6",["Overworld Flying Special"]]],"145":[["kanto-power-plant",["Static"]],["kanto-route-1",["Overworld Flying Special"]],["kanto-route-10",["Static"]],["kanto-route-11",["Overworld Flying Special"]],["kanto-route-12",["Overworld Flying Special"]],["kanto-route-13",["Overworld Flying Special"]],["kanto-route-14",["Overworld Flying Special"]],["kanto-route-15",["Overworld Flying Special"]],["kanto-route-16",["Overworld Flying Special"]],["kanto-route-17",["Overworld Flying Special"]],["kanto-route-18",["Overworld Flying Special"]],["kanto-route-2",["Overworld Flying Special"]],["kanto-route-22",["Overworld Flying Special"]],["kanto-route-23",["Overworld Flying Special"]],["kanto-route-24",["Overworld Flying Special"]],["kanto-route-25",["Overworld Flying Special"]],["kanto-route-3",["Overworld Flying Special"]],["kanto-route-4",["Overworld Flying Special"]]],"146":[["kanto-route-1",["Overworld Flying Special"]],["kanto-route-10",["Overworld Flying Special"]],["kanto-route-11",["Overworld Flying Special"]],["kanto-route-12",["Overworld Flying Special"]],["kanto-route-13",["Overworld Flying Special"]],["kanto-route-14",["Overworld Flying Special"]],["kanto-route-15",["Overworld Flying Special"]],["kanto-route-16",["Overworld Flying Special"]],["kanto-route-17",["Overworld Flying Special"]],["kanto-route-18",["Overworld Flying Special"]],["kanto-route-2",["Overworld Flying Special"]],["kanto-route-22",["Overworld Flying Special"]],["kanto-route-23",["Overworld Flying Special"]],["kanto-route-24",["Overworld Flying Special"]],["kanto-route-25",["Overworld Flying Special"]],["kanto-route-3",["Overworld Flying Special"]],["kanto-route-4",["Overworld Flying Special"]],["kanto-route-6",["Overworld Flying Special"]]],"147":[["celadon-city",["Gift"]],["kanto-route-10",["Overworld Water"]],["kanto-safari-zone",["Super Rod"]]],"148":[["celadon-city",["Gift"]],["kanto-route-10",["Overworld Water"]],["kanto-safari-zone",["Super Rod"]]],"149":[["kanto-route-1",["Overworld Flying Special"]],["kanto-route-10",["Overworld Flying Special"]],["kanto-route-11",["Overworld Flying Special"]],["kanto-route-12",["Overworld Flying Special"]],["kanto-route-13",["Overworld Flying Special"]],["kanto-route-14",["Overworld Flying Special"]],["kanto-route-15",["Overworld Flying Special"]],["kanto-route-16",["Overworld Flying Special"]],["kanto-route-17",["Overworld Flying Special"]],["kanto-route-18",["Overworld Flying Special"]],["kanto-route-2",["Overworld Flying Special"]],["kanto-route-22",["Overworld Flying Special"]],["kanto-route-23",["Overworld Flying Special"]],["kanto-route-24",["Overworld Flying Special"]],["kanto-route-25",["Overworld Flying Special"]],["kanto-route-3",["Overworld Flying Special"]],["kanto-route-4",["Overworld Flying Special"]],["kanto-route-6",["Overworld Flying Special"]]],"150":[["cerulean-cave",["Static"]]],"152":[["new-bark-town",["Gift"]]],"155":[["new-bark-town",["Gift"]]],"158":[["new-bark-town",["Gift"]]],"161":[["johto-route-29",["Grass / Walk"]],["johto-route-43",["Grass / Walk"]],["johto-safari-zone",["Grass / Walk"]]],"162":[["johto-route-43",["Grass / Walk"]],["johto-safari-zone",["Grass / Walk"]]],"163":[["cherrygrove-city",["Headbutt"]],["ecruteak-city",["Headbutt"]],["ilex-forest",["Headbutt"]],["johto-route-29",["Grass / Walk"]],["johto-route-30",["Grass / Walk"]],["johto-route-31",["Grass / Walk"]],["johto-route-32",["Headbutt"]],["johto-route-34",["Headbutt High"]],["johto-route-35",["Grass / Walk"]],["johto-route-36",["Grass / Walk"]],["johto-route-37",["Grass / Walk"]],["johto-route-38",["Headbutt Low"]],["johto-route-39",["Headbutt"]],["johto-route-43",["Headbutt"]],["johto-route-47",["Headbutt"]],["johto-route-48",["Headbutt"]],["lake-of-rage",["Headbutt Low"]],["national-park",["Grass / Walk"]]],"164":[["ilex-forest",["Headbutt"]],["johto-route-37",["Grass / Walk"]],["johto-route-38",["Grass / Walk"]],["johto-route-39",["Grass / Walk"]],["johto-route-43",["Grass / Walk"]],["johto-route-47",["Grass / Walk"]]],"165":[["cherrygrove-city",["Headbutt"]],["ecruteak-city",["Headbutt"]],["johto-route-29",["Headbutt Normal"]],["johto-route-30",["Headbutt"]],["johto-route-31",["Grass / Walk"]],["johto-route-34",["Headbutt Low"]],["johto-route-35",["Headbutt Low"]],["johto-route-36",["Headbutt Normal"]],["johto-route-37",["Grass / Walk"]],["johto-route-38",["Headbutt Normal"]],["johto-route-39",["Headbutt"]],["johto-route-47",["Headbutt"]],["johto-route-48",["Headbutt"]],["national-park",["Headbutt"]],["new-bark-town",["Headbutt"]],["safari-zone-gate",["Headbutt"]]],"167":[["cherrygrove-city",["Headbutt"]],["ecruteak-city",["Headbutt"]],["johto-route-29",["Headbutt"]],["johto-route-30",["Grass / Walk"]],["johto-route-31",["Headbutt Normal"]],["johto-route-34",["Headbutt"]],["johto-route-35",["Headbutt Low"]],["johto-route-36",["Headbutt Normal"]],["johto-route-37",["Grass / Walk"]],["johto-route-38",["Headbutt"]],["johto-route-39",["Headbutt"]],["johto-route-47",["Headbutt"]],["johto-route-48",["Headbutt"]],["national-park",["Headbutt"]],["new-bark-town",["Headbutt"]],["safari-zone-gate",["Headbutt"]]],"168":[["johto-route-37",["Grass / Walk"]]],"170":[["johto-route-47",["Good Rod"]],["johto-sea-route-41",["Super Rod"]],["new-bark-town",["Good Rod"]]],"171":[["johto-route-47",["Super Rod"]],["johto-sea-route-41",["Super Rod"]],["new-bark-town",["Super Rod"]]],"172":[["johto-route-34",["Egg Gift"]]],"173":[["johto-route-34",["Egg Gift"]]],"174":[["johto-route-34",["Egg Gift"]]],"175":[["violet-city",["Egg Gift"]]],"177":[["mt-silver",["Headbutt"]],["ruins-of-alph",["Grass / Walk"]]],"179":[["johto-route-32",["Grass / Walk"]],["johto-route-42",["Grass / Walk"]],["johto-route-43",["Grass / Walk"]],["johto-safari-zone",["Grass / Walk"]],["violet-city",["Egg Gift"]]],"180":[["johto-route-42",["Grass / Walk"]],["johto-route-43",["Grass / Walk"]]],"183":[["johto-route-42",["Grass / Walk"]],["johto-safari-zone",["Surf"]],["mt-mortar",["Surf","Grass / Walk"]]],"185":[["johto-route-36",["Squirt Bottle"]]],"187":[["johto-route-29",["Grass / Walk"]],["johto-route-30",["Grass / Walk"]],["johto-route-31",["Grass / Walk"]],["johto-route-32",["Grass / Walk"]],["johto-route-33",["Grass / Walk"]],["johto-route-48",["Grass / Walk"]],["johto-safari-zone",["Grass / Walk"]]],"188":[["johto-safari-zone",["Grass / Walk"]]],"189":[["johto-safari-zone",["Surf"]]],"190":[["azalea-town",["Headbutt Low"]],["johto-route-29",["Headbutt Low"]],["johto-route-30",["Headbutt High"]],["johto-route-31",["Headbutt Normal"]],["johto-route-32",["Headbutt Low"]],["johto-route-33",["Headbutt"]],["johto-route-42",["Headbutt"]],["johto-route-43",["Headbutt Low"]],["johto-route-44",["Headbutt High"]],["johto-route-45",["Headbutt Normal"]],["johto-route-46",["Headbutt Low"]],["mt-silver",["Headbutt"]]],"191":[["johto-safari-zone",["Grass / Walk"]],["national-park",["Grass / Walk"]]],"193":[["johto-route-35",["Grass / Walk"]]],"194":[["johto-route-32",["Grass / Walk"]],["johto-route-47",["Surf","Grass / Walk"]],["johto-safari-zone",["Surf","Grass / Walk"]],["ruins-of-alph",["Grass / Walk"]],["union-cave",["Surf"]],["violet-city",["Egg Gift"]]],"195":[["johto-route-32",["Surf"]],["johto-route-47",["Surf","Grass / Walk"]],["johto-safari-zone",["Surf"]],["mt-silver",["Grass / Walk"]],["ruins-of-alph",["Surf"]],["union-cave",["Surf"]]],"198":[["johto-safari-zone",["Grass / Walk"]]],"200":[["johto-route-47",["Grass / Walk"]],["johto-safari-zone",["Grass / Walk"]],["mt-silver",["Grass / Walk"]]],"201":[["ruins-of-alph",["Grass / Walk"]]],"202":[["dark-cave",["Grass / Walk"]],["goldenrod-city",["Gift"]],["johto-safari-zone",["Grass / Walk"]]],"203":[["johto-route-43",["Grass / Walk"]],["johto-route-48",["Grass / Walk"]],["johto-safari-zone",["Grass / Walk"]]],"204":[["azalea-town",["Headbutt High"]],["cherrygrove-city",["Headbutt"]],["ecruteak-city",["Headbutt"]],["ilex-forest",["Headbutt"]],["johto-route-29",["Headbutt"]],["johto-route-30",["Headbutt High"]],["johto-route-31",["Headbutt"]],["johto-route-32",["Headbutt"]],["johto-route-34",["Headbutt High"]],["johto-route-35",["Headbutt High"]],["johto-route-36",["Headbutt High"]],["johto-route-37",["Headbutt High"]],["johto-route-38",["Headbutt High"]],["johto-route-39",["Headbutt"]],["johto-route-43",["Headbutt"]],["johto-route-47",["Headbutt"]],["johto-route-48",["Headbutt"]],["lake-of-rage",["Headbutt"]]],"206":[["dark-cave",["Grass / Walk"]]],"207":[["johto-route-45",["Grass / Walk"]]],"208":[["johto-route-47",["Grass / Walk"]],["mt-silver",["Grass / Walk"]],["olivine-city",["Npc Trade"]]],"209":[["johto-route-34",["Grass / Walk"]],["johto-route-35",["Grass / Walk"]],["johto-route-38",["Grass / Walk"]]],"211":[["johto-route-32",["Good Rod"]]],"213":[["cianwood-city",["Gift","Rock Smash"]],["dark-cave",["Rock Smash"]],["johto-safari-zone",["Grass / Walk"]],["johto-sea-route-40",["Rock Smash"]]],"214":[["azalea-town",["Headbutt"]],["johto-route-29",["Headbutt High"]],["johto-route-30",["Headbutt High"]],["johto-route-31",["Headbutt High"]],["johto-route-32",["Headbutt High"]],["johto-route-33",["Headbutt High"]],["johto-route-42",["Headbutt High"]],["johto-route-43",["Headbutt High"]],["johto-route-44",["Headbutt High"]],["johto-route-45",["Headbutt"]],["johto-route-46",["Headbutt High"]],["johto-route-47",["Headbutt"]],["mt-silver",["Headbutt"]]],"215":[["ice-path",["Grass / Walk"]],["mt-silver",["Grass / Walk"]]],"216":[["dark-cave",["Grass / Walk"]],["johto-route-45",["Grass / Walk"]],["mt-silver",["Grass / Walk"]]],"217":[["dark-cave",["Grass / Walk"]],["mt-silver",["Grass / Walk"]]],"218":[["violet-city",["Egg Gift"]]],"220":[["ice-path",["Grass / Walk"]]],"222":[["cherrygrove-city",["Good Rod"]],["cianwood-city",["Super Rod"]],["johto-route-34",["Super Rod"]],["johto-sea-route-40",["Super Rod"]],["olivine-city",["Good Rod"]],["union-cave",["Good Rod"]]],"223":[["johto-route-44",["Super Rod"]]],"225":[["ice-path",["Grass / Walk"]]],"226":[["johto-sea-route-41",["Surf"]]],"227":[["johto-route-45",["Grass / Walk"]]],"228":[["johto-safari-zone",["Grass / Walk"]]],"229":[["johto-safari-zone",["Grass / Walk"]]],"231":[["johto-route-45",["Grass / Walk"]],["johto-route-46",["Grass / Walk"]],["mt-silver",["Grass / Walk"]]],"232":[["johto-route-45",["Grass / Walk"]],["mt-silver",["Grass / Walk"]]],"234":[["johto-route-36",["Grass / Walk"]],["johto-route-37",["Grass / Walk"]],["johto-safari-zone",["Grass / Walk"]]],"235":[["johto-safari-zone",["Grass / Walk"]],["ruins-of-alph",["Grass / Walk"]]],"236":[["johto-route-34",["Egg Gift"]],["mt-mortar",["Gift"]]],"238":[["johto-route-34",["Egg Gift"]]],"239":[["johto-route-34",["Egg Gift"]]],"240":[["johto-route-34",["Egg Gift"]]],"241":[["johto-route-38",["Grass / Walk"]],["johto-route-39",["Grass / Walk"]],["johto-route-47",["Grass / Walk"]]],"243":[["roaming-johto",["Roaming"]]],"244":[["roaming-johto",["Roaming"]]],"245":[["bell-tower",["Static"]],["roaming-johto",["Roaming"]]],"246":[["johto-safari-zone",["Grass / Walk"]],["mt-silver",["Grass / Walk"]]],"247":[["mt-silver",["Grass / Walk"]]],"249":[["whirl-islands",["Static"]]],"250":[["bell-tower",["Static"]]],"251":[["ilex-forest",["Static"]]],"252":[["hoenn-route-101",["Gift"]]],"255":[["hoenn-route-101",["Gift"]]],"258":[["hoenn-route-101",["Gift"]]],"261":[["hoenn-route-101",["Grass / Walk"]],["hoenn-route-102",["Grass / Walk"]],["hoenn-route-103",["Grass / Walk"]],["hoenn-route-104",["Grass / Walk"]],["hoenn-route-110",["Grass / Walk"]],["hoenn-route-116",["Grass / Walk"]],["hoenn-route-117",["Grass / Walk"]],["hoenn-route-120",["Grass / Walk"]],["hoenn-route-121",["Grass / Walk"]],["hoenn-route-123",["Grass / Walk"]],["petalburg-woods",["Grass / Walk"]]],"262":[["hoenn-route-120",["Grass / Walk"]],["hoenn-route-121",["Grass / Walk"]],["hoenn-route-123",["Grass / Walk"]]],"263":[["hoenn-route-101",["Grass / Walk"]],["hoenn-route-102",["Grass / Walk"]],["hoenn-route-103",["Grass / Walk"]],["hoenn-route-104",["Horde","Grass / Walk"]],["hoenn-route-110",["Grass / Walk"]],["hoenn-route-116",["Grass / Walk"]],["hoenn-route-117",["Grass / Walk"]],["hoenn-route-118",["Grass / Walk"]],["hoenn-route-119",["Grass / Walk"]],["hoenn-route-120",["Grass / Walk"]],["hoenn-route-121",["Grass / Walk"]],["hoenn-route-123",["Grass / Walk"]],["petalburg-woods",["Horde"]]],"264":[["hoenn-route-118",["Grass / Walk"]],["hoenn-route-119",["Grass / Walk"]],["hoenn-route-120",["Grass / Walk"]],["hoenn-route-121",["Grass / Walk"]],["hoenn-route-123",["Grass / Walk"]]],"265":[["hoenn-route-101",["Grass / Walk"]],["hoenn-route-102",["Grass / Walk"]],["hoenn-route-104",["Grass / Walk"]],["petalburg-woods",["Grass / Walk"]]],"266":[["petalburg-woods",["Grass / Walk"]]],"268":[["petalburg-woods",["Grass / Walk"]]],"270":[["hoenn-route-102",["Grass / Walk"]],["hoenn-route-114",["Grass / Walk"]]],"271":[["hoenn-route-114",["Grass / Walk"]]],"273":[["hoenn-route-102",["Grass / Walk"]],["hoenn-route-114",["Grass / Walk"]],["hoenn-route-117",["Grass / Walk"]],["hoenn-route-120",["Grass / Walk"]],["rustboro-city",["Npc Trade"]]],"274":[["hoenn-route-114",["Grass / Walk"]]],"276":[["hoenn-route-104",["Grass / Walk"]],["hoenn-route-115",["Grass / Walk"]],["hoenn-route-116",["Grass / Walk"]],["petalburg-woods",["Grass / Walk"]]],"277":[["hoenn-route-115",["Grass / Walk"]]],"278":[["dewford-town",["Surf"]],["ever-grande-city",["Surf"]],["hoenn-route-103",["Surf"]],["hoenn-route-104",["Horde","Surf"]],["hoenn-route-105",["Surf"]],["hoenn-route-106",["Surf"]],["hoenn-route-107",["Surf"]],["hoenn-route-108",["Surf"]],["hoenn-route-109",["Surf"]],["hoenn-route-110",["Grass / Walk"]],["hoenn-route-115",["Surf"]],["hoenn-route-118",["Surf"]],["hoenn-route-119",["Surf"]],["hoenn-route-121",["Surf"]],["hoenn-route-122",["Surf"]],["hoenn-route-123",["Grass / Walk"]],["hoenn-route-124",["Surf"]],["hoenn-route-125",["Surf"]]],"279":[["dewford-town",["Surf"]],["ever-grande-city",["Surf"]],["hoenn-route-103",["Surf"]],["hoenn-route-104",["Surf"]],["hoenn-route-105",["Surf"]],["hoenn-route-106",["Surf"]],["hoenn-route-107",["Surf"]],["hoenn-route-108",["Surf"]],["hoenn-route-109",["Surf"]],["hoenn-route-110",["Surf"]],["hoenn-route-115",["Surf"]],["hoenn-route-118",["Surf"]],["hoenn-route-119",["Surf"]],["hoenn-route-121",["Surf"]],["hoenn-route-122",["Surf"]],["hoenn-route-123",["Surf"]],["hoenn-route-124",["Surf"]],["hoenn-route-125",["Surf"]]],"280":[["hoenn-route-102",["Grass / Walk"]]],"283":[["hoenn-route-102",["Surf"]],["hoenn-route-111",["Surf"]],["hoenn-route-114",["Surf"]],["hoenn-route-117",["Surf"]],["hoenn-route-120",["Surf"]]],"284":[["hoenn-route-102",["Surf"]]],"285":[["petalburg-woods",["Horde"]]],"287":[["petalburg-woods",["Grass / Walk"]]],"290":[["hoenn-route-116",["Horde"]]],"293":[["desert-underpass",["Grass / Walk"]],["hoenn-route-116",["Grass / Walk"]],["hoenn-victory-road",["Grass / Walk"]],["rusturf-tunnel",["Horde"]]],"294":[["desert-underpass",["Grass / Walk"]],["hoenn-victory-road",["Horde","Grass / Walk"]]],"296":[["granite-cave",["Grass / Walk"]],["hoenn-victory-road",["Grass / Walk"]],["rustboro-city",["Npc Trade"]]],"297":[["hoenn-victory-road",["Grass / Walk"]]],"299":[["granite-cave",["Rock Smash"]]],"300":[["fortree-city",["Npc Trade"]],["hoenn-route-116",["Grass / Walk"]]],"302":[["cave-of-origin",["Grass / Walk"]],["granite-cave",["Horde","Grass / Walk"]],["hoenn-victory-road",["Grass / Walk"]],["sky-pillar",["Grass / Walk"]]],"303":[["cave-of-origin",["Grass / Walk"]],["granite-cave",["Grass / Walk"]],["hoenn-victory-road",["Grass / Walk"]],["sky-pillar",["Grass / Walk"]]],"304":[["granite-cave",["Grass / Walk"]],["hoenn-victory-road",["Horde"]]],"305":[["hoenn-victory-road",["Grass / Walk"]]],"307":[["hoenn-victory-road",["Grass / Walk"]],["mt-pyre",["Horde"]]],"308":[["hoenn-victory-road",["Grass / Walk"]]],"309":[["hoenn-route-110",["Grass / Walk"]],["hoenn-route-118",["Horde"]]],"310":[["hoenn-route-118",["Grass / Walk"]]],"311":[["fortree-city",["Npc Trade"]],["hoenn-route-110",["Horde"]]],"312":[["hoenn-route-110",["Horde"]]],"313":[["hoenn-route-117",["Grass / Walk"]]],"314":[["hoenn-route-117",["Grass / Walk"]]],"315":[["hoenn-route-117",["Horde"]]],"316":[["hoenn-route-110",["Grass / Walk"]]],"318":[["hoenn-route-118",["Super Rod"]],["hoenn-route-119",["Super Rod"]]],"319":[["battle-resort",["Gift"]],["hoenn-route-103",["Super Rod"]],["hoenn-route-118",["Super Rod"]],["hoenn-route-122",["Super Rod"]],["hoenn-route-124",["Super Rod"]],["hoenn-route-125",["Super Rod"]],["hoenn-route-126",["Super Rod"]],["hoenn-route-127",["Super Rod"]],["hoenn-route-129",["Super Rod"]],["hoenn-route-130",["Super Rod"]],["hoenn-route-131",["Super Rod"]],["hoenn-route-132",["Super Rod"]],["hoenn-route-133",["Super Rod"]],["hoenn-route-134",["Super Rod"]],["mossdeep-city",["Super Rod"]],["pacifidlog-town",["Super Rod"]]],"320":[["dewford-town",["Good Rod"]],["ever-grande-city",["Good Rod"]],["hoenn-route-103",["Super Rod"]],["hoenn-route-105",["Super Rod"]],["hoenn-route-106",["Good Rod"]],["hoenn-route-107",["Super Rod"]],["hoenn-route-108",["Super Rod"]],["hoenn-route-109",["Super Rod"]],["hoenn-route-110",["Super Rod"]],["hoenn-route-115",["Super Rod"]],["hoenn-route-121",["Super Rod"]],["hoenn-route-122",["Super Rod"]],["hoenn-route-123",["Super Rod"]],["hoenn-route-124",["Good Rod"]],["hoenn-route-125",["Super Rod"]],["hoenn-route-126",["Good Rod"]],["hoenn-route-127",["Super Rod"]],["hoenn-route-128",["Super Rod"]]],"321":[["hoenn-route-129",["Surf"]]],"322":[["fiery-path",["Grass / Walk"]],["hoenn-route-112",["Grass / Walk"]],["jagged-pass",["Grass / Walk"]]],"323":[["battle-resort",["Gift"]]],"324":[["fiery-path",["Grass / Walk"]],["magma-hideout",["Grass / Walk"]]],"325":[["jagged-pass",["Horde"]]],"327":[["hoenn-route-113",["Grass / Walk"]]],"328":[["hoenn-route-111",["Grass / Walk"]],["mirage-tower",["Grass / Walk"]]],"331":[["hoenn-route-111",["Grass / Walk"]]],"333":[["hoenn-route-114",["Grass / Walk"]],["hoenn-route-115",["Grass / Walk"]],["sky-pillar",["Horde"]]],"334":[["sky-pillar",["Grass / Walk"]]],"335":[["hoenn-route-114",["Grass / Walk"]]],"336":[["hoenn-route-114",["Grass / Walk"]]],"337":[["meteor-falls",["Surf","Grass / Walk"]]],"338":[["meteor-falls",["Surf","Grass / Walk"]]],"339":[["hoenn-route-111",["Good Rod"]],["hoenn-route-114",["Super Rod"]],["hoenn-route-120",["Super Rod"]],["hoenn-victory-road",["Super Rod"]],["meteor-falls",["Good Rod","Super Rod"]]],"340":[["hoenn-victory-road",["Super Rod"]],["meteor-falls",["Super Rod"]]],"341":[["hoenn-route-102",["Good Rod"]],["hoenn-route-117",["Super Rod"]],["petalburg-city",["Super Rod"]]],"343":[["hoenn-route-111",["Grass / Walk"]]],"344":[["sky-pillar",["Grass / Walk"]]],"345":[["rustboro-city",["Gift"]]],"347":[["rustboro-city",["Gift"]]],"349":[["hoenn-route-119",["Feebas Tile Fishing"]]],"351":[["hoenn-route-119",["Gift"]]],"352":[["hoenn-route-118",["Grass / Walk"]],["hoenn-route-119",["Devon Scope"]],["hoenn-route-120",["Devon Scope"]],["hoenn-route-121",["Horde"]],["hoenn-route-123",["Grass / Walk"]],["lavaridge-town",["Devon Scope"]],["mossdeep-space-center",["Devon Scope"]]],"353":[["hoenn-route-121",["Horde"]],["hoenn-route-123",["Grass / Walk"]],["mt-pyre",["Grass / Walk"]]],"354":[["sky-pillar",["Grass / Walk"]]],"355":[["hoenn-route-121",["Grass / Walk"]],["hoenn-route-123",["Grass / Walk"]],["mt-pyre",["Grass / Walk"]]],"356":[["sky-pillar",["Grass / Walk"]]],"357":[["hoenn-route-119",["Grass / Walk"]]],"358":[["mt-pyre",["Grass / Walk"]]],"359":[["hoenn-route-120",["Grass / Walk"]]],"360":[["hoenn-route-130",["Grass / Walk"]],["lavaridge-town",["Egg Gift"]],["mirage-island",["Grass / Walk"]]],"361":[["shoal-cave",["Grass / Walk"]]],"363":[["shoal-cave",["Horde","Grass / Walk"]]],"366":[["hoenn-route-107",["Seaweed"]],["hoenn-route-124",["Seaweed"]],["hoenn-route-126",["Seaweed"]]],"369":[["hoenn-route-107",["Seaweed"]],["hoenn-route-124",["Seaweed"]],["hoenn-route-126",["Seaweed"]]],"370":[["ever-grande-city",["Good Rod"]],["hoenn-route-128",["Super Rod"]]],"371":[["meteor-falls",["Grass / Walk"]]],"374":[["mossdeep-city",["Gift"]]],"377":[["desert-ruins",["Static"]]],"378":[["island-cave",["Static"]]],"379":[["ancient-tomb",["Static"]]],"380":[["roaming-hoenn",["Roaming"]],["southern-island",["Static"]]],"381":[["roaming-hoenn",["Roaming"]],["southern-island",["Static"]]],"382":[["cave-of-origin",["Static"]],["marine-cave",["Static"]]],"383":[["cave-of-origin",["Static"]],["terra-cave",["Static"]]],"384":[["sky-pillar",["Static"]]],"385":[["hoenn-pokecenter",["Pokemon Channel Pal"]]],"386":[["sky-pillar",["Static"]]],"387":[["lake-verity",["Gift"]],["sinnoh-route-201",["Gift"]]],"390":[["lake-verity",["Gift"]],["sinnoh-route-201",["Gift"]]],"393":[["lake-verity",["Gift"]],["sinnoh-route-201",["Gift"]]],"396":[["great-marsh",["Grass / Walk"]],["lake-verity",["Grass / Walk"]],["sinnoh-route-201",["Grass / Walk"]],["sinnoh-route-202",["Grass / Walk"]],["sinnoh-route-203",["Grass / Walk"]],["sinnoh-route-204",["Grass / Walk"]],["sinnoh-route-209",["Grass / Walk"]],["sinnoh-route-212",["Grass / Walk"]]],"397":[["great-marsh",["Grass / Walk"]],["lake-valor",["Grass / Walk"]],["lake-verity",["Grass / Walk"]],["sendoff-spring",["Grass / Walk"]],["sinnoh-route-209",["Grass / Walk"]],["sinnoh-route-210",["Grass / Walk"]],["sinnoh-route-212",["Grass / Walk"]],["sinnoh-route-215",["Grass / Walk"]],["trophy-garden",["Grass / Walk"]],["valor-lakefront",["Grass / Walk"]]],"399":[["eterna-forest",["Grass / Walk"]],["great-marsh",["Grass / Walk"]],["lake-verity",["Grass / Walk"]],["sinnoh-route-201",["Grass / Walk"]],["sinnoh-route-202",["Grass / Walk"]],["sinnoh-route-203",["Grass / Walk"]],["sinnoh-route-204",["Grass / Walk"]],["sinnoh-route-205",["Grass / Walk"]],["sinnoh-route-208",["Grass / Walk"]],["sinnoh-route-211",["Grass / Walk"]],["valley-windworks",["Grass / Walk"]]],"400":[["great-marsh",["Grass / Walk"]],["lake-acuity",["Grass / Walk"]],["lake-valor",["Grass / Walk"]],["lake-verity",["Grass / Walk"]],["sendoff-spring",["Grass / Walk"]],["sinnoh-route-208",["Grass / Walk"]],["sinnoh-route-209",["Grass / Walk"]],["sinnoh-route-210",["Grass / Walk"]],["sinnoh-route-212",["Grass / Walk"]],["valor-lakefront",["Grass / Walk"]]],"401":[["eterna-forest",["Grass / Walk"]],["sinnoh-route-201",["Grass / Walk"]],["sinnoh-route-202",["Grass / Walk"]],["sinnoh-route-203",["Grass / Walk"]],["sinnoh-route-204",["Grass / Walk"]],["sinnoh-route-205",["Grass / Walk"]],["sinnoh-route-206",["Grass / Walk"]],["sinnoh-route-207",["Grass / Walk"]]],"402":[["sinnoh-route-206",["Grass / Walk"]],["sinnoh-route-210",["Grass / Walk"]],["sinnoh-route-212",["Grass / Walk"]],["sinnoh-route-214",["Grass / Walk"]],["sinnoh-route-215",["Grass / Walk"]],["trophy-garden",["Grass / Walk"]],["valor-lakefront",["Grass / Walk"]]],"403":[["fuego-ironworks",["Grass / Walk"]],["sinnoh-route-202",["Grass / Walk"]],["sinnoh-route-203",["Grass / Walk"]],["sinnoh-route-204",["Grass / Walk"]],["valley-windworks",["Grass / Walk"]]],"404":[["fuego-ironworks",["Grass / Walk"]],["sinnoh-route-222",["Grass / Walk"]]],"406":[["eterna-forest",["Grass / Walk"]],["great-marsh",["Grass / Walk"]],["sinnoh-route-204",["Grass / Walk"]],["sinnoh-route-205",["Grass / Walk"]],["sinnoh-route-208",["Grass / Walk"]],["sinnoh-route-212",["Grass / Walk"]]],"408":[["oreburgh-city",["Gift"]]],"410":[["oreburgh-city",["Gift"]]],"412":[["eterna-forest",["Honey Tree"]],["floaroma-meadow",["Honey Tree"]],["fuego-ironworks",["Honey Tree"]],["sinnoh-route-205",["Honey Tree"]],["sinnoh-route-206",["Honey Tree"]],["sinnoh-route-207",["Honey Tree"]],["sinnoh-route-208",["Honey Tree"]],["sinnoh-route-209",["Honey Tree"]],["sinnoh-route-210",["Honey Tree"]],["sinnoh-route-211",["Honey Tree"]],["sinnoh-route-212",["Honey Tree"]],["sinnoh-route-213",["Honey Tree"]],["sinnoh-route-214",["Honey Tree"]],["sinnoh-route-215",["Honey Tree"]],["sinnoh-route-218",["Honey Tree"]],["sinnoh-route-221",["Honey Tree"]],["sinnoh-route-222",["Honey Tree"]],["valley-windworks",["Honey Tree"]]],"415":[["eterna-forest",["Honey Tree"]],["floaroma-meadow",["Honey Tree"]],["fuego-ironworks",["Honey Tree"]],["sinnoh-route-205",["Honey Tree"]],["sinnoh-route-206",["Honey Tree"]],["sinnoh-route-207",["Honey Tree"]],["sinnoh-route-208",["Honey Tree"]],["sinnoh-route-209",["Honey Tree"]],["sinnoh-route-210",["Honey Tree"]],["sinnoh-route-211",["Honey Tree"]],["sinnoh-route-212",["Honey Tree"]],["sinnoh-route-213",["Honey Tree"]],["sinnoh-route-214",["Honey Tree"]],["sinnoh-route-215",["Honey Tree"]],["sinnoh-route-218",["Honey Tree"]],["sinnoh-route-221",["Honey Tree"]],["sinnoh-route-222",["Honey Tree"]],["valley-windworks",["Honey Tree"]]],"417":[["fuego-ironworks",["Grass / Walk"]],["sinnoh-route-205",["Grass / Walk"]],["valley-windworks",["Grass / Walk"]]],"418":[["sinnoh-route-205",["Grass / Walk"]],["sinnoh-route-212",["Grass / Walk"]],["sinnoh-route-213",["Grass / Walk"]],["sinnoh-route-224",["Grass / Walk"]],["valley-windworks",["Grass / Walk"]]],"419":[["fuego-ironworks",["Grass / Walk"]],["sinnoh-route-213",["Grass / Walk"]],["sinnoh-route-218",["Grass / Walk"]],["sinnoh-route-221",["Grass / Walk"]],["sinnoh-route-222",["Grass / Walk"]],["sinnoh-route-224",["Grass / Walk"]],["sinnoh-sea-route-230",["Grass / Walk"]],["sinnoh-victory-road",["Grass / Walk"]]],"420":[["eterna-forest",["Honey Tree"]],["floaroma-meadow",["Honey Tree"]],["fuego-ironworks",["Honey Tree"]],["sinnoh-route-205",["Honey Tree"]],["sinnoh-route-206",["Honey Tree"]],["sinnoh-route-207",["Honey Tree"]],["sinnoh-route-208",["Honey Tree"]],["sinnoh-route-209",["Honey Tree"]],["sinnoh-route-210",["Honey Tree"]],["sinnoh-route-211",["Honey Tree"]],["sinnoh-route-212",["Honey Tree"]],["sinnoh-route-213",["Honey Tree"]],["sinnoh-route-214",["Honey Tree"]],["sinnoh-route-215",["Honey Tree"]],["sinnoh-route-218",["Honey Tree"]],["sinnoh-route-221",["Honey Tree"]],["sinnoh-route-222",["Honey Tree"]],["valley-windworks",["Honey Tree"]]],"422":[["canalave-city",["Surf"]],["fuego-ironworks",["Grass / Walk"]],["pastoria-city",["Surf"]],["sinnoh-route-205",["Grass / Walk"]],["sinnoh-route-212",["Surf"]],["sinnoh-route-213",["Surf"]],["sinnoh-route-218",["Grass / Walk"]],["sinnoh-route-221",["Grass / Walk"]],["sinnoh-route-224",["Grass / Walk"]],["valley-windworks",["Grass / Walk"]]],"423":[["canalave-city",["Surf"]],["fuego-ironworks",["Grass / Walk"]],["pastoria-city",["Surf"]],["sinnoh-route-205",["Surf"]],["sinnoh-route-212",["Surf"]],["sinnoh-route-213",["Surf"]],["sinnoh-route-218",["Grass / Walk"]],["sinnoh-route-221",["Grass / Walk"]],["sinnoh-route-222",["Grass / Walk"]],["sinnoh-route-224",["Surf"]],["sinnoh-sea-route-230",["Grass / Walk"]],["valley-windworks",["Surf"]]],"425":[["trainers-school",["Static"]],["valley-windworks",["Static"]]],"427":[["eterna-forest",["Grass / Walk"]]],"431":[["sinnoh-route-218",["Grass / Walk"]],["sinnoh-route-222",["Grass / Walk"]]],"432":[["sinnoh-route-222",["Grass / Walk"]],["sinnoh-route-229",["Grass / Walk"]]],"433":[["lake-acuity",["Grass / Walk"]],["lake-valor",["Grass / Walk"]],["mt-coronet",["Grass / Walk"]],["sendoff-spring",["Grass / Walk"]],["sinnoh-route-211",["Grass / Walk"]],["turnback-cave",["Grass / Walk"]]],"434":[["sinnoh-route-206",["Grass / Walk"]],["sinnoh-route-214",["Grass / Walk"]],["sinnoh-route-221",["Grass / Walk"]]],"435":[["sinnoh-route-221",["Grass / Walk"]],["sinnoh-route-225",["Grass / Walk"]]],"436":[["mt-coronet",["Grass / Walk"]],["sinnoh-route-206",["Grass / Walk"]],["sinnoh-route-211",["Grass / Walk"]],["turnback-cave",["Grass / Walk"]],["wayward-cave",["Grass / Walk"]]],"437":[["mt-coronet",["Grass / Walk"]],["turnback-cave",["Grass / Walk"]]],"438":[["sinnoh-route-209",["Grass / Walk"]],["sinnoh-route-210",["Grass / Walk"]],["trophy-garden",["Grass / Walk"]]],"439":[["sinnoh-route-209",["Grass / Walk"]],["sinnoh-route-210",["Grass / Walk"]],["trophy-garden",["Grass / Walk"]]],"440":[["hearthome-city",["Egg Gift"]],["trophy-garden",["Grass / Walk"]]],"441":[["eterna-city",["Npc Trade"]],["sinnoh-route-213",["Grass / Walk"]],["sinnoh-route-218",["Grass / Walk"]],["sinnoh-route-222",["Grass / Walk"]],["sinnoh-route-224",["Grass / Walk"]]],"442":[["sinnoh-route-209",["Static"]]],"443":[["wayward-cave",["Grass / Walk"]]],"444":[["sinnoh-victory-road",["Grass / Walk"]]],"446":[["eterna-forest",["Honey Tree"]],["floaroma-meadow",["Honey Tree"]],["fuego-ironworks",["Honey Tree"]],["sinnoh-route-205",["Honey Tree"]],["sinnoh-route-206",["Honey Tree"]],["sinnoh-route-207",["Honey Tree"]],["sinnoh-route-208",["Honey Tree"]],["sinnoh-route-209",["Honey Tree"]],["sinnoh-route-210",["Honey Tree"]],["sinnoh-route-211",["Honey Tree"]],["sinnoh-route-212",["Honey Tree"]],["sinnoh-route-213",["Honey Tree"]],["sinnoh-route-214",["Honey Tree"]],["sinnoh-route-215",["Honey Tree"]],["sinnoh-route-218",["Honey Tree"]],["sinnoh-route-221",["Honey Tree"]],["sinnoh-route-222",["Honey Tree"]],["valley-windworks",["Honey Tree"]]],"447":[["iron-island",["Egg Gift"]]],"449":[["maniac-tunnel",["Grass / Walk"]],["ruin-maniac-cave",["Grass / Walk"]]],"450":[["sinnoh-route-228",["Grass / Walk"]]],"451":[["great-marsh",["Grass / Walk"]]],"452":[["great-marsh",["Grass / Walk"]]],"453":[["great-marsh",["Grass / Walk"]],["sinnoh-route-212",["Grass / Walk"]]],"454":[["great-marsh",["Grass / Walk"]]],"455":[["great-marsh",["Grass / Walk"]]],"456":[["canalave-city",["Good Rod"]],["fuego-ironworks",["Good Rod"]],["iron-island",["Good Rod"]],["sinnoh-route-205",["Good Rod"]],["sinnoh-route-218",["Good Rod"]],["sinnoh-route-219",["Good Rod"]],["sinnoh-route-221",["Good Rod"]],["sinnoh-sea-route-220",["Good Rod"]],["valley-windworks",["Good Rod"]]],"457":[["canalave-city",["Super Rod"]],["fuego-ironworks",["Super Rod"]],["iron-island",["Super Rod"]],["sinnoh-route-205",["Super Rod"]],["sinnoh-route-218",["Super Rod"]],["sinnoh-route-219",["Super Rod"]],["sinnoh-route-221",["Super Rod"]],["sinnoh-sea-route-220",["Super Rod"]],["valley-windworks",["Super Rod"]]],"458":[["sinnoh-sea-route-223",["Surf"]],["sunyshore-city",["Surf"]]],"459":[["acuity-lakefront",["Grass / Walk"]],["lake-acuity",["Grass / Walk"]],["mt-coronet",["Grass / Walk"]],["sinnoh-route-216",["Grass / Walk"]],["sinnoh-route-217",["Grass / Walk"]]],"460":[["mt-coronet",["Grass / Walk"]]],"479":[["old-chateau",["Static"]]],"480":[["lake-acuity",["Static"]]],"481":[["roaming-sinnoh",["Roaming"]]],"482":[["lake-valor",["Static"]]],"483":[["spear-pillar",["Static"]]],"484":[["spear-pillar",["Static"]]],"485":[["stark-mountain",["Static"]]],"486":[["snowpoint-temple",["Static"]]],"487":[["distortion-world",["Static"]],["turnback-cave",["Static"]]],"488":[["roaming-sinnoh",["Roaming"]]],"490":[["sinnoh-pokemart",["Pokemon Ranger"]]],"491":[["newmoon-island",["Static"]]],"492":[["flower-paradise",["Static"]]],"493":[["sinnoh-hall-of-origin-1",["Static"]]],"494":[["liberty-garden",["Static"]]],"495":[["aspertia-city",["Gift"]],["nuvema-town",["Gift"]]],"498":[["aspertia-city",["Gift"]],["nuvema-town",["Gift"]]],"501":[["aspertia-city",["Gift"]],["nuvema-town",["Gift"]]],"504":[["dreamyard",["Grass / Walk"]],["floccesy-ranch",["Grass / Walk"]],["unova-route-1",["Grass / Walk"]],["unova-route-19",["Shaking Grass"]],["unova-route-2",["Grass / Walk"]],["unova-route-20",["Grass / Walk"]],["unova-route-3",["Grass / Walk"]],["virbank-complex",["Dark Grass","Grass / Walk"]]],"505":[["dreamyard",["Dark Grass"]],["p2-laboratory",["Grass / Walk"]],["unova-route-1",["Dark Grass"]],["unova-route-15",["Dark Grass"]],["unova-route-18",["Dark Grass"]],["unova-route-2",["Hidden Grotto","Grass / Walk"]],["unova-route-3",["Dark Grass"]],["unova-route-7",["Dark Grass","Hidden Grotto"]]],"506":[["floccesy-ranch",["Grass / Walk"]],["unova-route-1",["Grass / Walk"]],["unova-route-2",["Grass / Walk"]],["unova-route-3",["Dark Grass"]]],"507":[["cold-storage",["Grass / Walk"]],["floccesy-ranch",["Hidden Grotto"]],["p2-laboratory",["Grass / Walk"]],["unova-route-1",["Dark Grass"]],["unova-route-10",["Grass / Walk"]],["unova-route-2",["Grass / Walk"]],["unova-route-3",["Grass / Walk"]]],"508":[["cold-storage",["Shaking Grass"]],["p2-laboratory",["Shaking Grass"]],["unova-route-1",["Shaking Grass"]],["unova-route-10",["Shaking Grass"]],["unova-route-2",["Shaking Grass"]],["unova-route-3",["Shaking Grass"]]],"509":[["dreamyard",["Grass / Walk"]],["unova-route-19",["Grass / Walk"]],["unova-route-2",["Grass / Walk"]],["unova-route-20",["Grass / Walk"]],["unova-route-3",["Dark Grass"]]],"510":[["dreamyard",["Dark Grass","Grass / Walk"]],["unova-route-16",["Dark Grass"]],["unova-route-2",["Grass / Walk"]],["unova-route-5",["Hidden Grotto","Grass / Walk"]],["unova-route-9",["Hidden Grotto","Grass / Walk"]]],"511":[["dreamyard",["Gift"]],["lostlorn-forest",["Shaking Grass"]],["pinwheel-forest",["Shaking Grass"]]],"513":[["dreamyard",["Gift"]],["lostlorn-forest",["Shaking Grass"]],["pinwheel-forest",["Shaking Grass"]]],"515":[["dreamyard",["Gift"]],["lostlorn-forest",["Shaking Grass"]],["pinwheel-forest",["Shaking Grass"]]],"517":[["dreamyard",["Dark Grass","Grass / Walk"]]],"518":[["dreamyard",["Shaking Grass","Static"]]],"519":[["castelia-city",["Grass / Walk"]],["floccesy-ranch",["Grass / Walk"]],["pinwheel-forest",["Dark Grass","Grass / Walk"]],["unova-route-20",["Dark Grass"]],["unova-route-3",["Dark Grass"]],["virbank-complex",["Grass / Walk"]]],"520":[["dragonspiral-tower",["Dark Grass","Grass / Walk"]],["lostlorn-forest",["Grass / Walk"]],["pinwheel-forest",["Dark Grass"]],["unova-route-12",["Dark Grass"]],["unova-route-3",["Grass / Walk"]],["unova-route-6",["Grass / Walk"]],["unova-route-7",["Dark Grass"]],["unova-victory-road-2",["Dark Grass","Grass / Walk"]]],"521":[["dragonspiral-tower",["Shaking Grass"]],["lostlorn-forest",["Shaking Grass"]],["unova-route-12",["Shaking Grass"]],["unova-route-3",["Shaking Grass"]],["unova-route-6",["Shaking Grass"]],["unova-route-7",["Shaking Grass"]],["unova-victory-road-2",["Shaking Grass"]]],"522":[["unova-route-3",["Dark Grass"]]],"523":[["unova-route-3",["Dark Grass","Hidden Grotto"]],["unova-route-7",["Grass / Walk"]]],"524":[["relic-passage",["Grass / Walk"]],["wellspring-cave",["Grass / Walk"]]],"525":[["challengers-cave",["Grass / Walk"]],["chargestone-cave",["Grass / Walk"]],["clay-tunnel",["Grass / Walk"]],["giant-chasm",["Grass / Walk"]],["glacier-room",["Grass / Walk"]],["guidance-chamber",["Grass / Walk"]],["iron-room",["Grass / Walk"]],["mistralton-cave",["Grass / Walk"]],["relic-passage",["Grass / Walk"]],["reversal-mountain",["Grass / Walk"]],["rocky-mountain-room",["Grass / Walk"]],["seaside-cave",["Grass / Walk"]],["trial-chamber",["Grass / Walk"]],["twist-mountain",["Grass / Walk"]],["underground-ruins",["Grass / Walk"]],["unova-victory-road",["Grass / Walk"]],["unova-victory-road-2",["Grass / Walk"]],["wellspring-cave",["Grass / Walk"]]],"526":[["unova-route-7",["Npc Trade"]]],"527":[["challengers-cave",["Grass / Walk"]],["clay-tunnel",["Grass / Walk"]],["glacier-room",["Grass / Walk"]],["guidance-chamber",["Grass / Walk"]],["iron-room",["Grass / Walk"]],["mistralton-cave",["Grass / Walk"]],["relic-passage",["Grass / Walk"]],["reversal-mountain",["Grass / Walk"]],["rocky-mountain-room",["Grass / Walk"]],["seaside-cave",["Grass / Walk"]],["trial-chamber",["Grass / Walk"]],["twist-mountain",["Grass / Walk"]],["underground-ruins",["Grass / Walk"]],["unova-route-6",["Hidden Grotto"]],["unova-victory-road",["Grass / Walk"]],["wellspring-cave",["Grass / Walk"]]],"529":[["chargestone-cave",["Dust Cloud"]],["guidance-chamber",["Dust Cloud"]],["mistralton-cave",["Dust Cloud"]],["relic-passage",["Dust Cloud"]],["twist-mountain",["Dust Cloud"]],["wellspring-cave",["Dust Cloud"]]],"530":[["challengers-cave",["Dust Cloud"]],["clay-tunnel",["Dust Cloud"]],["giant-chasm",["Dust Cloud"]],["glacier-room",["Dust Cloud"]],["iron-room",["Dust Cloud"]],["reversal-mountain",["Dust Cloud"]],["rocky-mountain-room",["Dust Cloud"]],["seaside-cave",["Dust Cloud"]],["trial-chamber",["Shaking Grass"]],["twist-mountain",["Dust Cloud"]],["underground-ruins",["Dust Cloud"]],["unova-victory-road",["Dust Cloud","Shaking Grass"]],["unova-victory-road-2",["Dust Cloud"]],["wellspring-cave",["Dust Cloud"]]],"531":[["abundant-shrine",["Shaking Grass"]],["castelia-city",["Shaking Grass"]],["cold-storage",["Shaking Grass"]],["dragonspiral-tower",["Shaking Grass"]],["dreamyard",["Shaking Grass"]],["floccesy-ranch",["Shaking Grass"]],["giant-chasm",["Shaking Grass"]],["lostlorn-forest",["Shaking Grass"]],["nature-sanctuary",["Shaking Grass"]],["p2-laboratory",["Shaking Grass"]],["pinwheel-forest",["Shaking Grass"]],["reversal-mountain",["Shaking Grass"]],["unova-route-1",["Shaking Grass"]],["unova-route-10",["Shaking Grass"]],["unova-route-11",["Shaking Grass"]],["unova-route-12",["Shaking Grass"]],["unova-route-13",["Shaking Grass"]],["unova-route-14",["Shaking Grass"]]],"532":[["cold-storage",["Grass / Walk"]],["pinwheel-forest",["Dark Grass"]],["relic-passage",["Grass / Walk"]]],"533":[["pinwheel-forest",["Dark Grass"]],["relic-passage",["Grass / Walk"]],["twist-mountain",["Grass / Walk"]],["unova-victory-road-2",["Grass / Walk"]]],"535":[["pinwheel-forest",["Grass / Walk"]]],"536":[["icirrus-city",["Grass / Walk"]],["moor-of-icirrus",["Grass / Walk"]],["pinwheel-forest",["Dark Grass"]],["unova-route-8",["Grass / Walk"]]],"537":[["icirrus-city",["Rippling Water"]],["moor-of-icirrus",["Rippling Water"]],["pinwheel-forest",["Shaking Grass"]],["unova-route-8",["Rippling Water"]]],"538":[["pinwheel-forest",["Grass / Walk"]],["unova-route-10",["Shaking Grass","Grass / Walk"]],["unova-route-15",["Dark Grass"]],["unova-route-18",["Grass / Walk"]],["unova-route-23",["Shaking Grass"]],["unova-victory-road-2",["Dark Grass"]]],"539":[["pinwheel-forest",["Grass / Walk"]],["unova-route-10",["Dark Grass","Grass / Walk"]],["unova-route-15",["Dark Grass"]],["unova-route-18",["Grass / Walk"]],["unova-route-23",["Grass / Walk"]],["unova-victory-road-2",["Shaking Grass"]]],"540":[["pinwheel-forest",["Grass / Walk"]],["unova-route-12",["Dark Grass"]],["unova-route-20",["Dark Grass"]]],"541":[["lostlorn-forest",["Dark Grass"]],["pinwheel-forest",["Dark Grass"]],["unova-route-6",["Grass / Walk"]]],"542":[["lostlorn-forest",["Shaking Grass","Hidden Grotto"]],["unova-route-12",["Shaking Grass"]],["unova-route-6",["Shaking Grass"]]],"543":[["lostlorn-forest",["Dark Grass"]],["pinwheel-forest",["Grass / Walk"]],["unova-route-20",["Dark Grass"]]],"544":[["lostlorn-forest",["Dark Grass"]],["pinwheel-forest",["Dark Grass"]]],"545":[["pinwheel-forest",["Shaking Grass"]]],"546":[["abundant-shrine",["Dark Grass"]],["castelia-city",["Dark Grass"]],["lostlorn-forest",["Dark Grass"]],["nacrene-city",["Npc Trade"]],["pinwheel-forest",["Dark Grass"]],["unova-route-4",["Npc Trade"]],["unova-victory-road-2",["Dark Grass"]]],"547":[["abundant-shrine",["Shaking Grass"]],["castelia-city",["Shaking Grass"]],["lostlorn-forest",["Shaking Grass"]],["pinwheel-forest",["Shaking Grass"]],["unova-victory-road-2",["Shaking Grass"]]],"548":[["abundant-shrine",["Dark Grass"]],["castelia-city",["Dark Grass"]],["lostlorn-forest",["Grass / Walk"]],["nacrene-city",["Npc Trade"]],["pinwheel-forest",["Dark Grass"]],["unova-route-4",["Npc Trade"]],["unova-victory-road-2",["Dark Grass"]]],"549":[["abundant-shrine",["Shaking Grass"]],["castelia-city",["Shaking Grass"]],["lostlorn-forest",["Shaking Grass"]],["pinwheel-forest",["Shaking Grass"]],["unova-victory-road-2",["Shaking Grass"]]],"550":[["abundant-shrine",["Surf"]],["aspertia-city",["Rippling Water"]],["challengers-cave",["Surf"]],["clay-tunnel",["Surf"]],["dragonspiral-tower",["Surf"]],["driftveil-city",["Npc Trade"]],["floccesy-ranch",["Fishing Spot"]],["giant-chasm",["Surf"]],["humilau-city",["Rippling Water"]],["lostlorn-forest",["Surf"]],["nature-sanctuary",["Rippling Water"]],["pinwheel-forest",["Rippling Water"]],["relic-passage",["Rippling Water"]],["striaton-city",["Surf"]],["undella-town",["Surf"]],["unova-route-1",["Rippling Water"]],["unova-route-11",["Fishing Spot"]],["unova-route-13",["Rippling Water"]]],"551":[["desert-resort",["Grass / Walk"]],["relic-castle",["Grass / Walk"]],["unova-route-4",["Grass / Walk"]]],"552":[["relic-castle",["Grass / Walk"]]],"554":[["desert-resort",["Grass / Walk"]],["unova-route-4",["Grass / Walk"]]],"556":[["desert-resort",["Grass / Walk"]]],"557":[["desert-resort",["Grass / Walk"]],["unova-route-18",["Grass / Walk"]]],"558":[["seaside-cave",["Static"]],["unova-route-18",["Dark Grass"]]],"559":[["desert-resort",["Grass / Walk"]],["p2-laboratory",["Grass / Walk"]],["unova-route-1",["Dark Grass"]],["unova-route-18",["Dark Grass"]],["unova-route-4",["Grass / Walk"]]],"560":[["p2-laboratory",["Grass / Walk"]],["unova-route-1",["Dark Grass"]],["unova-route-15",["Dark Grass"]],["unova-route-18",["Grass / Walk"]]],"561":[["desert-resort",["Grass / Walk"]]],"562":[["relic-castle",["Grass / Walk"]]],"563":[["relic-castle",["Grass / Walk"]]],"564":[["nacrene-city",["Gift"]]],"566":[["nacrene-city",["Gift"]]],"568":[["unova-route-16",["Grass / Walk"]],["unova-route-4",["Grass / Walk"]],["unova-route-5",["Grass / Walk"]]],"569":[["unova-route-9",["Hidden Grotto","Grass / Walk"]]],"570":[["castelia-city",["Gift"]],["driftveil-city",["Gift"]]],"571":[["lostlorn-forest",["Static"]]],"572":[["cold-storage",["Dark Grass"]],["unova-route-16",["Grass / Walk"]],["unova-route-4",["Grass / Walk"]],["unova-route-5",["Hidden Grotto","Grass / Walk"]],["unova-route-9",["Dark Grass"]]],"573":[["cold-storage",["Shaking Grass"]],["unova-route-16",["Shaking Grass"]],["unova-route-5",["Shaking Grass"]],["unova-route-9",["Shaking Grass"]]],"574":[["strange-house",["Grass / Walk"]],["unova-route-16",["Grass / Walk"]],["unova-route-5",["Grass / Walk"]]],"575":[["strange-house",["Grass / Walk"]],["unova-route-9",["Dark Grass"]]],"576":[["unova-route-9",["Shaking Grass"]]],"577":[["strange-house",["Grass / Walk"]],["unova-route-16",["Dark Grass"]],["unova-route-5",["Dark Grass"]]],"578":[["strange-house",["Grass / Walk"]],["unova-route-9",["Grass / Walk"]]],"579":[["unova-route-9",["Shaking Grass"]]],"580":[["driftveil-drawbridge",["Bridge Shadow"]]],"581":[["marvelous-bridge",["Bridge Shadow"]]],"582":[["cold-storage",["Grass / Walk"]],["dragonspiral-tower",["Grass / Walk"]],["unova-route-6",["Grass / Walk"]]],"583":[["dragonspiral-tower",["Dark Grass","Grass / Walk"]],["giant-chasm",["Dark Grass","Grass / Walk"]]],"584":[["dragonspiral-tower",["Shaking Grass"]],["giant-chasm",["Shaking Grass"]]],"585":[["dragonspiral-tower",["Grass / Walk"]],["unova-route-6",["Gift","Grass / Walk"]],["unova-route-7",["Dark Grass"]]],"586":[["dragonspiral-tower",["Dark Grass"]]],"587":[["abundant-shrine",["Shaking Grass"]],["dragonspiral-tower",["Shaking Grass"]],["giant-chasm",["Shaking Grass"]],["lostlorn-forest",["Shaking Grass"]],["unova-route-10",["Shaking Grass"]],["unova-route-11",["Shaking Grass"]],["unova-route-12",["Shaking Grass"]],["unova-route-13",["Shaking Grass"]],["unova-route-14",["Shaking Grass"]],["unova-route-15",["Shaking Grass"]],["unova-route-16",["Shaking Grass"]],["unova-route-22",["Shaking Grass"]],["unova-route-23",["Shaking Grass"]],["unova-route-5",["Shaking Grass"]],["unova-route-6",["Shaking Grass"]],["unova-route-7",["Shaking Grass"]],["unova-route-9",["Shaking Grass"]],["village-bridge",["Shaking Grass"]]],"588":[["icirrus-city",["Grass / Walk"]],["moor-of-icirrus",["Grass / Walk"]],["unova-route-11",["Grass / Walk"]],["unova-route-6",["Dark Grass"]],["unova-route-8",["Grass / Walk"]]],"590":[["unova-route-10",["Static","Grass / Walk"]],["unova-route-13",["Hidden Grotto"]],["unova-route-5",["Hidden Grotto"]],["unova-route-6",["Hidden Grotto","Grass / Walk"]],["unova-route-7",["Dark Grass"]]],"591":[["abundant-shrine",["Hidden Grotto"]],["pinwheel-forest",["Hidden Grotto"]],["unova-route-10",["Dark Grass"]],["unova-route-11",["Grass / Walk"]],["unova-route-22",["Hidden Grotto","Static"]],["unova-route-23",["Static"]]],"592":[["driftveil-city",["Surf"]],["humilau-city",["Surf"]],["p2-laboratory",["Surf"]],["seaside-cave",["Surf"]],["undella-bay",["Surf"]],["undella-town",["Surf"]],["unova-route-13",["Surf"]],["unova-route-17",["Surf"]],["unova-route-18",["Surf"]],["unova-route-21",["Surf"]],["unova-route-4",["Surf"]],["virbank-city",["Surf"]],["virbank-complex",["Surf"]]],"593":[["driftveil-city",["Rippling Water"]],["humilau-city",["Rippling Water"]],["p2-laboratory",["Rippling Water"]],["seaside-cave",["Rippling Water"]],["undella-bay",["Rippling Water"]],["undella-town",["Rippling Water"]],["unova-route-13",["Rippling Water"]],["unova-route-17",["Rippling Water"]],["unova-route-18",["Rippling Water"]],["unova-route-21",["Rippling Water"]],["unova-route-4",["Rippling Water"]],["virbank-city",["Rippling Water"]],["virbank-complex",["Rippling Water"]]],"594":[["driftveil-city",["Rippling Water"]],["p2-laboratory",["Rippling Water"]],["unova-route-17",["Rippling Water"]],["unova-route-18",["Rippling Water"]],["unova-route-21",["Rippling Water"]],["unova-route-4",["Rippling Water"]],["virbank-city",["Rippling Water"]],["virbank-complex",["Rippling Water"]]],"595":[["chargestone-cave",["Grass / Walk"]]],"597":[["chargestone-cave",["Grass / Walk"]]],"599":[["chargestone-cave",["Grass / Walk"]],["p2-laboratory",["Grass / Walk"]]],"600":[["p2-laboratory",["Grass / Walk"]]],"601":[["p2-laboratory",["Shaking Grass"]]],"602":[["chargestone-cave",["Grass / Walk"]],["seaside-cave",["Grass / Walk"]]],"603":[["seaside-cave",["Grass / Walk"]]],"605":[["celestial-tower",["Grass / Walk"]]],"606":[["unova-route-14",["Grass / Walk"]]],"607":[["celestial-tower",["Grass / Walk"]],["strange-house",["Grass / Walk"]]],"610":[["guidance-chamber",["Grass / Walk"]],["mistralton-cave",["Grass / Walk"]]],"611":[["nature-sanctuary",["Dark Grass"]],["unova-victory-road",["Grass / Walk"]]],"612":[["nature-sanctuary",["Static"]]],"613":[["dragonspiral-tower",["Grass / Walk"]],["twist-mountain",["Grass / Walk"]],["unova-route-7",["Hidden Grotto","Grass / Walk"]]],"614":[["dragonspiral-tower",["Dark Grass","Grass / Walk"]],["twist-mountain",["Grass / Walk"]]],"615":[["twist-mountain",["Grass / Walk"]]],"616":[["icirrus-city",["Grass / Walk"]],["moor-of-icirrus",["Grass / Walk"]],["unova-route-11",["Grass / Walk"]],["unova-route-6",["Grass / Walk"]],["unova-route-8",["Grass / Walk"]]],"618":[["icirrus-city",["Grass / Walk"]],["moor-of-icirrus",["Rippling Water"]],["unova-route-8",["Grass / Walk"]]],"619":[["dragonspiral-tower",["Dark Grass","Grass / Walk"]],["trial-chamber",["Grass / Walk"]],["unova-route-14",["Grass / Walk"]],["unova-route-22",["Hidden Grotto","Grass / Walk"]],["unova-route-23",["Grass / Walk"]],["unova-victory-road",["Grass / Walk"]]],"620":[["dragonspiral-tower",["Dark Grass","Grass / Walk"]],["unova-route-14",["Dark Grass"]],["unova-route-23",["Dark Grass"]]],"621":[["dragonspiral-tower",["Dark Grass","Grass / Walk"]],["unova-victory-road-2",["Grass / Walk"]]],"622":[["dragonspiral-tower",["Grass / Walk"]]],"623":[["dragonspiral-tower",["Grass / Walk"]],["unova-victory-road-2",["Grass / Walk"]]],"624":[["unova-route-11",["Grass / Walk"]],["unova-route-9",["Dark Grass"]]],"625":[["unova-route-11",["Dark Grass"]]],"626":[["unova-route-10",["Grass / Walk"]],["unova-route-23",["Dark Grass"]],["unova-route-9",["Hidden Grotto"]]],"627":[["unova-route-10",["Dark Grass"]],["unova-route-11",["Grass / Walk"]],["unova-route-23",["Dark Grass"]],["unova-victory-road",["Grass / Walk"]],["village-bridge",["Grass / Walk"]]],"628":[["unova-route-11",["Dark Grass"]],["unova-route-4",["Static"]],["village-bridge",["Dark Grass"]]],"629":[["unova-route-10",["Dark Grass","Grass / Walk"]],["unova-route-11",["Grass / Walk"]],["unova-route-23",["Grass / Walk"]],["unova-victory-road",["Grass / Walk"]],["village-bridge",["Grass / Walk"]]],"630":[["unova-route-11",["Dark Grass"]],["unova-route-4",["Static"]],["village-bridge",["Dark Grass"]]],"631":[["twist-mountain",["Grass / Walk"]],["unova-victory-road",["Grass / Walk"]]],"632":[["clay-tunnel",["Grass / Walk"]],["glacier-room",["Grass / Walk"]],["iron-room",["Grass / Walk"]],["rocky-mountain-room",["Grass / Walk"]],["trial-chamber",["Grass / Walk"]],["twist-mountain",["Grass / Walk"]],["underground-ruins",["Grass / Walk"]],["unova-victory-road",["Grass / Walk"]]],"633":[["unova-victory-road",["Grass / Walk"]]],"634":[["unova-victory-road-2",["Grass / Walk"]]],"636":[["unova-route-18",["Egg Gift"]]],"637":[["relic-castle",["Static"]]],"638":[["mistralton-cave",["Static"]],["unova-route-13",["Static"]]],"639":[["unova-route-22",["Static"]],["unova-victory-road",["Static"]]],"640":[["pinwheel-forest",["Static"]],["unova-route-11",["Static"]]],"643":[["dragonspiral-tower",["Static"]],["ns-castle",["Static"]]],"644":[["dragonspiral-tower",["Static"]],["ns-castle",["Static"]]],"645":[["abundant-shrine",["Static"]]],"646":[["giant-chasm",["Static"]]],"650":[["aquacorde-town",["Gift"]]],"651":[["friend-safari",["Grass / Walk"]]],"653":[["aquacorde-town",["Gift"]]],"654":[["friend-safari",["Grass / Walk"]]],"656":[["aquacorde-town",["Gift"]]],"657":[["friend-safari",["Grass / Walk"]]],"659":[["kalos-route-2",["Grass / Walk"]],["kalos-route-22",["Grass / Walk"]],["kalos-route-3",["Grass / Walk"]],["kalos-route-5",["Grass / Walk"]]],"660":[["friend-safari",["Grass / Walk"]],["kalos-route-22",["Flowers"]]],"661":[["kalos-route-2",["Grass / Walk"]],["kalos-route-3",["Grass / Walk"]],["santalune-forest",["Grass / Walk"]]],"662":[["friend-safari",["Grass / Walk"]]],"664":[["kalos-route-2",["Grass / Walk"]],["santalune-forest",["Grass / Walk"]]],"665":[["kalos-berry-fields",["Berry Trees"]]],"666":[["friend-safari",["Grass / Walk"]]],"667":[["kalos-route-22",["Grass / Walk"]]],"668":[["friend-safari",["Grass / Walk"]]],"669":[["kalos-route-4",["Flowers"]],["kalos-route-7",["Flowers"]]],"670":[["friend-safari",["Grass / Walk"]]],"672":[["kalos-route-5",["Flowers"]]],"673":[["friend-safari",["Grass / Walk"]]],"674":[["friend-safari",["Grass / Walk"]],["kalos-route-5",["Grass / Walk"]]],"676":[["kalos-route-5",["Grass / Walk"]]],"677":[["friend-safari",["Grass / Walk"]],["kalos-route-6",["Rough Terrain"]]],"679":[["kalos-route-6",["Rough Terrain"]]],"682":[["friend-safari",["Grass / Walk"]],["kalos-route-7",["Grass / Walk"]]],"684":[["friend-safari",["Grass / Walk"]],["kalos-route-7",["Grass / Walk"]]],"686":[["azure-bay",["Grass / Walk"]],["friend-safari",["Grass / Walk"]],["kalos-route-8",["Grass / Walk"]]],"688":[["ambrette-town",["Rock Smash"]],["azure-bay",["Rock Smash"]],["cyllage-city",["Rock Smash"]],["kalos-route-12",["Rock Smash"]],["kalos-route-8",["Rock Smash"]]],"689":[["friend-safari",["Grass / Walk"]]],"690":[["ambrette-town",["Good Rod"]],["cyllage-city",["Good Rod"]],["kalos-route-8",["Good Rod"]]],"691":[["ambrette-town",["Super Rod"]],["cyllage-city",["Super Rod"]],["kalos-route-8",["Super Rod"]]],"692":[["ambrette-town",["Good Rod"]],["cyllage-city",["Good Rod"]],["kalos-route-8",["Good Rod"]]],"693":[["ambrette-town",["Super Rod"]],["cyllage-city",["Super Rod"]],["kalos-route-8",["Super Rod"]]],"694":[["friend-safari",["Grass / Walk"]],["kalos-route-9",["Rough Terrain"]]],"696":[["glittering-cave",["Gift"]]],"698":[["glittering-cave",["Gift"]]],"701":[["friend-safari",["Grass / Walk"]],["kalos-route-10",["Grass / Walk"]]],"702":[["friend-safari",["Grass / Walk"]],["kalos-route-11",["Grass / Walk"]]],"703":[["reflection-cave",["Horde","Grass / Walk"]]],"704":[["kalos-route-14",["Rough Terrain"]]],"705":[["friend-safari",["Grass / Walk"]],["kalos-route-19",["Surf"]]],"707":[["friend-safari",["Grass / Walk"]],["kalos-route-15",["Flowers"]],["kalos-route-16",["Flowers"]],["lost-hotel",["Grass / Walk"]]],"708":[["friend-safari",["Grass / Walk"]],["kalos-route-16",["Rough Terrain"]]],"709":[["kalos-route-20",["Horde"]]],"710":[["friend-safari",["Grass / Walk"]],["kalos-route-16",["Rough Terrain"]]],"712":[["friend-safari",["Grass / Walk"]],["frost-cavern",["Grass / Walk"]]],"714":[["friend-safari",["Grass / Walk"]],["kalos-victory-road",["Ceiling Ambush"]],["terminus-cave",["Ceiling Ambush"]]],"716":[["team-flare-secret-hq",["Static"]]],"717":[["team-flare-secret-hq",["Static"]]],"718":[["terminus-cave",["Static"]]],"722":[["alola-route-1",["Gift"]],["iki-town",["Gift"]]],"725":[["alola-route-1",["Gift"]],["iki-town",["Gift"]]],"728":[["alola-route-1",["Gift"]],["iki-town",["Gift"]]],"731":[["alola-route-1",["Grass / Walk"]],["alola-route-4",["Grass / Walk"]],["alola-route-5",["Grass / Walk"]],["alola-route-6",["Grass / Walk"]],["alola-route-8",["Sos"]],["poke-pelago",["Gift"]]],"732":[["alola-route-11",["Grass / Walk"]],["alola-route-8",["Grass / Walk"]],["lush-jungle",["Sos","Sos From Bubbling Spot"]],["poni-grove",["Grass / Walk"]],["poni-plains",["Grass / Walk"]]],"733":[["alola-route-11",["Sos"]],["poni-grove",["Sos"]],["poni-plains",["Sos"]]],"734":[["alola-route-1",["Grass / Walk"]],["alola-route-2",["Bubbling Spot","Grass / Walk"]],["alola-route-3",["Grass / Walk"]],["alola-route-4",["Grass / Walk"]],["alola-route-6",["Grass / Walk"]],["alola-route-8",["Grass / Walk"]],["hauoli-city",["Grass / Walk"]],["kalae-bay",["Grass / Walk"]],["verdant-cavern",["Bubbling Spot"]]],"735":[["akala-outskirts",["Grass / Walk"]],["alola-route-10",["Grass / Walk"]],["alola-route-11",["Grass / Walk"]],["alola-route-14",["Grass / Walk"]],["alola-route-15",["Grass / Walk"]],["alola-route-16",["Grass / Walk"]],["alola-route-17",["Grass / Walk"]],["alola-route-8",["Sos"]],["ancient-poni-path",["Grass / Walk"]],["heahea-beach",["Gift"]],["malie-city",["Grass / Walk"]],["mount-lanakila",["Grass / Walk"]],["poni-gauntlet",["Grass / Walk"]],["poni-grove",["Grass / Walk"]],["poni-plains",["Grass / Walk"]],["poni-wilds",["Grass / Walk"]],["tapu-village",["Grass / Walk"]]],"736":[["alola-route-1",["Grass / Walk"]],["alola-route-4",["Grass / Walk"]],["alola-route-5",["Grass / Walk"]],["alola-route-6",["Grass / Walk"]],["blush-mountain",["Sos"]]],"737":[["blush-mountain",["Grass / Walk"]]],"738":[["blush-mountain",["Sos"]],["heahea-beach",["Gift"]]],"739":[["alola-berry-fields",["Berry Trees"]],["alola-route-10",["Berry Trees"]],["alola-route-12",["Berry Trees"]],["alola-route-15",["Berry Trees"]],["alola-route-16",["Berry Trees"]],["alola-route-17",["Berry Trees"]],["alola-route-2",["Berry Trees"]],["alola-route-3",["Berry Trees"]],["alola-route-4",["Berry Trees"]],["alola-route-5",["Berry Trees"]],["alola-route-8",["Berry Trees"]],["poni-plains",["Berry Trees"]],["poni-wilds",["Berry Trees"]],["ulaula-beach",["Berry Trees"]]],"741":[["ulaula-meadow",["Grass / Walk"]]],"742":[["alola-route-2",["Grass / Walk"]],["alola-route-3",["Grass / Walk"]],["melemele-meadow",["Grass / Walk"]],["poke-pelago",["Gift"]]],"743":[["heahea-beach",["Gift"]],["poni-meadow",["Grass / Walk"]],["ulaula-meadow",["Grass / Walk"]]],"744":[["alola-route-1",["Grass / Walk"]],["ten-carat-hill",["Grass / Walk"]]],"745":[["vast-poni-canyon",["Grass / Walk"]]],"746":[["akala-outskirts",["Super Rod"]],["alola-route-13",["Super Rod"]],["alola-route-14",["Bubbling Spot"]],["alola-route-15",["Super Rod"]],["alola-route-7",["Super Rod"]],["alola-route-8",["Bubbling Spot"]],["alola-route-9",["Super Rod"]],["brooklet-hill",["Super Rod"]],["hauoli-city",["Bubbling Spot"]],["kalae-bay",["Bubbling Spot"]],["melemele-sea",["Super Rod"]],["secluded-shore",["Super Rod"]],["tapu-village",["Bubbling Spot"]]],"747":[["alola-route-9",["Sos"]],["hauoli-city",["Sos"]],["melemele-sea",["Sos"]]],"749":[["alola-route-12",["Grass / Walk"]],["alola-route-4",["Grass / Walk"]],["alola-route-6",["Grass / Walk"]],["blush-mountain",["Grass / Walk"]],["paniola-ranch",["Grass / Walk"]]],"750":[["alola-route-12",["Sos"]],["blush-mountain",["Sos"]],["poni-plains",["Grass / Walk"]]],"751":[["brooklet-hill",["Surf"]]],"752":[["heahea-beach",["Gift"]],["malie-garden",["Grass / Walk"]]],"753":[["alola-route-5",["Grass / Walk"]],["lush-jungle",["Grass / Walk"]]],"754":[["heahea-beach",["Gift"]]],"755":[["alola-route-11",["Grass / Walk"]],["brooklet-hill",["Grass / Walk"]],["lush-jungle",["Grass / Walk"]]],"756":[["alola-route-11",["Grass / Walk"]]],"757":[["alola-route-8",["Grass / Walk"]],["lush-jungle",["Grass / Walk"]],["wela-volcano-park",["Grass / Walk"]]],"758":[["heahea-beach",["Gift"]],["lush-jungle",["Sos"]],["wela-volcano-park",["Sos"]]],"759":[["akala-outskirts",["Grass / Walk"]],["alola-route-8",["Grass / Walk"]]],"760":[["hauoli-city",["Static"]],["poni-gauntlet",["Grass / Walk"]]],"761":[["alola-route-5",["Npc Trade"]],["lush-jungle",["Grass / Walk"]]],"762":[["lush-jungle",["Bubbling Spot","Grass / Walk"]],["seafolk-village",["Npc Trade"]]],"764":[["lush-jungle",["Grass / Walk"]],["poke-pelago",["Gift"]]],"765":[["lush-jungle",["Grass / Walk"]]],"766":[["lush-jungle",["Grass / Walk"]]],"767":[["alola-route-8",["Static"]],["dividing-peak-tunnel",["Static"]],["poni-breaker-coast",["Static"]],["poni-wilds",["Static"]]],"769":[["alola-route-15",["Static"]],["hano-beach",["Grass / Walk"]]],"771":[["alola-route-7",["Surf"]],["hano-beach",["Sos"]],["poke-pelago",["Gift"]]],"772":[["aether-paradise",["Gift"]],["ancient-poni-path",["Gift"]]],"774":[["mount-hokulani",["Grass / Walk"]]],"775":[["alola-route-11",["Grass / Walk"]]],"776":[["blush-mountain",["Grass / Walk"]]],"777":[["blush-mountain",["Sos"]],["heahea-beach",["Gift"]]],"778":[["heahea-beach",["Gift"]],["thrifty-megamart",["Grass / Walk"]]],"779":[["alola-route-13",["Super Rod"]],["alola-route-14",["Bubbling Spot"]],["alola-route-15",["Bubbling Spot"]],["secluded-shore",["Super Rod"]],["tapu-village",["Bubbling Spot"]]],"780":[["mount-lanakila",["Grass / Walk"]]],"781":[["seafolk-village",["Super Rod"]]],"782":[["vast-poni-canyon",["Grass / Walk"]]],"783":[["vast-poni-canyon",["Sos"]]],"784":[["heahea-beach",["Gift"]],["vast-poni-canyon",["Sos"]]],"785":[["ruins-of-conflict",["Static"]]],"786":[["ruins-of-life",["Static"]]],"787":[["ruins-of-abundance",["Static"]]],"788":[["ruins-of-hope",["Static"]]],"789":[["lake-of-the-moone",["Gift"]],["lake-of-the-sunne",["Gift"]]],"791":[["altar-of-the-sunne",["Static"]],["mahalo-trail",["Gift"]]],"792":[["altar-of-the-moone",["Static"]],["mahalo-trail",["Gift"]]],"793":[["digletts-tunnel",["Grass / Walk"]],["ultra-space",["Static"]],["wela-volcano-park",["Grass / Walk"]]],"794":[["melemele-meadow",["Grass / Walk"]],["ultra-space",["Static"]]],"795":[["ultra-space",["Static"]],["verdant-cavern",["Grass / Walk"]],["verdant-cavern--trial-site",["Static"]]],"796":[["lush-jungle",["Grass / Walk"]],["memorial-hill",["Grass / Walk"]],["ultra-space",["Static"]]],"797":[["haina-desert",["Static"]],["malie-garden",["Grass / Walk"]],["ultra-space",["Static"]]],"798":[["alola-route-17",["Grass / Walk"]],["malie-garden",["Grass / Walk"]],["ultra-space",["Static"]]],"799":[["resolution-cave",["Grass / Walk"]],["ultra-space",["Static"]]],"800":[["mount-lanakila",["Static"]],["ten-carat-hill",["Grass / Walk"]]],"801":[["hauoli-city",["Static"]]],"803":[["ultra-megalopolis",["Gift"]]],"805":[["poni-grove",["Grass / Walk"]]],"806":[["poni-grove",["Static"]]],"810":[["postwick",["Gift"]]],"813":[["postwick",["Gift"]]],"816":[["postwick",["Gift"]]],"819":[["ballimere-lake",["Max Raid","Grass / Walk"]],["bridge-field",["Max Raid"]],["challenge-beach",["Berry Trees"]],["dappled-grove",["Berry Trees"]],["east-lake-axewell",["Max Raid"]],["fields-of-honor",["Berry Trees"]],["forest-of-focus",["Berry Trees"]],["frostpoint-field",["Berry Trees"]],["galar-route-1",["Overworld"]],["galar-route-2",["Overworld"]],["galar-route-3",["Berry Trees"]],["galar-route-4",["Berry Trees"]],["galar-route-5",["Berry Trees"]],["giants-bed",["Berry Trees","Max Raid"]],["giants-foot",["Berry Trees","Max Raid"]],["insular-sea",["Berry Trees"]],["loop-lagoon",["Berry Trees"]],["motostoke",["Npc Trade"]]],"820":[["axews-eye",["Berry Trees"]],["ballimere-lake",["Berry Trees","Max Raid"]],["bridge-field",["Max Raid","Wanderer"]],["dyna-tree-hill",["Wanderer"]],["frostpoint-field",["Berry Trees"]],["galar-route-6",["Berry Trees"]],["galar-route-7",["Berry Trees"]],["galar-route-9",["Berry Trees"]],["giants-bed",["Max Raid","Wanderer"]],["giants-cap",["Berry Trees"]],["giants-foot",["Berry Trees","Max Raid"]],["giants-mirror",["Overworld"]],["giants-seat",["Berry Trees"]],["hammerlocke-hills",["Berry Trees"]],["lake-of-outrage",["Berry Trees"]],["loop-lagoon",["Max Raid"]],["max-lair",["Dynamax Adventure"]],["motostoke-riverbank",["Berry Trees","Max Raid"]]],"821":[["east-lake-axewell",["Max Raid"]],["galar-route-1",["Overworld"]],["galar-route-2",["Grass / Walk"]],["galar-route-3",["Grass / Walk"]],["giants-cap",["Max Raid"]],["hammerlocke-hills",["Max Raid"]],["motostoke-riverbank",["Overworld"]],["slumbering-weald",["Overworld"]]],"822":[["ballimere-lake",["Max Raid","Overworld"]],["dyna-tree-hill",["Max Raid"]],["east-lake-axewell",["Max Raid"]],["frigid-sea",["Max Raid"]],["frostpoint-field",["Max Raid"]],["galar-route-3",["Wanderer"]],["giants-bed",["Max Raid"]],["giants-cap",["Max Raid"]],["giants-mirror",["Overworld Flying"]],["hammerlocke-hills",["Max Raid","Overworld Flying"]],["motostoke-riverbank",["Grass / Walk"]]],"823":[["ballimere-lake",["Max Raid","Wanderer"]],["dusty-bowl",["Grass / Walk"]],["dyna-tree-hill",["Max Raid"]],["east-lake-axewell",["Max Raid"]],["frigid-sea",["Max Raid"]],["frostpoint-field",["Max Raid"]],["galar-route-7",["Grass / Walk"]],["galar-wild-area-max-dens",["Max Raid"]],["giants-bed",["Max Raid"]],["giants-cap",["Max Raid","Wanderer"]],["hammerlocke-hills",["Max Raid","Wanderer"]],["lake-of-outrage",["Grass / Walk"]],["motostoke-riverbank",["Wanderer"]],["north-lake-miloch",["Wanderer"]],["path-to-the-peak",["Max Raid"]],["slumbering-weald",["Grass / Walk"]],["snowslide-slope",["Max Raid"]],["watchtower-ruins",["Wanderer"]]],"824":[["bridge-field",["Max Raid"]],["challenge-beach",["Grass / Walk"]],["challenge-road",["Grass / Walk"]],["dappled-grove",["Max Raid"]],["fields-of-honor",["Grass / Walk"]],["galar-route-1",["Grass / Walk"]],["galar-route-2",["Overworld","Grass / Walk"]],["galar-wild-area-max-dens",["Max Raid"]],["giants-cap",["Overworld"]],["honeycalm-island",["Grass / Walk"]],["insular-sea",["Grass / Walk"]],["loop-lagoon",["Grass / Walk"]],["rolling-fields",["Max Raid"]],["slumbering-weald",["Grass / Walk"]],["south-lake-miloch",["Max Raid"]],["stepping-stone-sea",["Grass / Walk"]],["training-lowlands",["Max Raid","Grass / Walk"]],["workout-sea",["Grass / Walk"]]],"825":[["bridge-field",["Max Raid"]],["dappled-grove",["Max Raid"]],["fields-of-honor",["Max Raid"]],["forest-of-focus",["Max Raid"]],["galar-route-5",["Grass / Walk"]],["giants-cap",["Overworld","Grass / Walk"]],["giants-mirror",["Grass / Walk"]],["rolling-fields",["Max Raid"]],["south-lake-miloch",["Max Raid"]],["stony-wilderness",["Grass / Walk"]],["training-lowlands",["Max Raid"]],["workout-sea",["Max Raid"]]],"826":[["bridge-field",["Max Raid"]],["dappled-grove",["Max Raid"]],["fields-of-honor",["Max Raid"]],["forest-of-focus",["Max Raid"]],["galar-wild-area-max-dens",["Max Raid"]],["giants-cap",["Wanderer"]],["lake-of-outrage",["Grass / Walk"]],["max-lair",["Dynamax Adventure"]],["rolling-fields",["Max Raid"]],["slumbering-weald",["Grass / Walk"]],["south-lake-miloch",["Max Raid"]],["training-lowlands",["Max Raid"]],["workout-sea",["Max Raid"]]],"827":[["bridge-field",["Max Raid"]],["dusty-bowl",["Max Raid","Overworld"]],["galar-route-1",["Overworld"]],["galar-route-2",["Overworld"]],["giants-mirror",["Max Raid","Overworld"]],["stony-wilderness",["Max Raid","Overworld"]],["west-lake-axewell",["Max Raid"]]],"828":[["bridge-field",["Max Raid","Grass / Walk"]],["challenge-road",["Max Raid"]],["dusty-bowl",["Max Raid"]],["frigid-sea",["Max Raid"]],["frostpoint-field",["Max Raid"]],["galar-route-7",["Overworld"]],["galar-route-9",["Grass / Walk"]],["giants-bed",["Max Raid"]],["giants-foot",["Max Raid"]],["giants-mirror",["Max Raid"]],["hammerlocke-hills",["Grass / Walk"]],["honeycalm-sea",["Max Raid"]],["max-lair",["Dynamax Adventure"]],["snowslide-slope",["Max Raid"]],["soothing-wetlands",["Max Raid"]],["south-lake-miloch",["Wanderer"]],["stony-wilderness",["Max Raid","Grass / Walk"]],["west-lake-axewell",["Max Raid"]]],"829":[["ballimere-lake",["Max Raid","Grass / Walk"]],["bridge-field",["Max Raid"]],["crown-shrine",["Max Raid"]],["dappled-grove",["Max Raid"]],["galar-route-2",["Grass / Walk"]],["galar-route-3",["Overworld"]],["giants-foot",["Max Raid"]],["giants-mirror",["Max Raid"]],["motostoke-riverbank",["Overworld"]],["slippery-slope",["Max Raid"]],["stony-wilderness",["Max Raid"]]],"830":[["ballimere-lake",["Max Raid","Wanderer"]],["bridge-field",["Max Raid"]],["crown-shrine",["Max Raid"]],["dappled-grove",["Max Raid"]],["dusty-bowl",["Grass / Walk"]],["galar-route-5",["Static"]],["giants-cap",["Grass / Walk"]],["giants-foot",["Max Raid"]],["giants-mirror",["Max Raid"]],["max-lair",["Dynamax Adventure"]],["motostoke-riverbank",["Wanderer"]],["slippery-slope",["Max Raid"]],["stony-wilderness",["Max Raid","Grass / Walk"]]],"831":[["ballimere-lake",["Max Raid"]],["bridge-field",["Max Raid"]],["east-lake-axewell",["Max Raid"]],["frostpoint-field",["Grass / Walk"]],["galar-route-1",["Overworld"]],["galar-route-4",["Grass / Walk"]],["galar-wild-area-max-dens",["Max Raid"]],["giants-bed",["Max Raid","Grass / Walk"]],["giants-foot",["Max Raid"]],["motostoke-riverbank",["Max Raid","Overworld"]],["rolling-fields",["Max Raid"]],["slippery-slope",["Max Raid","Grass / Walk"]],["snowslide-slope",["Grass / Walk"]],["stony-wilderness",["Max Raid"]],["three-point-pass",["Grass / Walk"]]],"832":[["ballimere-lake",["Max Raid"]],["bridge-field",["Max Raid"]],["dusty-bowl",["Grass / Walk"]],["east-lake-axewell",["Max Raid"]],["fields-of-honor",["Max Raid"]],["frostpoint-field",["Wanderer"]],["galar-wild-area-max-dens",["Max Raid"]],["giants-bed",["Max Raid","Overworld"]],["giants-foot",["Max Raid"]],["hammerlocke-hills",["Grass / Walk"]],["insular-sea",["Max Raid"]],["max-lair",["Dynamax Adventure"]],["motostoke-riverbank",["Max Raid","Grass / Walk"]],["rolling-fields",["Max Raid","Wanderer"]],["slippery-slope",["Max Raid","Wanderer"]],["snowslide-slope",["Wanderer"]],["soothing-wetlands",["Max Raid"]],["stepping-stone-sea",["Max Raid"]]],"833":[["bridge-field",["Max Raid"]],["challenge-beach",["Max Raid"]],["courageous-cavern",["Max Raid","Overworld"]],["dusty-bowl",["Max Raid"]],["east-lake-axewell",["Max Raid"]],["forest-of-focus",["Max Raid"]],["galar-mine-no-2",["Overworld"]],["galar-route-2",["Overworld","Grass / Walk"]],["galar-route-4",["Bubbling Spot"]],["galar-route-5",["Bubbling Spot"]],["galar-wild-area-max-dens",["Max Raid"]],["giants-cap",["Max Raid","Overworld"]],["giants-mirror",["Max Raid","Overworld"]],["hulbury",["Bubbling Spot"]],["lake-of-outrage",["Max Raid"]],["motostoke",["Bubbling Spot"]],["motostoke-outskirts",["Grass / Walk"]],["motostoke-riverbank",["Overworld"]]],"834":[["bridge-field",["Bubbling Spot","Max Raid"]],["challenge-beach",["Max Raid","Wanderer"]],["courageous-cavern",["Max Raid","Wanderer"]],["dusty-bowl",["Max Raid","Grass / Walk"]],["fields-of-honor",["Wanderer"]],["forest-of-focus",["Max Raid"]],["galar-mine-no-2",["Static"]],["galar-route-2",["Static"]],["galar-route-6",["Bubbling Spot"]],["giants-cap",["Wanderer"]],["giants-mirror",["Bubbling Spot","Max Raid"]],["lake-of-outrage",["Max Raid","Grass / Walk"]],["loop-lagoon",["Wanderer"]],["max-lair",["Dynamax Adventure"]],["soothing-wetlands",["Max Raid","Wanderer"]],["south-lake-miloch",["Max Raid"]],["west-lake-axewell",["Max Raid","Wanderer"]]],"835":[["ballimere-lake",["Grass / Walk"]],["galar-route-2",["Overworld","Static"]],["galar-route-4",["Overworld"]],["giants-mirror",["Max Raid","Overworld"]],["lake-of-outrage",["Max Raid"]],["motostoke-riverbank",["Max Raid","Overworld"]],["stony-wilderness",["Overworld"]]],"836":[["ballimere-lake",["Max Raid","Wanderer"]],["challenge-beach",["Max Raid"]],["dusty-bowl",["Grass / Walk"]],["fields-of-honor",["Max Raid"]],["forest-of-focus",["Max Raid"]],["frigid-sea",["Max Raid"]],["frostpoint-field",["Max Raid"]],["giants-bed",["Max Raid"]],["giants-mirror",["Max Raid"]],["honeycalm-sea",["Max Raid"]],["lake-of-outrage",["Max Raid","Grass / Walk"]],["max-lair",["Dynamax Adventure"]],["motostoke-riverbank",["Max Raid","Grass / Walk"]],["north-lake-miloch",["Wanderer"]],["three-point-pass",["Max Raid"]]],"837":[["ballimere-lake",["Max Raid"]],["dusty-bowl",["Max Raid"]],["galar-mine",["Overworld"]],["galar-route-3",["Overworld"]],["giants-bed",["Max Raid"]],["giants-cap",["Overworld","Overworld Dirt"]],["giants-seat",["Max Raid"]],["motostoke-riverbank",["Overworld"]],["rolling-fields",["Max Raid"]],["slippery-slope",["Max Raid"]],["snowslide-slope",["Max Raid"]],["stony-wilderness",["Max Raid"]]],"838":[["ballimere-lake",["Max Raid","Overworld"]],["bridge-field",["Grass / Walk"]],["dusty-bowl",["Max Raid"]],["frigid-sea",["Max Raid"]],["frostpoint-field",["Max Raid"]],["galar-mine",["Wanderer"]],["giants-bed",["Max Raid"]],["giants-cap",["Max Raid","Overworld"]],["giants-seat",["Max Raid"]],["lakeside-cave",["Overworld"]],["max-lair",["Dynamax Adventure"]],["rolling-fields",["Max Raid"]],["slippery-slope",["Max Raid"]],["snowslide-slope",["Max Raid"]],["stony-wilderness",["Max Raid","Grass / Walk"]]],"839":[["ballimere-lake",["Max Raid","Wanderer"]],["dusty-bowl",["Max Raid","Grass / Walk"]],["frigid-sea",["Max Raid"]],["frostpoint-field",["Max Raid"]],["giants-bed",["Max Raid"]],["giants-cap",["Wanderer"]],["giants-seat",["Max Raid"]],["lake-of-outrage",["Grass / Walk"]],["lakeside-cave",["Wanderer"]],["max-lair",["Dynamax Adventure"]],["rolling-fields",["Max Raid"]],["slippery-slope",["Max Raid"]],["snowslide-slope",["Max Raid"]],["stony-wilderness",["Max Raid"]]],"840":[["axews-eye",["Max Raid"]],["bridge-field",["Max Raid"]],["challenge-beach",["Berry Trees"]],["dappled-grove",["Max Raid"]],["dusty-bowl",["Grass / Walk"]],["fields-of-honor",["Berry Trees"]],["forest-of-focus",["Berry Trees"]],["galar-route-5",["Grass / Walk"]],["giants-mirror",["Max Raid","Grass / Walk"]],["honeycalm-sea",["Max Raid"]],["insular-sea",["Berry Trees"]],["loop-lagoon",["Berry Trees","Max Raid"]],["rolling-fields",["Max Raid"]],["soothing-wetlands",["Berry Trees"]],["stepping-stone-sea",["Berry Trees"]],["stony-wilderness",["Max Raid","Grass / Walk"]],["training-lowlands",["Berry Trees"]],["workout-sea",["Berry Trees","Max Raid"]]],"841":[["axews-eye",["Max Raid"]],["bridge-field",["Max Raid"]],["dappled-grove",["Max Raid"]],["giants-mirror",["Max Raid"]],["honeycalm-sea",["Max Raid"]],["loop-lagoon",["Max Raid"]],["stepping-stone-sea",["Berry Trees"]],["stony-wilderness",["Max Raid"]],["workout-sea",["Max Raid"]]],"842":[["axews-eye",["Max Raid"]],["bridge-field",["Max Raid"]],["dappled-grove",["Max Raid"]],["giants-mirror",["Max Raid"]],["honeycalm-sea",["Max Raid"]],["loop-lagoon",["Max Raid"]],["stepping-stone-sea",["Berry Trees"]],["stony-wilderness",["Max Raid"]],["workout-sea",["Max Raid"]]],"843":[["challenge-road",["Grass / Walk"]],["dusty-bowl",["Max Raid"]],["forest-of-focus",["Overworld"]],["galar-route-6",["Grass / Walk"]],["potbottom-desert",["Overworld"]],["training-lowlands",["Overworld"]]],"844":[["challenge-beach",["Max Raid"]],["courageous-cavern",["Max Raid"]],["dusty-bowl",["Max Raid","Wanderer"]],["galar-route-8",["Grass / Walk"]],["lake-of-outrage",["Grass / Walk"]],["max-lair",["Dynamax Adventure"]],["potbottom-desert",["Max Raid","Wanderer"]],["stepping-stone-sea",["Max Raid"]]],"845":[["axews-eye",["Wanderer"]],["bridge-field",["Overworld"]],["challenge-beach",["Max Raid","Wanderer"]],["courageous-cavern",["Max Raid"]],["forest-of-focus",["Max Raid","Wanderer"]],["galar-route-9",["Grass / Walk"]],["giants-cap",["Max Raid"]],["hammerlocke-hills",["Max Raid"]],["lake-of-outrage",["Grass / Walk"]],["max-lair",["Dynamax Adventure"]],["soothing-wetlands",["Max Raid"]],["stony-wilderness",["Overworld"]],["training-lowlands",["Overworld Water"]]],"846":[["bridge-field",["Max Raid"]],["challenge-beach",["Max Raid"]],["courageous-cavern",["Max Raid"]],["east-lake-axewell",["Max Raid"]],["forest-of-focus",["Bubbling Spot","Max Raid"]],["galar-route-2",["Bubbling Spot","Overworld Water"]],["giants-cap",["Max Raid"]],["giants-mirror",["Max Raid"]],["hulbury",["Bubbling Spot"]],["lake-of-outrage",["Max Raid"]],["motostoke-riverbank",["Overworld Water"]],["north-lake-miloch",["Max Raid"]],["soothing-wetlands",["Max Raid"]],["south-lake-miloch",["Max Raid"]],["training-lowlands",["Overworld Water"]],["west-lake-axewell",["Max Raid"]]],"847":[["bridge-field",["Max Raid"]],["challenge-beach",["Max Raid","Wanderer Water"]],["courageous-cavern",["Max Raid"]],["dusty-bowl",["Bubbling Spot"]],["forest-of-focus",["Max Raid","Wanderer Water"]],["galar-route-2",["Overworld Water"]],["lake-of-outrage",["Bubbling Spot","Max Raid"]],["max-lair",["Dynamax Adventure"]],["motostoke-riverbank",["Bubbling Spot"]],["north-lake-miloch",["Max Raid"]],["soothing-wetlands",["Max Raid"]],["south-lake-miloch",["Max Raid"]],["training-lowlands",["Wanderer Water"]]],"848":[["bridge-field",["Overworld"]],["east-lake-axewell",["Max Raid"]],["galar-route-5",["Gift"]],["galar-route-7",["Grass / Walk"]],["giants-cap",["Max Raid","Grass / Walk"]],["giants-mirror",["Max Raid"]],["hammerlocke-hills",["Max Raid","Grass / Walk"]],["lake-of-outrage",["Max Raid"]],["motostoke-riverbank",["Max Raid","Overworld"]],["north-lake-miloch",["Max Raid"]],["stony-wilderness",["Overworld"]]],"849":[["ballimere-lake",["Max Raid"]],["east-lake-axewell",["Max Raid"]],["frigid-sea",["Max Raid"]],["frostpoint-field",["Max Raid"]],["giants-bed",["Max Raid"]],["giants-cap",["Max Raid"]],["giants-mirror",["Max Raid"]],["hammerlocke-hills",["Max Raid"]],["lake-of-outrage",["Max Raid"]],["max-lair",["Dynamax Adventure"]],["motostoke-riverbank",["Max Raid"]],["north-lake-miloch",["Max Raid"]],["three-point-pass",["Max Raid"]]],"850":[["ballimere-lake",["Max Raid"]],["dusty-bowl",["Max Raid"]],["galar-route-3",["Grass / Walk"]],["galar-wild-area-max-dens",["Max Raid"]],["giants-bed",["Max Raid"]],["giants-cap",["Max Raid"]],["giants-foot",["Grass / Walk"]],["hammerlocke-hills",["Max Raid"]],["lake-of-outrage",["Max Raid"]],["motostoke",["Wanderer"]],["snowslide-slope",["Max Raid"]],["stony-wilderness",["Max Raid"]]],"851":[["ballimere-lake",["Max Raid"]],["dusty-bowl",["Max Raid"]],["giants-bed",["Max Raid"]],["giants-cap",["Max Raid"]],["giants-foot",["Wanderer"]],["hammerlocke-hills",["Max Raid"]],["lake-of-outrage",["Max Raid"]],["max-lair",["Dynamax Adventure"]],["snowslide-slope",["Max Raid"]],["stony-wilderness",["Max Raid"]]],"852":[["challenge-beach",["Max Raid"]],["challenge-road",["Max Raid"]],["courageous-cavern",["Overworld Water"]],["dusty-bowl",["Max Raid"]],["fields-of-honor",["Max Raid"]],["galar-route-9",["Overworld"]],["honeycalm-sea",["Max Raid"]],["loop-lagoon",["Grass / Walk"]],["north-lake-miloch",["Max Raid"]]],"853":[["challenge-beach",["Max Raid"]],["challenge-road",["Max Raid"]],["dusty-bowl",["Max Raid"]],["fields-of-honor",["Max Raid"]],["galar-route-9",["Wanderer Water"]],["honeycalm-sea",["Max Raid"]],["lake-of-outrage",["Wanderer"]],["loop-lagoon",["Wanderer"]],["max-lair",["Dynamax Adventure"]],["north-lake-miloch",["Max Raid"]],["west-lake-axewell",["Wanderer Water"]]],"854":[["ballimere-lake",["Max Raid"]],["giants-bed",["Max Raid"]],["giants-mirror",["Max Raid"]],["glimwood-tangle",["Overworld"]],["old-cemetery",["Max Raid","Grass / Walk"]],["south-lake-miloch",["Max Raid"]],["stony-wilderness",["Max Raid"]],["watchtower-ruins",["Max Raid"]]],"855":[["ballimere-lake",["Max Raid"]],["giants-bed",["Max Raid"]],["giants-mirror",["Max Raid"]],["max-lair",["Dynamax Adventure"]],["old-cemetery",["Max Raid","Wanderer"]],["south-lake-miloch",["Max Raid"]],["stony-wilderness",["Max Raid"]],["watchtower-ruins",["Max Raid"]]],"856":[["ballimere-lake",["Max Raid","Grass / Walk"]],["bridge-field",["Max Raid"]],["frigid-sea",["Max Raid","Grass / Walk"]],["frostpoint-field",["Max Raid","Grass / Walk"]],["giants-bed",["Max Raid","Grass / Walk"]],["giants-foot",["Grass / Walk"]],["hammerlocke-hills",["Max Raid","Grass / Walk"]],["motostoke-outskirts",["Overworld"]],["motostoke-riverbank",["Max Raid"]],["old-cemetery",["Grass / Walk"]],["slippery-slope",["Grass / Walk"]],["snowslide-slope",["Max Raid"]],["stony-wilderness",["Max Raid","Overworld"]],["stow-on-side",["Npc Trade"]],["three-point-pass",["Grass / Walk"]],["watchtower-ruins",["Max Raid"]]],"857":[["ballimere-lake",["Max Raid","Overworld"]],["bridge-field",["Max Raid"]],["dusty-bowl",["Grass / Walk"]],["frigid-sea",["Max Raid","Overworld"]],["frostpoint-field",["Max Raid","Overworld"]],["giants-bed",["Max Raid","Overworld"]],["giants-foot",["Overworld"]],["glimwood-tangle",["Overworld"]],["hammerlocke-hills",["Max Raid"]],["motostoke-riverbank",["Max Raid"]],["old-cemetery",["Overworld"]],["slippery-slope",["Wanderer"]],["snowslide-slope",["Max Raid"]],["stony-wilderness",["Max Raid"]],["three-point-pass",["Overworld"]],["watchtower-ruins",["Max Raid"]]],"858":[["ballimere-lake",["Max Raid","Wanderer"]],["bridge-field",["Max Raid"]],["frigid-sea",["Max Raid","Wanderer"]],["frostpoint-field",["Max Raid","Wanderer"]],["giants-bed",["Max Raid","Wanderer"]],["hammerlocke-hills",["Max Raid"]],["lake-of-outrage",["Wanderer"]],["max-lair",["Dynamax Adventure"]],["motostoke-riverbank",["Max Raid"]],["snowslide-slope",["Max Raid"]],["stony-wilderness",["Max Raid"]],["watchtower-ruins",["Max Raid"]]],"859":[["bridge-field",["Max Raid"]],["dusty-bowl",["Max Raid"]],["frigid-sea",["Max Raid"]],["frostpoint-field",["Max Raid"]],["giants-bed",["Max Raid"]],["giants-foot",["Max Raid"]],["giants-mirror",["Max Raid","Grass / Walk"]],["glimwood-tangle",["Wanderer"]],["hammerlocke-hills",["Max Raid","Grass / Walk"]],["lake-of-outrage",["Max Raid"]],["motostoke-outskirts",["Grass / Walk"]],["rolling-fields",["Max Raid"]],["slippery-slope",["Overworld"]],["snowslide-slope",["Max Raid"]],["stony-wilderness",["Grass / Walk"]],["stow-on-side",["Npc Trade"]]],"860":[["bridge-field",["Max Raid"]],["dusty-bowl",["Max Raid"]],["frigid-sea",["Max Raid"]],["frostpoint-field",["Max Raid"]],["giants-bed",["Max Raid","Overworld"]],["giants-foot",["Max Raid","Overworld"]],["giants-mirror",["Max Raid"]],["glimwood-tangle",["Overworld"]],["hammerlocke-hills",["Max Raid"]],["lake-of-outrage",["Max Raid"]],["rolling-fields",["Max Raid"]],["snowslide-slope",["Max Raid","Overworld"]]],"861":[["bridge-field",["Max Raid"]],["dusty-bowl",["Max Raid"]],["frigid-sea",["Max Raid"]],["frostpoint-field",["Max Raid"]],["giants-bed",["Max Raid","Wanderer"]],["giants-foot",["Max Raid"]],["giants-mirror",["Max Raid"]],["hammerlocke-hills",["Max Raid"]],["lake-of-outrage",["Max Raid","Grass / Walk"]],["max-lair",["Dynamax Adventure"]],["rolling-fields",["Max Raid"]],["slippery-slope",["Wanderer"]],["snowslide-slope",["Max Raid","Wanderer"]],["stony-wilderness",["Wanderer"]]],"862":[["ballimere-lake",["Wanderer"]],["bridge-field",["Max Raid","Wanderer"]],["dusty-bowl",["Max Raid"]],["frigid-sea",["Max Raid"]],["frostpoint-field",["Max Raid"]],["galar-route-2",["Static"]],["giants-bed",["Max Raid","Wanderer"]],["giants-foot",["Max Raid"]],["giants-mirror",["Max Raid"]],["lake-of-outrage",["Grass / Walk"]],["max-lair",["Dynamax Adventure"]],["snowslide-slope",["Max Raid"]],["stony-wilderness",["Max Raid"]],["west-lake-axewell",["Max Raid"]]],"863":[["brawlers-cave",["Max Raid"]],["courageous-cavern",["Max Raid"]],["dusty-bowl",["Max Raid"]],["frigid-sea",["Max Raid"]],["galar-route-7",["Overworld"]],["galar-route-9",["Grass / Walk"]],["giants-bed",["Max Raid"]],["giants-mirror",["Wanderer"]],["giants-seat",["Max Raid"]],["lake-of-outrage",["Grass / Walk"]],["max-lair",["Dynamax Adventure"]],["path-to-the-peak",["Max Raid"]],["snowslide-slope",["Max Raid"]],["stepping-stone-sea",["Max Raid"]],["stony-wilderness",["Max Raid"]]],"864":[["ballimere-lake",["Max Raid"]],["challenge-beach",["Max Raid"]],["courageous-cavern",["Max Raid"]],["frigid-sea",["Max Raid"]],["giants-foot",["Max Raid"]],["giants-mirror",["Max Raid"]],["old-cemetery",["Max Raid"]],["slippery-slope",["Max Raid"]],["south-lake-miloch",["Max Raid"]],["stepping-stone-sea",["Max Raid"]],["stony-wilderness",["Max Raid"]],["watchtower-ruins",["Max Raid"]]],"865":[["ballimere-lake",["Max Raid"]],["challenge-beach",["Max Raid"]],["challenge-road",["Max Raid"]],["dusty-bowl",["Max Raid"]],["fields-of-honor",["Max Raid"]],["frigid-sea",["Max Raid"]],["frostpoint-field",["Max Raid"]],["giants-bed",["Max Raid"]],["honeycalm-sea",["Max Raid"]],["north-lake-miloch",["Max Raid"]],["snowslide-slope",["Max Raid"]],["stony-wilderness",["Max Raid"]]],"866":[["ballimere-lake",["Max Raid"]],["dusty-bowl",["Max Raid"]],["giants-bed",["Max Raid"]],["giants-cap",["Max Raid"]],["giants-seat",["Max Raid"]],["hammerlocke-hills",["Max Raid"]],["motostoke-riverbank",["Max Raid"]],["path-to-the-peak",["Max Raid"]],["snowslide-slope",["Max Raid"]],["stony-wilderness",["Max Raid"]],["watchtower-ruins",["Max Raid"]]],"867":[["bridge-field",["Max Raid"]],["dusty-bowl",["Max Raid"]],["giants-mirror",["Max Raid"]],["rolling-fields",["Max Raid"]],["south-lake-miloch",["Max Raid"]],["stony-wilderness",["Max Raid"]],["watchtower-ruins",["Max Raid"]]],"868":[["bridge-field",["Max Raid","Grass / Walk"]],["galar-route-4",["Grass / Walk"]],["giants-mirror",["Grass / Walk"]],["lake-of-outrage",["Max Raid"]]],"869":[["ballimere-lake",["Max Raid"]],["bridge-field",["Max Raid"]],["giants-bed",["Max Raid"]],["lake-of-outrage",["Max Raid"]],["max-lair",["Dynamax Adventure"]],["old-cemetery",["Max Raid"]]],"870":[["ballimere-lake",["Max Raid"]],["challenge-beach",["Max Raid"]],["challenge-road",["Max Raid"]],["dusty-bowl",["Max Raid"]],["fields-of-honor",["Max Raid"]],["frigid-sea",["Max Raid"]],["frostpoint-field",["Max Raid"]],["galar-route-8",["Grass / Walk"]],["giants-bed",["Max Raid"]],["honeycalm-sea",["Max Raid"]],["lake-of-outrage",["Grass / Walk"]],["max-lair",["Dynamax Adventure"]],["north-lake-miloch",["Max Raid"]],["rolling-fields",["Max Raid"]],["snowslide-slope",["Max Raid"]],["stony-wilderness",["Max Raid"]]],"871":[["ballimere-lake",["Max Raid"]],["challenge-beach",["Max Raid"]],["courageous-cavern",["Overworld"]],["fields-of-honor",["Max Raid"]],["forest-of-focus",["Max Raid"]],["frigid-sea",["Max Raid","Overworld"]],["frostpoint-field",["Max Raid"]],["galar-route-9",["Grass / Walk"]],["giants-bed",["Max Raid"]],["giants-mirror",["Max Raid"]],["honeycalm-sea",["Max Raid"]],["lake-of-outrage",["Max Raid"]],["loop-lagoon",["Wanderer"]],["max-lair",["Dynamax Adventure"]],["motostoke-riverbank",["Max Raid"]],["three-point-pass",["Max Raid"]]],"872":[["galar-route-10",["Grass / Walk"]],["galar-route-8",["Grass / Walk"]],["giants-cap",["Max Raid"]],["hammerlocke-hills",["Max Raid"]],["lake-of-outrage",["Grass / Walk"]],["path-to-the-peak",["Overworld"]],["slippery-slope",["Grass / Walk"]],["snowslide-slope",["Overworld"]],["stony-wilderness",["Max Raid"]]],"873":[["frigid-sea",["Max Raid"]],["giants-bed",["Max Raid"]],["giants-cap",["Max Raid"]],["hammerlocke-hills",["Max Raid"]],["max-lair",["Dynamax Adventure"]],["path-to-the-peak",["Overworld"]],["slippery-slope",["Max Raid"]],["snowslide-slope",["Max Raid"]],["stony-wilderness",["Max Raid"]]],"874":[["ballimere-lake",["Max Raid"]],["galar-route-10",["Grass / Walk"]],["giants-bed",["Max Raid","Wanderer"]],["giants-foot",["Overworld"]],["giants-seat",["Max Raid"]],["lake-of-outrage",["Grass / Walk"]],["rolling-fields",["Max Raid"]],["slippery-slope",["Max Raid"]],["snowslide-slope",["Max Raid"]],["stony-wilderness",["Max Raid"]]],"875":[["dusty-bowl",["Max Raid"]],["frigid-sea",["Max Raid","Overworld"]],["galar-route-10",["Grass / Walk"]],["giants-bed",["Max Raid"]],["giants-cap",["Max Raid"]],["giants-seat",["Max Raid"]],["hammerlocke-hills",["Max Raid"]],["lake-of-outrage",["Grass / Walk"]],["stony-wilderness",["Max Raid"]]],"876":[["ballimere-lake",["Max Raid","Wanderer"]],["bridge-field",["Max Raid"]],["challenge-beach",["Max Raid"]],["east-lake-axewell",["Max Raid"]],["giants-bed",["Max Raid"]],["glimwood-tangle",["Overworld"]],["hammerlocke-hills",["Max Raid"]],["lake-of-outrage",["Grass / Walk"]],["max-lair",["Dynamax Adventure"]],["motostoke-riverbank",["Max Raid"]],["path-to-the-peak",["Max Raid"]],["rolling-fields",["Max Raid"]],["snowslide-slope",["Max Raid"]],["soothing-wetlands",["Max Raid"]],["stepping-stone-sea",["Max Raid"]],["stony-wilderness",["Max Raid"]],["training-lowlands",["Max Raid"]]],"877":[["ballimere-lake",["Wanderer"]],["challenge-beach",["Max Raid","Overworld"]],["fields-of-honor",["Max Raid"]],["forest-of-focus",["Max Raid"]],["galar-route-7",["Overworld"]],["galar-route-9",["Grass / Walk"]],["giants-mirror",["Max Raid"]],["honeycalm-sea",["Max Raid"]],["lake-of-outrage",["Max Raid","Overworld"]],["max-lair",["Dynamax Adventure"]],["motostoke-riverbank",["Max Raid"]]],"878":[["bridge-field",["Overworld"]],["dusty-bowl",["Max Raid"]],["giants-foot",["Grass / Walk"]],["giants-seat",["Max Raid"]]],"879":[["dusty-bowl",["Max Raid"]],["frigid-sea",["Max Raid"]],["giants-bed",["Max Raid"]],["giants-foot",["Overworld"]],["giants-seat",["Max Raid"]],["hammerlocke-hills",["Wanderer"]],["lake-of-outrage",["Overworld"]],["max-lair",["Dynamax Adventure"]],["path-to-the-peak",["Max Raid"]],["snowslide-slope",["Max Raid"]]],"880":[["galar-route-6",["Gift"]],["snowslide-slope",["Max Raid"]]],"881":[["galar-route-6",["Gift"]],["snowslide-slope",["Max Raid"]]],"882":[["galar-route-6",["Gift"]],["snowslide-slope",["Max Raid"]]],"883":[["galar-route-6",["Gift"]],["snowslide-slope",["Max Raid"]]],"884":[["ballimere-lake",["Max Raid"]],["dusty-bowl",["Max Raid"]],["frigid-sea",["Max Raid"]],["galar-route-10",["Overworld"]],["giants-bed",["Max Raid"]],["giants-seat",["Max Raid","Wanderer"]],["lake-of-outrage",["Grass / Walk"]],["max-lair",["Dynamax Adventure"]],["path-to-the-peak",["Max Raid"]],["stony-wilderness",["Max Raid"]],["three-point-pass",["Max Raid"]],["wyndon",["Npc Trade"]]],"885":[["axews-eye",["Max Raid"]],["ballimere-lake",["Max Raid"]],["frigid-sea",["Max Raid"]],["giants-foot",["Max Raid"]],["lake-of-outrage",["Grass / Walk"]],["old-cemetery",["Max Raid"]],["rolling-fields",["Max Raid"]],["slippery-slope",["Max Raid"]]],"886":[["axews-eye",["Max Raid"]],["ballimere-lake",["Max Raid"]],["frigid-sea",["Max Raid"]],["giants-foot",["Max Raid"]],["lake-of-outrage",["Overworld"]],["max-lair",["Dynamax Adventure"]],["old-cemetery",["Max Raid","Overworld"]],["rolling-fields",["Max Raid"]],["slippery-slope",["Max Raid"]]],"887":[["axews-eye",["Max Raid"]],["ballimere-lake",["Max Raid"]],["frigid-sea",["Max Raid"]],["giants-foot",["Max Raid"]],["old-cemetery",["Max Raid","Wanderer"]],["rolling-fields",["Max Raid"]],["slippery-slope",["Max Raid"]],["three-point-pass",["Wanderer"]]],"888":[["energy-plant",["Static"]]],"889":[["energy-plant",["Static"]]],"890":[["energy-plant",["Static"]]],"891":[["master-dojo",["Gift"]]],"894":[["split-decision-ruins",["Static"]]],"895":[["split-decision-ruins",["Static"]]],"896":[["crown-shrine",["Static"]]],"897":[["crown-shrine",["Static"]]],"898":[["crown-shrine",["Static"]]]}};
+
+</script>
+  <script>
 /* ============================================================================
    DEXORA — Constants, Type Chart, Regions & Battle Move Catalog
    ============================================================================ */
@@ -5016,6 +5397,593 @@ window.SPECIAL_FORMS = {"mega":{"3":[{"id":10033,"n":"Mega Venusaur","t":["grass
 </script>
   <script>
 /* ============================================================================
+   DEXORA — Interactive Origin-Region Encounter Maps
+   Renders 9 stylized cartographic SVG maps (Kanto through Paldea) with exact
+   PokéAPI origin-region encounter pins, starter labs, evolution fallbacks,
+   and Paldea Scarlet & Violet habitat guides.
+   ============================================================================ */
+
+(function () {
+  const { REGIONS, formatSlug, escapeHtml } = window.DEX_CONST;
+
+  const STARTER_TOWNS = {
+    1: 'pallet-town', 4: 'pallet-town', 7: 'pallet-town',
+    152: 'new-bark-town', 155: 'new-bark-town', 158: 'new-bark-town',
+    252: 'littleroot-town', 255: 'littleroot-town', 258: 'littleroot-town',
+    387: 'twinleaf-town', 390: 'twinleaf-town', 393: 'twinleaf-town',
+    495: 'nuvema-town', 498: 'nuvema-town', 501: 'nuvema-town',
+    650: 'aquacorde-town', 653: 'aquacorde-town', 656: 'aquacorde-town',
+    722: 'iki-town', 725: 'iki-town', 728: 'iki-town',
+    810: 'postwick', 813: 'postwick', 816: 'postwick',
+    906: 'cabo-poco', 909: 'cabo-poco', 912: 'cabo-poco',
+  };
+
+  // Iconic Gen 1-8 special landmarks for non-wild legendaries/mythicals/gifts/fossils
+  const SPECIAL_LANDMARKS = {
+    133: [['celadon-city', ['Gift (Celadon Mansion)']]],
+    137: [['celadon-city', ['Gift (Game Corner)']]],
+    138: [['cinnabar-island', ['Revive Helix Fossil']]],
+    140: [['cinnabar-island', ['Revive Dome Fossil']]],
+    142: [['cinnabar-island', ['Revive Old Amber']]],
+    150: [['cerulean-cave', ['Static Encounter']]],
+    151: [['pallet-town', ['Mythical Event']]],
+    251: [['ilex-forest', ['Shrine Event']]],
+    345: [['hoenn-route-111', ['Root Fossil (Mirage Tower)']]],
+    347: [['hoenn-route-111', ['Claw Fossil (Mirage Tower)']]],
+    385: [['mossdeep-space-center', ['Mythical Event']]],
+    386: [['sky-pillar', ['Mythical Event']]],
+    408: [['oreburgh-city', ['Skull Fossil (Underground)']]],
+    410: [['oreburgh-city', ['Armor Fossil (Underground)']]],
+    442: [['sinnoh-route-209', ['Hallowed Tower (Odd Keystone)']]],
+    490: [['sunyshore-city', ['Special Egg Event']]],
+    491: [['newmoon-island', ['Member Card Event']]],
+    492: [['flower-paradise', ['Oak’s Letter Event']]],
+    493: [['sinnoh-hall-of-origin-1', ['Azure Flute Event']]],
+    494: [['liberty-garden', ['Liberty Pass Event']]],
+    647: [['moor-of-icirrus', ['Mythical Event']]],
+    648: [['castelia-city', ['Mythical Event']]],
+    649: [['p2-laboratory', ['Mythical Event']]],
+    719: [['glittering-cave', ['Mythical Event']]],
+    720: [['team-flare-secret-hq', ['Mythical Event']]],
+    721: [['kalos-route-14', ['Mythical Event']]],
+    785: [['ruins-of-conflict', ['Guardian Static']]],
+    786: [['ruins-of-life', ['Guardian Static']]],
+    787: [['ruins-of-abundance', ['Guardian Static']]],
+    788: [['ruins-of-hope', ['Guardian Static']]],
+    789: [['lake-of-the-sunne', ['Special Gift']]],
+    791: [['altar-of-the-sunne', ['Story Legendary']]],
+    792: [['altar-of-the-moone', ['Story Legendary']]],
+    800: [['ten-carat-hill', ['Post-Game Legendary']]],
+    801: [['hauoli-city', ['QR Scan Gift']]],
+    802: [['mt-lanakila', ['Mythical Event']]],
+    807: [['hauoli-city', ['Mythical Event']]],
+    888: [['slumbering-weald', ['Story Legendary']]],
+    889: [['slumbering-weald', ['Story Legendary']]],
+    890: [['energy-plant', ['Story Legendary']]],
+    891: [['master-dojo', ['Isle of Armor Gift']]],
+    892: [['master-dojo', ['Tower of Two Fists']]],
+    893: [['forest-of-focus', ['Mythical Event']]],
+    894: [['split-decision-ruins', ['Crown Tundra Temple']]],
+    895: [['split-decision-ruins', ['Crown Tundra Temple']]],
+    896: [['crown-shrine', ['Crown Tundra Story']]],
+    897: [['crown-shrine', ['Crown Tundra Story']]],
+    898: [['crown-shrine', ['Crown Tundra Story']]],
+  };
+
+  // Curated Paldea (Gen 9) locations for notable species (PokéAPI lacks Gen 9 encounter rows)
+  const PALDEA_EXACT = {
+    984: [['area-zero', ['Paradox (Scarlet)']], ['asado-desert', ['Titan Spot']]],
+    985: [['area-zero', ['Paradox (Scarlet)']]],
+    986: [['area-zero', ['Paradox (Scarlet)']]],
+    987: [['area-zero', ['Paradox (Scarlet)']]],
+    988: [['area-zero', ['Paradox (Scarlet)']]],
+    989: [['area-zero', ['Paradox (Scarlet)']]],
+    990: [['area-zero', ['Paradox (Violet)']], ['asado-desert', ['Titan Spot']]],
+    991: [['area-zero', ['Paradox (Violet)']]],
+    992: [['area-zero', ['Paradox (Violet)']]],
+    993: [['area-zero', ['Paradox (Violet)']]],
+    994: [['area-zero', ['Paradox (Violet)']]],
+    995: [['area-zero', ['Paradox (Violet)']]],
+    1001: [['south-province-area-one', ['Grasswither Shrine']]],
+    1002: [['west-province-area-one', ['Icerend Shrine']]],
+    1003: [['casseroya-lake', ['Groundblight Shrine']]],
+    1004: [['north-province-area-two', ['Firescourge Shrine']]],
+    1005: [['area-zero', ['Paradox (Scarlet)']]],
+    1006: [['area-zero', ['Paradox (Violet)']]],
+    1007: [['cabo-poco', ['Story Partner (Scarlet)']], ['area-zero', ['Bottom Cave']]],
+    1008: [['cabo-poco', ['Story Partner (Violet)']], ['area-zero', ['Bottom Cave']]],
+    1009: [['area-zero', ['Tera Raid Event']]],
+    1010: [['area-zero', ['Tera Raid Event']]],
+    1020: [['area-zero', ['Indigo Disk Event']]],
+    1021: [['area-zero', ['Indigo Disk Event']]],
+    1022: [['area-zero', ['Indigo Disk Event']]],
+    1023: [['area-zero', ['Indigo Disk Event']]],
+    1024: [['area-zero', ['Underdepths Story']]],
+  };
+
+  function getPaldeaBiomeFallback(p) {
+    const t0 = p.t[0];
+    const map = {
+      water: [['casseroya-lake', ['Lake & Shore']], ['south-province-area-six', ['Coastal']]],
+      ice: [['glaseado-mountain', ['Snowy Peaks']]],
+      ground: [['asado-desert', ['Desert']], ['east-province-area-three', ['Badlands']]],
+      rock: [['east-province-area-three', ['Mines & Cliffs']], ['dalizapa-passage', ['Caves']]],
+      grass: [['tagtree-thicket', ['Woodland']], ['south-province-area-three', ['Fields']]],
+      bug: [['tagtree-thicket', ['Forest']], ['south-province-area-one', ['Meadows']]],
+      poison: [['tagtree-thicket', ['Thicket']], ['west-province-area-two', ['Riverside']]],
+      fire: [['east-province-area-three', ['Volcanic / Arid']], ['south-province-area-four', ['Cliffs']]],
+      dragon: [['north-province-area-one', ['Mountain Ridge']], ['casseroya-lake', ['Islands']]],
+      steel: [['east-province-area-three', ['Quarries']], ['north-province-area-two', ['Highlands']]],
+      electric: [['east-province-area-two', ['Coastal Plains']], ['west-province-area-one', ['Hills']]],
+      fairy: [['north-province-area-three', ['Flower Fields']], ['south-province-area-two', ['Grassland']]],
+      psychic: [['dalizapa-passage', ['Mountain Path']], ['east-province-area-one', ['Plains']]],
+      ghost: [['glaseado-mountain', ['Night Ruins']], ['south-province-area-five', ['Wetlands']]],
+      dark: [['north-province-area-two', ['Bamboo & Cliffs']], ['west-province-area-three', ['Mountains']]],
+      fighting: [['north-province-area-two', ['Highlands']], ['west-province-area-one', ['Trails']]],
+      flying: [['south-province-area-two', ['Open Skies']], ['north-province-area-one', ['Cliffs']]],
+      normal: [['los-platos', ['Starting Fields']], ['south-province-area-one', ['Meadows']]],
+    };
+    return map[t0] || [['south-province-area-one', ['Paldea Fields']]];
+  }
+
+  // Stylized cartographic SVG layers (viewBox 0 0 600 380) for all 9 regions
+  const REGION_SVGS = {
+    1: {
+      name: 'Kanto',
+      markup: `
+        <path class="rm-land" d="M72 92 L124 72 L226 68 L302 58 L382 64 L424 102 L428 190 L404 256 L364 282 L274 282 L226 276 L194 268 L138 268 L98 258 L62 230 L64 166 Z" />
+        <path class="rm-land" d="M148 296 L186 296 L192 326 L154 330 Z" />
+        <path class="rm-land" d="M210 302 L242 302 L240 326 L210 324 Z" />
+        <path class="rm-ridge" d="M220 96 L266 96 M366 116 L396 138 M96 102 L120 130" />
+        <path class="rm-water-patch" d="M254 276 Q290 296 340 278" />
+        <rect class="rm-inset-box" x="454" y="206" width="128" height="156" rx="10" />
+        <text class="rm-inset-label" x="518" y="220" text-anchor="middle">SEVII ISLANDS</text>
+        <path class="rm-land" d="M472 234 L506 226 L510 258 L474 268 Z" />
+        <path class="rm-land" d="M518 232 L536 236 L534 264 L516 262 Z" />
+        <path class="rm-land" d="M542 238 L566 244 L562 268 L540 264 Z" />
+        <path class="rm-land" d="M474 284 L498 286 L496 312 L474 310 Z" />
+        <path class="rm-land" d="M512 282 L540 288 L538 320 L512 316 Z" />
+        <path class="rm-land" d="M548 282 L568 292 L566 322 L544 318 Z" />
+        <path class="rm-land" d="M484 326 L526 328 L522 350 L482 346 Z" />
+        <path class="rm-land" d="M544 334 L562 334 L560 350 L544 348 Z" />
+        <text class="rm-city-label" x="168" y="108" text-anchor="middle">Pewter</text>
+        <text class="rm-city-label" x="310" y="102" text-anchor="middle">Cerulean</text>
+        <text class="rm-city-label" x="310" y="160" text-anchor="middle">Saffron</text>
+        <text class="rm-city-label" x="262" y="158" text-anchor="middle">Celadon</text>
+        <text class="rm-city-label" x="168" y="244" text-anchor="middle">Pallet</text>
+        <text class="rm-city-label" x="264" y="260" text-anchor="middle">Fuchsia</text>
+        <text class="rm-city-label" x="310" y="204" text-anchor="middle">Vermilion</text>
+        <text class="rm-city-label" x="388" y="182" text-anchor="middle">Lavender</text>
+        <text class="rm-city-label" x="168" y="344" text-anchor="middle">Cinnabar</text>
+      `
+    },
+    2: {
+      name: 'Johto',
+      markup: `
+        <path class="rm-land" d="M126 112 L212 96 L310 66 L418 76 L486 112 L538 176 L536 226 L494 282 L414 294 L352 296 L320 318 L242 320 L194 300 L186 244 L156 206 L112 192 Z" />
+        <path class="rm-land" d="M52 190 L98 190 L102 288 L56 290 Z" />
+        <path class="rm-land" d="M98 286 L128 284 L126 312 L96 310 Z" />
+        <circle class="rm-lake" cx="356" cy="80" r="14" />
+        <path class="rm-ridge" d="M494 176 L532 210 M402 106 L432 132 M296 118 L324 134" />
+        <text class="rm-city-label" x="244" y="120" text-anchor="middle">Ecruteak</text>
+        <text class="rm-city-label" x="356" y="62" text-anchor="middle">Lake of Rage</text>
+        <text class="rm-city-label" x="448" y="124" text-anchor="middle">Blackthorn</text>
+        <text class="rm-city-label" x="210" y="224" text-anchor="middle">Goldenrod</text>
+        <text class="rm-city-label" x="344" y="178" text-anchor="middle">Violet</text>
+        <text class="rm-city-label" x="132" y="170" text-anchor="middle">Olivine</text>
+        <text class="rm-city-label" x="78" y="262" text-anchor="middle">Cianwood</text>
+        <text class="rm-city-label" x="266" y="314" text-anchor="middle">Azalea</text>
+        <text class="rm-city-label" x="468" y="256" text-anchor="middle">New Bark</text>
+        <text class="rm-city-label" x="518" y="190" text-anchor="middle">Mt. Silver</text>
+      `
+    },
+    3: {
+      name: 'Hoenn',
+      markup: `
+        <path class="rm-land" d="M54 96 L144 76 L246 86 L342 104 L416 118 L404 166 L362 198 L286 218 L242 222 L222 276 L192 298 L142 302 L94 274 L54 246 Z" />
+        <path class="rm-land" d="M84 316 L132 316 L128 348 L82 346 Z" />
+        <path class="rm-land" d="M474 150 L526 148 L528 184 L478 186 Z" />
+        <path class="rm-land" d="M482 114 L516 114 L512 138 L484 136 Z" />
+        <circle class="rm-land" cx="426" cy="216" r="24" />
+        <circle class="rm-lake" cx="426" cy="216" r="10" />
+        <path class="rm-land" d="M332 280 L372 280 L368 306 L332 304 Z" />
+        <path class="rm-land" d="M522 216 L556 220 L554 276 L520 272 Z" />
+        <path class="rm-land" d="M500 314 L542 314 L538 340 L498 338 Z" />
+        <path class="rm-land" d="M268 326 L306 326 L304 348 L268 348 Z" />
+        <path class="rm-ridge" d="M168 124 L196 156 M268 140 L300 116" />
+        <text class="rm-city-label" x="68" y="176" text-anchor="middle">Rustboro</text>
+        <text class="rm-city-label" x="206" y="186" text-anchor="middle">Mauville</text>
+        <text class="rm-city-label" x="286" y="102" text-anchor="middle">Fortree</text>
+        <text class="rm-city-label" x="376" y="124" text-anchor="middle">Lilycove</text>
+        <text class="rm-city-label" x="498" y="198" text-anchor="middle">Mossdeep</text>
+        <text class="rm-city-label" x="426" y="252" text-anchor="middle">Sootopolis</text>
+        <text class="rm-city-label" x="162" y="316" text-anchor="middle">Littleroot</text>
+        <text class="rm-city-label" x="108" y="362" text-anchor="middle">Dewford</text>
+        <text class="rm-city-label" x="536" y="290" text-anchor="middle">Ever Grande</text>
+      `
+    },
+    4: {
+      name: 'Sinnoh',
+      markup: `
+        <path class="rm-land" d="M166 138 L224 62 L294 52 L318 118 L340 166 L396 184 L456 176 L478 214 L452 284 L388 308 L296 312 L252 342 L176 346 L118 326 L122 282 L68 272 L66 238 L128 228 L142 182 Z" />
+        <path class="rm-land" d="M362 66 L456 54 L496 92 L488 148 L412 146 L362 124 Z" />
+        <path class="rm-land" d="M78 156 L114 156 L112 192 L78 190 Z" />
+        <path class="rm-land" d="M62 118 L86 118 L84 140 L62 138 Z" />
+        <path class="rm-ridge" d="M242 98 L254 252 M234 146 L264 166" />
+        <circle class="rm-lake" cx="126" cy="314" r="9" />
+        <circle class="rm-lake" cx="238" cy="76" r="9" />
+        <circle class="rm-lake" cx="380" cy="260" r="11" />
+        <text class="rm-city-label" x="268" y="46" text-anchor="middle">Snowpoint</text>
+        <text class="rm-city-label" x="204" y="156" text-anchor="middle">Eterna</text>
+        <text class="rm-city-label" x="286" y="222" text-anchor="middle">Hearthome</text>
+        <text class="rm-city-label" x="156" y="250" text-anchor="middle">Jubilife</text>
+        <text class="rm-city-label" x="86" y="246" text-anchor="middle">Canalave</text>
+        <text class="rm-city-label" x="146" y="340" text-anchor="middle">Twinleaf</text>
+        <text class="rm-city-label" x="328" y="302" text-anchor="middle">Pastoria</text>
+        <text class="rm-city-label" x="428" y="274" text-anchor="middle">Sunyshore</text>
+        <text class="rm-city-label" x="442" y="48" text-anchor="middle">Stark Mt.</text>
+      `
+    },
+    5: {
+      name: 'Unova',
+      markup: `
+        <path class="rm-land" d="M64 218 L118 212 L124 124 L176 58 L314 54 L418 68 L516 58 L528 118 L518 190 L476 238 L496 314 L416 336 L342 292 L316 244 L298 296 L264 294 L252 246 L232 240 L206 286 L152 302 L72 288 Z" />
+        <path class="rm-land" d="M218 304 L246 304 L244 328 L218 326 Z" />
+        <path class="rm-ridge" d="M180 106 L216 126 M442 170 L476 196 M244 210 L276 226" />
+        <text class="rm-city-label" x="292" y="304" text-anchor="middle">Castelia</text>
+        <text class="rm-city-label" x="292" y="168" text-anchor="middle">Nimbasa</text>
+        <text class="rm-city-label" x="174" y="168" text-anchor="middle">Driftveil</text>
+        <text class="rm-city-label" x="134" y="118" text-anchor="middle">Mistralton</text>
+        <text class="rm-city-label" x="206" y="70" text-anchor="middle">Icirrus</text>
+        <text class="rm-city-label" x="310" y="70" text-anchor="middle">Opelucid</text>
+        <text class="rm-city-label" x="498" y="60" text-anchor="middle">Humilau</text>
+        <text class="rm-city-label" x="472" y="136" text-anchor="middle">Undella</text>
+        <text class="rm-city-label" x="466" y="320" text-anchor="middle">Nuvema</text>
+        <text class="rm-city-label" x="86" y="278" text-anchor="middle">Aspertia</text>
+      `
+    },
+    6: {
+      name: 'Kalos',
+      markup: `
+        <path class="rm-land" d="M126 154 L168 82 L292 64 L416 86 L496 168 L472 262 L394 316 L296 328 L194 300 L122 232 Z" />
+        <circle class="rm-lake" cx="164" cy="96" r="14" />
+        <path class="rm-ridge" d="M352 94 L402 110 M442 162 L472 198 M296 168 L226 112 M296 168 L366 118 M296 168 L224 238 M296 168 L372 236 M296 168 L296 290" />
+        <circle class="rm-landmark-dot" cx="296" cy="168" r="10" />
+        <text class="rm-city-label" x="296" y="152" text-anchor="middle">Lumiose</text>
+        <text class="rm-city-label" x="296" y="308" text-anchor="middle">Aquacorde</text>
+        <text class="rm-city-label" x="146" y="200" text-anchor="middle">Cyllage</text>
+        <text class="rm-city-label" x="166" y="76" text-anchor="middle">Azure Bay</text>
+        <text class="rm-city-label" x="374" y="80" text-anchor="middle">Frost Cavern</text>
+        <text class="rm-city-label" x="454" y="242" text-anchor="middle">Victory Rd.</text>
+      `
+    },
+    7: {
+      name: 'Alola',
+      markup: `
+        <path class="rm-land" d="M84 106 L156 96 L176 144 L148 186 L92 178 L78 136 Z" />
+        <path class="rm-land" d="M232 76 L334 62 L366 116 L338 158 L254 148 L226 112 Z" />
+        <path class="rm-land" d="M404 94 L506 88 L528 154 L496 196 L418 190 L398 142 Z" />
+        <path class="rm-land" d="M312 272 L408 242 L456 286 L432 332 L334 328 Z" />
+        <rect class="rm-land" x="276" y="176" width="44" height="28" rx="6" />
+        <text class="rm-city-label" x="128" y="84" text-anchor="middle">Melemele</text>
+        <text class="rm-city-label" x="298" y="52" text-anchor="middle">Akala</text>
+        <text class="rm-city-label" x="466" y="78" text-anchor="middle">Ula’ula</text>
+        <text class="rm-city-label" x="382" y="346" text-anchor="middle">Poni</text>
+        <text class="rm-city-label" x="298" y="218" text-anchor="middle">Aether</text>
+      `
+    },
+    8: {
+      name: 'Galar',
+      markup: `
+        <path class="rm-land" d="M214 48 L334 46 L352 104 L378 158 L352 224 L336 298 L314 352 L218 352 L208 286 L168 184 L194 114 Z" />
+        <rect class="rm-inset-box" x="434" y="78" width="142" height="128" rx="10" />
+        <text class="rm-inset-label" x="505" y="92" text-anchor="middle">ISLE OF ARMOR</text>
+        <path class="rm-land" d="M454 114 L526 106 L552 146 L526 184 L462 178 L448 144 Z" />
+        <rect class="rm-inset-box" x="434" y="226" width="142" height="136" rx="10" />
+        <text class="rm-inset-label" x="505" y="240" text-anchor="middle">CROWN TUNDRA</text>
+        <path class="rm-land" d="M452 258 L536 254 L554 316 L514 348 L466 334 L450 296 Z" />
+        <path class="rm-ridge" d="M226 160 L262 160 M284 72 L322 100" />
+        <text class="rm-city-label" x="274" y="38" text-anchor="middle">Wyndon</text>
+        <text class="rm-city-label" x="276" y="218" text-anchor="middle">Motostoke</text>
+        <text class="rm-city-label" x="276" y="266" text-anchor="middle">Wild Area</text>
+        <text class="rm-city-label" x="274" y="366" text-anchor="middle">Postwick</text>
+        <text class="rm-city-label" x="358" y="196" text-anchor="middle">Hulbury</text>
+      `
+    },
+    9: {
+      name: 'Paldea',
+      markup: `
+        <path class="rm-land" d="M138 92 L264 56 L422 68 L482 128 L466 236 L396 314 L298 332 L182 308 L122 224 Z" />
+        <circle class="rm-crater" cx="298" cy="190" r="36" />
+        <circle class="rm-lake" cx="190" cy="114" r="22" />
+        <path class="rm-ridge" d="M254 106 L342 106 M276 92 L318 92" />
+        <text class="rm-city-label" x="298" y="194" text-anchor="middle">Area Zero</text>
+        <text class="rm-city-label" x="298" y="84" text-anchor="middle">Glaseado</text>
+        <text class="rm-city-label" x="190" y="150" text-anchor="middle">Casseroya</text>
+        <text class="rm-city-label" x="148" y="202" text-anchor="middle">Asado</text>
+        <text class="rm-city-label" x="298" y="250" text-anchor="middle">Mesagoza</text>
+        <text class="rm-city-label" x="288" y="346" text-anchor="middle">Cabo Poco</text>
+        <text class="rm-city-label" x="380" y="156" text-anchor="middle">Tagtree</text>
+      `
+    }
+  };
+
+  function getData() {
+    return window.REGION_MAPS_DATA || { coords: {}, encounters: {} };
+  }
+
+  function formatLocationLabel(slug) {
+    if (!slug) return 'Unknown';
+    return slug
+      .replace(/^(kanto|johto|hoenn|sinnoh|unova|kalos|alola|galar)-/, '')
+      .replace(/--/g, ' — ')
+      .split('-')
+      .map(w => {
+        if (w === 'ss') return 'S.S.';
+        if (w === 'mt') return 'Mt.';
+        if (w === 'p2') return 'P2';
+        if (w === 'ns') return "N’s";
+        if (w === 'no') return 'No.';
+        return w.charAt(0).toUpperCase() + w.slice(1);
+      })
+      .join(' ');
+  }
+
+  function resolveHabitat(p, byId) {
+    const { encounters } = getData();
+    const key = String(p.id);
+    const regionId = (p.g >= 1 && p.g <= 9) ? p.g : 1;
+    const regionName = (REGIONS[regionId] && REGIONS[regionId].name) || 'Origin Region';
+
+    // 1. Real PokéAPI wild encounters in origin region
+    if (encounters[key] && encounters[key].length) {
+      return {
+        regionId,
+        regionName,
+        mode: 'wild',
+        sourceLabel: `PokéAPI · ${regionName} wild encounters`,
+        summary: `Found in ${encounters[key].length} ${encounters[key].length === 1 ? 'location' : 'locations'} across ${regionName}.`,
+        entries: encounters[key],
+        preEvo: null
+      };
+    }
+
+    // 2. Starter Pokémon (Gen 1–9)
+    if (STARTER_TOWNS[p.id]) {
+      return {
+        regionId,
+        regionName,
+        mode: 'starter',
+        sourceLabel: `${regionName} Starter`,
+        summary: `Chosen as a starter partner in ${formatLocationLabel(STARTER_TOWNS[p.id])}.`,
+        entries: [[STARTER_TOWNS[p.id], ['Starter Gift']]],
+        preEvo: null
+      };
+    }
+
+    // 3. Curated Paldea exact landmarks (Paradoxes, Treasures of Ruin, Koraidon/Miraidon, Terapagos)
+    if (PALDEA_EXACT[p.id]) {
+      return {
+        regionId: 9,
+        regionName: 'Paldea',
+        mode: 'special',
+        sourceLabel: 'Scarlet & Violet · Paldea guide',
+        summary: `Notable habitat & story encounter spots in Paldea.`,
+        entries: PALDEA_EXACT[p.id],
+        preEvo: null
+      };
+    }
+
+    // 4. Special Gen 1-8 landmarks (Fossils, Legendaries, Mythicals, Gifts)
+    if (SPECIAL_LANDMARKS[p.id]) {
+      return {
+        regionId,
+        regionName,
+        mode: 'special',
+        sourceLabel: `${regionName} special encounter`,
+        summary: `Not found in standard wild grass — obtained via special encounter, fossil revival, or event in ${regionName}.`,
+        entries: SPECIAL_LANDMARKS[p.id],
+        preEvo: null
+      };
+    }
+
+    // 5. Walk up evolution chain to find where to catch pre-evolution in origin region
+    let cur = p;
+    let guard = 0;
+    while (cur && cur.pf && guard < 4) {
+      const parent = byId.get(cur.pf);
+      if (!parent) break;
+      const pk = String(parent.id);
+      if (encounters[pk] && encounters[pk].length) {
+        const pRegId = (parent.g >= 1 && parent.g <= 9) ? parent.g : regionId;
+        const pRegName = (REGIONS[pRegId] && REGIONS[pRegId].name) || regionName;
+        return {
+          regionId: pRegId,
+          regionName: pRegName,
+          mode: 'evo',
+          sourceLabel: `Evolution · showing ${parent.n} habitats`,
+          summary: `No wild spawns in ${regionName}. Evolve from ${parent.n} (dashed amber pins below).`,
+          entries: encounters[pk],
+          preEvo: parent
+        };
+      }
+      if (STARTER_TOWNS[parent.id]) {
+        const pRegId = (parent.g >= 1 && parent.g <= 9) ? parent.g : regionId;
+        const pRegName = (REGIONS[pRegId] && REGIONS[pRegId].name) || regionName;
+        return {
+          regionId: pRegId,
+          regionName: pRegName,
+          mode: 'evo',
+          sourceLabel: `Starter evolution · ${pRegName}`,
+          summary: `Evolve from starter ${parent.n}, received in ${formatLocationLabel(STARTER_TOWNS[parent.id])}.`,
+          entries: [[STARTER_TOWNS[parent.id], ['Starter Gift']]],
+          preEvo: parent
+        };
+      }
+      cur = parent;
+      guard++;
+    }
+
+    // 6. Gen 9 Paldea biome guide fallback (PokéAPI lacks Gen 9 encounter rows yet)
+    if (p.g === 9) {
+      return {
+        regionId: 9,
+        regionName: 'Paldea',
+        mode: 'biome',
+        sourceLabel: 'Scarlet & Violet · biome guide',
+        summary: `PokéAPI has not indexed exact Paldea spawns yet — showing typical ${p.t.map(formatSlug).join('/')} habitat zones in Paldea.`,
+        entries: getPaldeaBiomeFallback(p),
+        preEvo: null
+      };
+    }
+
+    // 7. Truly no wild origin-region spawns (e.g., Hisui-exclusive evolutions / event-only)
+    return {
+      regionId,
+      regionName,
+      mode: 'none',
+      sourceLabel: `${regionName} · Special / Evolution`,
+      summary: `Not found in standard wild encounters in ${regionName}. Typically obtained through special evolution, Hisui transfer, trade, or event.`,
+      entries: [],
+      preEvo: null
+    };
+  }
+
+  function renderRegionMapHtml(p, byId) {
+    const { coords } = getData();
+    const hab = resolveHabitat(p, byId);
+    const regSvg = REGION_SVGS[hab.regionId] || REGION_SVGS[1];
+    const validEntries = hab.entries.filter(([slug]) => Array.isArray(coords[slug]));
+    const isDashed = hab.mode === 'evo' || hab.mode === 'biome';
+
+    const pinsHtml = validEntries.map(([slug, methods], idx) => {
+      const [x, y] = coords[slug];
+      const label = formatLocationLabel(slug);
+      const methodStr = (methods && methods.length) ? methods.join(', ') : '';
+      return `
+        <g class="rm-pin${isDashed ? ' is-alt' : ''}" data-pin-idx="${idx}" transform="translate(${x}, ${y})" role="button" tabindex="0" aria-label="${escapeHtml(label)}${methodStr ? ` (${escapeHtml(methodStr)})` : ''}">
+          <circle class="rm-pin-pulse" r="10" />
+          <circle class="rm-pin-ring" r="7" />
+          <circle class="rm-pin-core" r="3.6" />
+        </g>`;
+    }).join('');
+
+    const visibleChips = validEntries.slice(0, 12);
+    const extraCount = validEntries.length - visibleChips.length;
+
+    const chipsHtml = validEntries.length ? `
+      <div class="rm-chips" data-rm-chips>
+        ${validEntries.map(([slug, methods], idx) => {
+          const label = formatLocationLabel(slug);
+          const methodStr = (methods && methods.length) ? methods[0] : '';
+          const hiddenCls = idx >= 12 ? ' is-extra' : '';
+          return `
+            <button class="rm-chip${isDashed ? ' is-alt' : ''}${hiddenCls}" type="button" data-pin-idx="${idx}">
+              <span class="rm-chip-dot" aria-hidden="true"></span>
+              <span class="rm-chip-name">${escapeHtml(label)}</span>
+              ${methodStr ? `<span class="rm-chip-method">${escapeHtml(methodStr)}</span>` : ''}
+            </button>`;
+        }).join('')}
+        ${extraCount > 0 ? `<button class="rm-chip-more" type="button" data-rm-more>+${extraCount} more</button>` : ''}
+      </div>` : '';
+
+    const preEvoBtn = hab.preEvo
+      ? `<button class="rm-evo-jump" type="button" data-rm-evo="${hab.preEvo.id}">View ${escapeHtml(hab.preEvo.n)} →</button>`
+      : '';
+
+    const defaultTip = validEntries.length
+      ? `${formatLocationLabel(validEntries[0][0])}${validEntries[0][1]?.length ? ` · ${validEntries[0][1].join(', ')}` : ''}`
+      : `${hab.regionName} Region`;
+
+    return `
+      <div class="detail-block rm-block" data-rm-root>
+        <h4 class="rm-heading">
+          <span>Where to Find in ${escapeHtml(hab.regionName)}</span>
+          <span class="rm-source-tag">${escapeHtml(hab.sourceLabel)}</span>
+        </h4>
+        <div class="rm-summary-row">
+          <p class="rm-summary">${escapeHtml(hab.summary)}</p>
+          ${preEvoBtn}
+        </div>
+        <div class="rm-canvas-wrap">
+          <svg class="rm-svg" viewBox="0 0 600 380" role="img" aria-label="Map of ${escapeHtml(hab.regionName)} showing where to find ${escapeHtml(p.n)}">
+            <g class="rm-grid" aria-hidden="true">
+              <line x1="0" y1="95" x2="600" y2="95" />
+              <line x1="0" y1="190" x2="600" y2="190" />
+              <line x1="0" y1="285" x2="600" y2="285" />
+              <line x1="150" y1="0" x2="150" y2="380" />
+              <line x1="300" y1="0" x2="300" y2="380" />
+              <line x1="450" y1="0" x2="450" y2="380" />
+            </g>
+            ${regSvg.markup}
+            <g class="rm-compass" transform="translate(34, 38)" aria-hidden="true">
+              <circle r="15" />
+              <path d="M0 -10 L3.5 0 L0 10 L-3.5 0 Z" class="rm-compass-n" />
+              <text y="-19" text-anchor="middle">N</text>
+            </g>
+            <g class="rm-pins">${pinsHtml}</g>
+          </svg>
+          <div class="rm-tooltip" data-rm-tip>${escapeHtml(defaultTip)}</div>
+        </div>
+        ${chipsHtml}
+      </div>`;
+  }
+
+  function bindRegionMapInteractions(container, onJumpEvo) {
+    const root = container.querySelector('[data-rm-root]');
+    if (!root) return;
+    const tip = root.querySelector('[data-rm-tip]');
+    const pins = Array.from(root.querySelectorAll('.rm-pin'));
+    const chips = Array.from(root.querySelectorAll('.rm-chip'));
+    const moreBtn = root.querySelector('[data-rm-more]');
+    const evoBtn = root.querySelector('[data-rm-evo]');
+
+    const activate = (idx) => {
+      pins.forEach(pin => pin.classList.toggle('is-active', pin.dataset.pinIdx === String(idx)));
+      chips.forEach(ch => ch.classList.toggle('is-active', ch.dataset.pinIdx === String(idx)));
+      const target = pins.find(pin => pin.dataset.pinIdx === String(idx));
+      if (target && tip) {
+        tip.textContent = target.getAttribute('aria-label') || '';
+      }
+    };
+
+    pins.forEach(pin => {
+      const idx = pin.dataset.pinIdx;
+      pin.addEventListener('mouseenter', () => activate(idx));
+      pin.addEventListener('click', () => activate(idx));
+      pin.addEventListener('focus', () => activate(idx));
+    });
+
+    chips.forEach(chip => {
+      const idx = chip.dataset.pinIdx;
+      chip.addEventListener('mouseenter', () => activate(idx));
+      chip.addEventListener('click', () => activate(idx));
+      chip.addEventListener('focus', () => activate(idx));
+    });
+
+    if (moreBtn) {
+      moreBtn.addEventListener('click', () => {
+        root.classList.add('is-expanded');
+        moreBtn.remove();
+      });
+    }
+
+    if (evoBtn && onJumpEvo) {
+      evoBtn.addEventListener('click', () => onJumpEvo(Number(evoBtn.dataset.rmEvo)));
+    }
+
+    if (pins.length) activate(0);
+  }
+
+  window.REGION_MAPS = {
+    renderRegionMapHtml,
+    bindRegionMapInteractions
+  };
+})();
+
+</script>
+  <script>
+/* ============================================================================
    DEXORA — Firebase Configuration (Public Client Identifiers)
    Points at the free-tier Cloud Firestore database in project dexora-pokedex-4173.
    Browser key is restricted to https://revoluschlem.github.io/* and
@@ -5033,13 +6001,13 @@ window.DEX_FIREBASE_CONFIG = {
   <script>
 /* ============================================================================
    DEXORA — Real-Time Firebase Firestore Sync Adapter
-   Syncs Link, Rylo, Daddy, and Mommy parties across separate devices using
+   Syncs Link, Rylo, Daddy, Mommy, and Big Fella parties across separate devices using
    Cloud Firestore onSnapshot listeners, with localStorage cache fallback.
    ============================================================================ */
 
 (function () {
   const SDK_VERSION = '10.14.1';
-  const ALLOWED_PROFILES = ['link', 'rylo', 'daddy', 'mommy'];
+  const ALLOWED_PROFILES = ['link', 'rylo', 'daddy', 'mommy', 'bigfella'];
 
   function hasValidConfig(cfg) {
     return !!(
@@ -5194,7 +6162,7 @@ window.DEX_FIREBASE_CONFIG = {
 </script>
   <script>
 /* ============================================================================
-   DEXORA — Trainer Profiles & Party Storage (Link, Rylo, Daddy, Mommy)
+   DEXORA — Trainer Profiles & Party Storage (Link, Rylo, Daddy, Mommy, Big Fella)
    Persists parties in Cloud Firestore (via FirestoreSync) with localStorage
    caching, max 6 Pokémon per trainer, and per-trainer rematch detection.
    ============================================================================ */
@@ -5205,7 +6173,7 @@ window.DEX_FIREBASE_CONFIG = {
   const PROFILE_KEY = 'dexora-active-profile-v1';
   const LAST_BATTLE_KEY = 'dexora-last-battle-v2';
 
-  const PROFILE_ORDER = ['link', 'rylo', 'daddy', 'mommy'];
+  const PROFILE_ORDER = ['link', 'rylo', 'daddy', 'mommy', 'bigfella'];
 
   const PROFILES = {
     link: {
@@ -5251,6 +6219,17 @@ window.DEX_FIREBASE_CONFIG = {
       tagline: 'Psychic strategist',
       pinHash: '6f1285c9951066c335cb6157a399bb49917194517e0d647daa281e19c5d3bdbe',
       sampleParty: [678, 700, 350, 196, 428, 763] // Meowstic, Sylveon, Milotic, Espeon, Lopunny, Tsareena
+    },
+    bigfella: {
+      id: 'bigfella',
+      name: 'Big Fella',
+      avatarId: 321, // Wailord
+      avatarName: 'Wailord',
+      accent: '#1E78B4',
+      accentDark: '#4EA8DE',
+      tagline: 'Water titan',
+      pinHash: '1a6c03d1447076cdc4e618785e00036b615e2b531a105c4f1365ebc7fc4fc2c9',
+      sampleParty: [321, 143, 306, 248, 389, 130] // Wailord, Snorlax, Aggron, Tyranitar, Torterra, Gyarados
     }
   };
 
@@ -5327,6 +6306,7 @@ window.DEX_FIREBASE_CONFIG = {
       rylo: [],
       daddy: [],
       mommy: [],
+      bigfella: [],
       updatedAt: null
     };
   }
@@ -8662,15 +9642,17 @@ window.DEX_FIREBASE_CONFIG = {
           ${buildEvolutionTreeHtml(p)}
         </div>
 
+        ${window.REGION_MAPS ? window.REGION_MAPS.renderRegionMapHtml(p, BY_ID) : ''}
+
         ${buildSpecialFormsHtml(p)}
 
         <div class="detail-block">
           <h4>
             <span>Latest Pokémon Cards</span>
-            <span style="font-size:0.74rem; color:var(--ink-muted); font-weight:500;">3 newest TCG releases · live via TCGdex</span>
+            <span style="font-size:0.74rem; color:var(--ink-muted); font-weight:500;">9 newest TCG releases · live via TCGdex</span>
           </h4>
           <div class="tcg-grid" id="modal-tcg-area">
-            ${[0, 1, 2].map(() => `
+            ${Array.from({ length: 9 }, () => `
               <div class="tcg-skeleton">
                 <div class="tcg-skel-art"></div>
                 <div class="tcg-skel-line"></div>
@@ -8734,6 +9716,9 @@ window.DEX_FIREBASE_CONFIG = {
       node.addEventListener('click', () => openModal(Number(node.dataset.evoId)));
     });
 
+    if (window.REGION_MAPS) {
+      window.REGION_MAPS.bindRegionMapInteractions(scroll, (evoId) => openModal(evoId));
+    }
     loadLatestTcgCards(p.id, p.n);
     loadLiveMoves(p.id);
   }
@@ -8874,12 +9859,12 @@ window.DEX_FIREBASE_CONFIG = {
         })
         .sort((a, b) => (b.releaseDate.localeCompare(a.releaseDate)) || b.id.localeCompare(a.id));
 
-      // Prefer physical TCG cards; fall back to TCG Pocket if fewer than 3 exist
+      // Prefer physical TCG cards; fall back to TCG Pocket if fewer than 9 exist
       const physical = enriched.filter(c => !c.isPocket);
       const pocket = enriched.filter(c => c.isPocket);
-      const latest = [...physical.slice(0, 3)];
-      if (latest.length < 3) {
-        latest.push(...pocket.slice(0, 3 - latest.length));
+      const latest = [...physical.slice(0, 9)];
+      if (latest.length < 9) {
+        latest.push(...pocket.slice(0, 9 - latest.length));
       }
 
       TCG_CACHE.set(id, latest);

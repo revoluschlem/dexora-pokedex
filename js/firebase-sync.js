@@ -1,12 +1,12 @@
 /* ============================================================================
    DEXORA — Real-Time Firebase Firestore Sync Adapter
-   Syncs Link, Rylo, Daddy, and Mommy parties across separate devices using
+   Syncs Link, Rylo, Daddy, Mommy, and Big Fella parties across separate devices using
    Cloud Firestore onSnapshot listeners, with localStorage cache fallback.
    ============================================================================ */
 
 (function () {
   const SDK_VERSION = '10.14.1';
-  const ALLOWED_PROFILES = ['link', 'rylo', 'daddy', 'mommy'];
+  const ALLOWED_PROFILES = ['link', 'rylo', 'daddy', 'mommy', 'bigfella'];
 
   function hasValidConfig(cfg) {
     return !!(

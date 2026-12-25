@@ -781,15 +781,17 @@
           ${buildEvolutionTreeHtml(p)}
         </div>
 
+        ${window.REGION_MAPS ? window.REGION_MAPS.renderRegionMapHtml(p, BY_ID) : ''}
+
         ${buildSpecialFormsHtml(p)}
 
         <div class="detail-block">
           <h4>
             <span>Latest Pokémon Cards</span>
-            <span style="font-size:0.74rem; color:var(--ink-muted); font-weight:500;">3 newest TCG releases · live via TCGdex</span>
+            <span style="font-size:0.74rem; color:var(--ink-muted); font-weight:500;">9 newest TCG releases · live via TCGdex</span>
           </h4>
           <div class="tcg-grid" id="modal-tcg-area">
-            ${[0, 1, 2].map(() => `
+            ${Array.from({ length: 9 }, () => `
               <div class="tcg-skeleton">
                 <div class="tcg-skel-art"></div>
                 <div class="tcg-skel-line"></div>
@@ -853,6 +855,9 @@
       node.addEventListener('click', () => openModal(Number(node.dataset.evoId)));
     });
 
+    if (window.REGION_MAPS) {
+      window.REGION_MAPS.bindRegionMapInteractions(scroll, (evoId) => openModal(evoId));
+    }
     loadLatestTcgCards(p.id, p.n);
     loadLiveMoves(p.id);
   }
@@ -993,12 +998,12 @@
         })
         .sort((a, b) => (b.releaseDate.localeCompare(a.releaseDate)) || b.id.localeCompare(a.id));
 
-      // Prefer physical TCG cards; fall back to TCG Pocket if fewer than 3 exist
+      // Prefer physical TCG cards; fall back to TCG Pocket if fewer than 9 exist
       const physical = enriched.filter(c => !c.isPocket);
       const pocket = enriched.filter(c => c.isPocket);
-      const latest = [...physical.slice(0, 3)];
-      if (latest.length < 3) {
-        latest.push(...pocket.slice(0, 3 - latest.length));
+      const latest = [...physical.slice(0, 9)];
+      if (latest.length < 9) {
+        latest.push(...pocket.slice(0, 9 - latest.length));
       }
 
       TCG_CACHE.set(id, latest);

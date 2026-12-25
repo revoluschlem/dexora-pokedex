@@ -1,5 +1,5 @@
 /* ============================================================================
-   DEXORA — Trainer Profiles & Party Storage (Link, Rylo, Daddy, Mommy)
+   DEXORA — Trainer Profiles & Party Storage (Link, Rylo, Daddy, Mommy, Big Fella)
    Persists parties in Cloud Firestore (via FirestoreSync) with localStorage
    caching, max 6 Pokémon per trainer, and per-trainer rematch detection.
    ============================================================================ */
@@ -10,7 +10,7 @@
   const PROFILE_KEY = 'dexora-active-profile-v1';
   const LAST_BATTLE_KEY = 'dexora-last-battle-v2';
 
-  const PROFILE_ORDER = ['link', 'rylo', 'daddy', 'mommy'];
+  const PROFILE_ORDER = ['link', 'rylo', 'daddy', 'mommy', 'bigfella'];
 
   const PROFILES = {
     link: {
@@ -56,6 +56,17 @@
       tagline: 'Psychic strategist',
       pinHash: '6f1285c9951066c335cb6157a399bb49917194517e0d647daa281e19c5d3bdbe',
       sampleParty: [678, 700, 350, 196, 428, 763] // Meowstic, Sylveon, Milotic, Espeon, Lopunny, Tsareena
+    },
+    bigfella: {
+      id: 'bigfella',
+      name: 'Big Fella',
+      avatarId: 321, // Wailord
+      avatarName: 'Wailord',
+      accent: '#1E78B4',
+      accentDark: '#4EA8DE',
+      tagline: 'Water titan',
+      pinHash: '1a6c03d1447076cdc4e618785e00036b615e2b531a105c4f1365ebc7fc4fc2c9',
+      sampleParty: [321, 143, 306, 248, 389, 130] // Wailord, Snorlax, Aggron, Tyranitar, Torterra, Gyarados
     }
   };
 
@@ -132,6 +143,7 @@
       rylo: [],
       daddy: [],
       mommy: [],
+      bigfella: [],
       updatedAt: null
     };
   }

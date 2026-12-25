@@ -3194,6 +3194,10 @@ html[data-theme='dark'] .profile-gate::before {
   .profile-cards {
     grid-template-columns: 1fr;
   }
+  .profile-card {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
   .trainer-pill span {
     display: none;
   }
@@ -3339,23 +3343,32 @@ html[data-theme='dark'] .profile-gate::before {
   font-size: 0.94rem;
 }
 
+.profile-gate-inner {
+  max-width: 880px;
+}
+
 .profile-cards {
-  gap: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
 }
 
 .profile-card {
-  padding: 18px 20px 16px;
+  flex: 0 1 calc((100% - 28px) / 3);
+  min-width: 215px;
+  padding: 16px 18px 14px;
 }
 
 .profile-avatar-ring {
-  width: 96px;
-  height: 96px;
-  margin-bottom: 10px;
+  width: 88px;
+  height: 88px;
+  margin-bottom: 8px;
 }
 
 .profile-avatar-ring img {
-  width: 84px;
-  height: 84px;
+  width: 76px;
+  height: 76px;
 }
 
 .profile-card-name {
@@ -4218,4 +4231,366 @@ html[data-theme='dark'] .profile-gate::before {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ============================================================================
+   Interactive Origin-Region Encounter Maps
+   ============================================================================ */
+.rm-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rm-source-tag {
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.rm-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.rm-summary {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--ink-secondary);
+}
+
+.rm-evo-jump {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, #d97706 42%, var(--border));
+  background: color-mix(in srgb, #f59e0b 12%, var(--surface));
+  color: #b45309;
+  font-size: 0.74rem;
+  font-weight: 700;
+  transition: transform 0.16s var(--ease-spring), background-color 0.15s ease;
+}
+
+[data-theme="dark"] .rm-evo-jump {
+  color: #fcd34d;
+  background: color-mix(in srgb, #f59e0b 18%, var(--surface));
+}
+
+.rm-evo-jump:hover {
+  transform: translateY(-1px);
+}
+
+.rm-canvas-wrap {
+  position: relative;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: linear-gradient(180deg, #dceefb 0%, #c8e3f5 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+[data-theme="dark"] .rm-canvas-wrap {
+  background: linear-gradient(180deg, #0f1d2e 0%, #0b1624 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.rm-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 600 / 380;
+}
+
+.rm-grid line {
+  stroke: rgba(29, 78, 122, 0.1);
+  stroke-width: 1;
+  stroke-dasharray: 4 5;
+}
+
+[data-theme="dark"] .rm-grid line {
+  stroke: rgba(148, 197, 240, 0.08);
+}
+
+.rm-land {
+  fill: #e7eed8;
+  stroke: #8ea97d;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+[data-theme="dark"] .rm-land {
+  fill: #1f332c;
+  stroke: #3f6a58;
+}
+
+.rm-lake,
+.rm-water-patch {
+  fill: #b9dcf2;
+  stroke: #7db4d8;
+  stroke-width: 1.5;
+}
+
+[data-theme="dark"] .rm-lake,
+[data-theme="dark"] .rm-water-patch {
+  fill: #13283f;
+  stroke: #2c5276;
+}
+
+.rm-crater {
+  fill: #d9d1ea;
+  stroke: #8a7ab3;
+  stroke-width: 2;
+  stroke-dasharray: 5 3;
+}
+
+[data-theme="dark"] .rm-crater {
+  fill: #27213d;
+  stroke: #6e5ea3;
+}
+
+.rm-ridge {
+  fill: none;
+  stroke: rgba(100, 116, 94, 0.45);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+[data-theme="dark"] .rm-ridge {
+  stroke: rgba(148, 184, 162, 0.3);
+}
+
+.rm-inset-box {
+  fill: rgba(255, 255, 255, 0.32);
+  stroke: rgba(29, 78, 122, 0.32);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 3;
+}
+
+[data-theme="dark"] .rm-inset-box {
+  fill: rgba(15, 29, 46, 0.55);
+  stroke: rgba(148, 197, 240, 0.28);
+}
+
+.rm-inset-label {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  fill: rgba(30, 58, 90, 0.72);
+}
+
+[data-theme="dark"] .rm-inset-label {
+  fill: rgba(186, 214, 240, 0.72);
+}
+
+.rm-city-label {
+  font-family: var(--font-body);
+  font-size: 9.5px;
+  font-weight: 700;
+  fill: rgba(26, 46, 36, 0.76);
+  paint-order: stroke;
+  stroke: rgba(231, 238, 216, 0.9);
+  stroke-width: 2.5px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+[data-theme="dark"] .rm-city-label {
+  fill: rgba(226, 238, 232, 0.82);
+  stroke: rgba(15, 29, 46, 0.85);
+}
+
+.rm-landmark-dot {
+  fill: rgba(30, 58, 90, 0.16);
+  stroke: rgba(30, 58, 90, 0.4);
+  stroke-width: 1.2;
+}
+
+[data-theme="dark"] .rm-landmark-dot {
+  fill: rgba(186, 214, 240, 0.16);
+  stroke: rgba(186, 214, 240, 0.45);
+}
+
+.rm-compass circle {
+  fill: rgba(255, 255, 255, 0.65);
+  stroke: rgba(30, 58, 90, 0.3);
+  stroke-width: 1.2;
+}
+
+[data-theme="dark"] .rm-compass circle {
+  fill: rgba(15, 29, 46, 0.72);
+  stroke: rgba(186, 214, 240, 0.3);
+}
+
+.rm-compass-n {
+  fill: var(--accent);
+}
+
+.rm-compass text {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  fill: rgba(30, 58, 90, 0.72);
+}
+
+[data-theme="dark"] .rm-compass text {
+  fill: rgba(186, 214, 240, 0.78);
+}
+
+@keyframes rmPulse {
+  0% { transform: scale(0.8); opacity: 0.75; }
+  70% { transform: scale(2.05); opacity: 0; }
+  100% { transform: scale(2.05); opacity: 0; }
+}
+
+.rm-pin {
+  cursor: pointer;
+  outline: none;
+}
+
+.rm-pin-pulse {
+  fill: color-mix(in srgb, var(--m-tint, #dc2626) 55%, transparent);
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+}
+
+.rm-pin.is-active .rm-pin-pulse {
+  animation: rmPulse 1.8s ease-out infinite;
+}
+
+.rm-pin-ring {
+  fill: color-mix(in srgb, var(--m-tint, #dc2626) 24%, #ffffff);
+  stroke: var(--m-tint, #dc2626);
+  stroke-width: 2;
+  transition: transform 0.16s var(--ease-spring), stroke-width 0.16s ease;
+}
+
+.rm-pin-core {
+  fill: var(--m-tint, #dc2626);
+}
+
+.rm-pin.is-alt .rm-pin-pulse {
+  fill: rgba(245, 158, 11, 0.55);
+}
+
+.rm-pin.is-alt .rm-pin-ring {
+  fill: rgba(254, 243, 199, 0.92);
+  stroke: #d97706;
+  stroke-dasharray: 3 2;
+}
+
+.rm-pin.is-alt .rm-pin-core {
+  fill: #d97706;
+}
+
+.rm-pin.is-active .rm-pin-ring {
+  stroke-width: 2.8;
+  transform: scale(1.22);
+}
+
+.rm-tooltip {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  max-width: calc(100% - 24px);
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  border: 1px solid var(--border-strong);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--shadow-sm);
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rm-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.rm-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--surface-inset);
+  border: 1px solid var(--border);
+  font-size: 0.74rem;
+  color: var(--ink);
+  transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.14s ease;
+}
+
+.rm-chip.is-extra {
+  display: none;
+}
+
+.rm-block.is-expanded .rm-chip.is-extra {
+  display: inline-flex;
+}
+
+.rm-chip:hover,
+.rm-chip.is-active {
+  border-color: var(--m-tint, var(--accent));
+  background: color-mix(in srgb, var(--m-tint, var(--accent)) 10%, var(--surface));
+  transform: translateY(-1px);
+}
+
+.rm-chip.is-alt:hover,
+.rm-chip.is-alt.is-active {
+  border-color: #d97706;
+  background: color-mix(in srgb, #f59e0b 14%, var(--surface));
+}
+
+.rm-chip-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--m-tint, var(--accent));
+  flex-shrink: 0;
+}
+
+.rm-chip.is-alt .rm-chip-dot {
+  background: #d97706;
+}
+
+.rm-chip-name {
+  font-weight: 600;
+}
+
+.rm-chip-method {
+  font-size: 0.68rem;
+  color: var(--ink-muted);
+}
+
+.rm-chip-more {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: transparent;
+  border: 1px dashed var(--border-strong);
+  font-size: 0.73rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+.rm-chip-more:hover {
+  border-color: var(--ink-secondary);
+  color: var(--ink);
+}
+
 
