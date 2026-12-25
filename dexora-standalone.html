@@ -1,19 +1,24 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="light" class="site-locked">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dexora — Interactive National Pokédex (All 1,025 Pokémon)</title>
-  <meta name="description" content="Explore every Pokémon from Kanto to Paldea. Searchable National Pokédex with base stats, evolution chains, Pokémon of the Day, and an interactive Who Would Win battle predictor with a 10-second animated battle simulator." />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Ccircle cx='18' cy='18' r='16' fill='%23fff' stroke='%2314161a' stroke-width='2.4'/%3E%3Cpath d='M2 18a16 16 0 0 1 32 0H2Z' fill='%23c83b2e'/%3E%3Cpath d='M2 18h32' stroke='%2314161a' stroke-width='2.4'/%3E%3Ccircle cx='18' cy='18' r='5.5' fill='%23fff' stroke='%2314161a' stroke-width='2.4'/%3E%3Ccircle cx='18' cy='18' r='2.2' fill='%2314161a'/%3E%3C/svg%3E" />
+  <title>Protected</title>
+  <link id="site-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='11' width='16' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E" />
 
-  <!-- Prevent theme flash -->
+  <!-- Prevent theme flash & hide site contents completely until password is verified -->
+  <style>
+    html.site-locked body > *:not(#site-gate) { display: none !important; }
+  </style>
   <script>
     (function () {
       try {
         var saved = localStorage.getItem('dexora-theme');
         var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
         document.documentElement.setAttribute('data-theme', saved || (prefersDark ? 'dark' : 'light'));
+        if (sessionStorage.getItem('site-access-granted-v1') === '1') {
+          document.documentElement.classList.remove('site-locked');
+        }
       } catch (e) {}
     })();
   </script>
@@ -4619,12 +4624,457 @@ html[data-theme='dark'] .profile-gate::before {
   color: var(--ink);
 }
 
+/* ============================================================================
+   Unbranded Full-Site Password Gate
+   ============================================================================ */
+.site-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: #f5f6f8;
+  color: #111827;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  transition: opacity 0.2s ease;
+}
+
+.site-gate[hidden] {
+  display: none !important;
+}
+
+[data-theme="dark"] .site-gate {
+  background: #0f1115;
+  color: #f3f4f6;
+}
+
+.site-gate.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.site-gate-card {
+  width: min(380px, 100%);
+  padding: 36px 28px 30px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.08);
+  text-align: center;
+}
+
+[data-theme="dark"] .site-gate-card {
+  background: #171a21;
+  border-color: #262b36;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.48);
+}
+
+@keyframes siteGateShake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-7px); }
+  40%, 80% { transform: translateX(7px); }
+}
+
+.site-gate-card.is-shake {
+  animation: siteGateShake 0.34s ease;
+}
+
+.site-gate-icon {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 16px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f1f3f5;
+  color: #374151;
+}
+
+[data-theme="dark"] .site-gate-icon {
+  background: #232833;
+  color: #d1d5db;
+}
+
+.site-gate-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.site-gate-title {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: inherit;
+}
+
+.site-gate-sub {
+  margin: 6px 0 22px;
+  font-size: 0.9rem;
+  color: #6b7280;
+}
+
+[data-theme="dark"] .site-gate-sub {
+  color: #9ca3af;
+}
+
+.site-gate-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.site-gate-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.site-gate-input {
+  width: 100%;
+  height: 46px;
+  padding: 0 44px 0 14px;
+  border-radius: 10px;
+  border: 1px solid #d1d5db;
+  background: #ffffff;
+  color: #111827;
+  font-size: 0.96rem;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+[data-theme="dark"] .site-gate-input {
+  border-color: #343b49;
+  background: #101319;
+  color: #f3f4f6;
+}
+
+.site-gate-input:focus {
+  border-color: #374151;
+  box-shadow: 0 0 0 3px rgba(55, 65, 81, 0.14);
+}
+
+[data-theme="dark"] .site-gate-input:focus {
+  border-color: #9ca3af;
+  box-shadow: 0 0 0 3px rgba(156, 163, 175, 0.16);
+}
+
+.site-gate-input.is-error {
+  border-color: #dc2626;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.14);
+}
+
+.site-gate-eye {
+  position: absolute;
+  right: 8px;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #6b7280;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.site-gate-eye:hover {
+  color: #111827;
+  background: #f3f4f6;
+}
+
+[data-theme="dark"] .site-gate-eye {
+  color: #9ca3af;
+}
+
+[data-theme="dark"] .site-gate-eye:hover {
+  color: #f3f4f6;
+  background: #232833;
+}
+
+.site-gate-eye svg {
+  width: 18px;
+  height: 18px;
+}
+
+.site-gate-eye .eye-closed {
+  display: none;
+}
+
+.site-gate-eye.is-showing .eye-open {
+  display: none;
+}
+
+.site-gate-eye.is-showing .eye-closed {
+  display: block;
+}
+
+.site-gate-error {
+  min-height: 18px;
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: #dc2626;
+  text-align: left;
+}
+
+[data-theme="dark"] .site-gate-error {
+  color: #f87171;
+}
+
+.site-gate-submit {
+  height: 46px;
+  margin-top: 2px;
+  border: none;
+  border-radius: 10px;
+  background: #111827;
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.12s ease;
+}
+
+[data-theme="dark"] .site-gate-submit {
+  background: #f3f4f6;
+  color: #111827;
+}
+
+.site-gate-submit:hover {
+  opacity: 0.9;
+}
+
+.site-gate-submit:active {
+  transform: scale(0.985);
+}
+
+.site-gate-submit:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+
 
 
 </style>
 </head>
 <body>
-  <!-- Profile Selection Gate (shows first) -->
+  <!-- Unbranded Full-Site Password Gate -->
+  <div class="site-gate" id="site-gate" role="dialog" aria-modal="true" aria-labelledby="site-gate-title">
+    <div class="site-gate-card" id="site-gate-card">
+      <div class="site-gate-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="11" width="16" height="10" rx="2" />
+          <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+        </svg>
+      </div>
+      <h1 class="site-gate-title" id="site-gate-title">Enter Password</h1>
+      <p class="site-gate-sub">This page is password protected.</p>
+      <form class="site-gate-form" id="site-gate-form" novalidate>
+        <div class="site-gate-field">
+          <input
+            class="site-gate-input"
+            id="site-gate-input"
+            type="password"
+            placeholder="Password"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="none"
+            spellcheck="false"
+            aria-label="Password"
+          />
+          <button class="site-gate-eye" id="site-gate-toggle" type="button" aria-label="Show password">
+            <svg class="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg class="eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>
+          </button>
+        </div>
+        <p class="site-gate-error" id="site-gate-error" role="alert"></p>
+        <button class="site-gate-submit" id="site-gate-submit" type="submit">Continue</button>
+      </form>
+    </div>
+  </div>
+  <script>
+/* ============================================================================
+   Unbranded Full-Site Password Gate
+   Verifies password client-side via salted SHA-256 (WebCrypto + pure-JS fallback).
+   Keeps the entire site hidden and unbranded until unlocked for this session.
+   ============================================================================ */
+
+(function () {
+  const SESSION_KEY = 'site-access-granted-v1';
+  const GATE_SALT = 'dexora-site-gate-v1:';
+  const GATE_HASH = 'b50bd4b9f7cfc3d63a20d2da3542a40dbfcc1489baee309ae394fc13162e4418';
+
+  const UNLOCKED_TITLE = 'Dexora — Interactive National Pokédex (All 1,025 Pokémon)';
+  const UNLOCKED_ICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Ccircle cx='18' cy='18' r='16' fill='%23fff' stroke='%2314161a' stroke-width='2.4'/%3E%3Cpath d='M2 18a16 16 0 0 1 32 0H2Z' fill='%23c83b2e'/%3E%3Cpath d='M2 18h32' stroke='%2314161a' stroke-width='2.4'/%3E%3Ccircle cx='18' cy='18' r='5.5' fill='%23fff' stroke='%2314161a' stroke-width='2.4'/%3E%3Ccircle cx='18' cy='18' r='2.2' fill='%2314161a'/%3E%3C/svg%3E";
+
+  async function sha256Hex(str) {
+    if (typeof crypto !== 'undefined' && crypto.subtle && typeof TextEncoder !== 'undefined') {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    const K = [
+      0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+      0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+      0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+      0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+      0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+      0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+      0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+      0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+    ];
+    const H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+    const bytes = Array.from(unescape(encodeURIComponent(str))).map(c => c.charCodeAt(0));
+    const bitLen = bytes.length * 8;
+    bytes.push(0x80);
+    while ((bytes.length % 64) !== 56) bytes.push(0);
+    const hi = Math.floor(bitLen / 0x100000000), lo = bitLen >>> 0;
+    for (let i = 3; i >= 0; i--) bytes.push((hi >>> (i * 8)) & 255);
+    for (let i = 3; i >= 0; i--) bytes.push((lo >>> (i * 8)) & 255);
+    const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+    for (let off = 0; off < bytes.length; off += 64) {
+      const w = new Array(64);
+      for (let i = 0; i < 16; i++) {
+        w[i] = (bytes[off + i * 4] << 24) | (bytes[off + i * 4 + 1] << 16) | (bytes[off + i * 4 + 2] << 8) | bytes[off + i * 4 + 3];
+      }
+      for (let i = 16; i < 64; i++) {
+        const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+        const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+      }
+      let [a, b, c, d, e, f, g, h] = H;
+      for (let i = 0; i < 64; i++) {
+        const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+        const ch = (e & f) ^ (~e & g);
+        const t1 = (h + S1 + ch + K[i] + w[i]) | 0;
+        const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+        const maj = (a & b) ^ (a & c) ^ (b & c);
+        const t2 = (S0 + maj) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+      H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+    }
+    return H.map(v => (v >>> 0).toString(16).padStart(8, '0')).join('');
+  }
+
+  function applyUnlockedBranding() {
+    document.title = UNLOCKED_TITLE;
+    const icon = document.getElementById('site-favicon');
+    if (icon) icon.setAttribute('href', UNLOCKED_ICON);
+  }
+
+  function unlockSite(immediate) {
+    const gate = document.getElementById('site-gate');
+    document.documentElement.classList.remove('site-locked');
+    applyUnlockedBranding();
+    if (!gate) return;
+    if (immediate) {
+      gate.hidden = true;
+      return;
+    }
+    gate.classList.add('is-leaving');
+    setTimeout(() => {
+      gate.hidden = true;
+    }, 220);
+  }
+
+  function isSessionUnlocked() {
+    try {
+      return sessionStorage.getItem(SESSION_KEY) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  function saveSessionUnlocked() {
+    try {
+      sessionStorage.setItem(SESSION_KEY, '1');
+    } catch {}
+  }
+
+  const gate = document.getElementById('site-gate');
+  if (!gate) return;
+
+  if (isSessionUnlocked()) {
+    unlockSite(true);
+    return;
+  }
+
+  const form = document.getElementById('site-gate-form');
+  const input = document.getElementById('site-gate-input');
+  const error = document.getElementById('site-gate-error');
+  const toggleBtn = document.getElementById('site-gate-toggle');
+  const card = document.getElementById('site-gate-card');
+  const submitBtn = document.getElementById('site-gate-submit');
+
+  if (input) {
+    setTimeout(() => {
+      try { input.focus(); } catch {}
+    }, 60);
+    input.addEventListener('input', () => {
+      if (error && error.textContent) error.textContent = '';
+      if (input.classList.contains('is-error')) input.classList.remove('is-error');
+    });
+  }
+
+  if (toggleBtn && input) {
+    toggleBtn.addEventListener('click', () => {
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      toggleBtn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      toggleBtn.classList.toggle('is-showing', show);
+      input.focus();
+    });
+  }
+
+  let checking = false;
+  if (form && input) {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (checking) return;
+      const val = input.value;
+      if (!val) {
+        if (error) error.textContent = 'Please enter the password.';
+        input.classList.add('is-error');
+        input.focus();
+        return;
+      }
+      checking = true;
+      if (submitBtn) submitBtn.disabled = true;
+      try {
+        const digest = await sha256Hex(GATE_SALT + val);
+        if (digest === GATE_HASH) {
+          saveSessionUnlocked();
+          input.value = '';
+          unlockSite(false);
+        } else {
+          if (error) error.textContent = 'Incorrect password. Please try again.';
+          input.classList.add('is-error');
+          if (card) {
+            card.classList.remove('is-shake');
+            void card.offsetWidth;
+            card.classList.add('is-shake');
+          }
+          input.select();
+        }
+      } finally {
+        checking = false;
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    });
+  }
+})();
+
+</script>
+
+  <!-- Profile Selection Gate (shows after password unlock) -->
   <div class="profile-gate" id="profile-gate" role="dialog" aria-modal="true" aria-labelledby="profile-gate-title">
     <button class="icon-btn theme-toggle gate-theme-btn" id="gate-theme-toggle" type="button" title="Toggle light/dark mode" aria-label="Toggle light and dark theme">
       <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>

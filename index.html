@@ -1,19 +1,24 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="light" class="site-locked">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dexora — Interactive National Pokédex (All 1,025 Pokémon)</title>
-  <meta name="description" content="Explore every Pokémon from Kanto to Paldea. Searchable National Pokédex with base stats, evolution chains, Pokémon of the Day, and an interactive Who Would Win battle predictor with a 10-second animated battle simulator." />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Ccircle cx='18' cy='18' r='16' fill='%23fff' stroke='%2314161a' stroke-width='2.4'/%3E%3Cpath d='M2 18a16 16 0 0 1 32 0H2Z' fill='%23c83b2e'/%3E%3Cpath d='M2 18h32' stroke='%2314161a' stroke-width='2.4'/%3E%3Ccircle cx='18' cy='18' r='5.5' fill='%23fff' stroke='%2314161a' stroke-width='2.4'/%3E%3Ccircle cx='18' cy='18' r='2.2' fill='%2314161a'/%3E%3C/svg%3E" />
+  <title>Protected</title>
+  <link id="site-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='11' width='16' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E" />
 
-  <!-- Prevent theme flash -->
+  <!-- Prevent theme flash & hide site contents completely until password is verified -->
+  <style>
+    html.site-locked body > *:not(#site-gate) { display: none !important; }
+  </style>
   <script>
     (function () {
       try {
         var saved = localStorage.getItem('dexora-theme');
         var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
         document.documentElement.setAttribute('data-theme', saved || (prefersDark ? 'dark' : 'light'));
+        if (sessionStorage.getItem('site-access-granted-v1') === '1') {
+          document.documentElement.classList.remove('site-locked');
+        }
       } catch (e) {}
     })();
   </script>
@@ -23,10 +28,46 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/styles.css?v=20261224-v2" />
+  <link rel="stylesheet" href="css/styles.css?v=20261224-lock" />
 </head>
 <body>
-  <!-- Profile Selection Gate (shows first) -->
+  <!-- Unbranded Full-Site Password Gate -->
+  <div class="site-gate" id="site-gate" role="dialog" aria-modal="true" aria-labelledby="site-gate-title">
+    <div class="site-gate-card" id="site-gate-card">
+      <div class="site-gate-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="11" width="16" height="10" rx="2" />
+          <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+        </svg>
+      </div>
+      <h1 class="site-gate-title" id="site-gate-title">Enter Password</h1>
+      <p class="site-gate-sub">This page is password protected.</p>
+      <form class="site-gate-form" id="site-gate-form" novalidate>
+        <div class="site-gate-field">
+          <input
+            class="site-gate-input"
+            id="site-gate-input"
+            type="password"
+            placeholder="Password"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="none"
+            spellcheck="false"
+            aria-label="Password"
+          />
+          <button class="site-gate-eye" id="site-gate-toggle" type="button" aria-label="Show password">
+            <svg class="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg class="eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>
+          </button>
+        </div>
+        <p class="site-gate-error" id="site-gate-error" role="alert"></p>
+        <button class="site-gate-submit" id="site-gate-submit" type="submit">Continue</button>
+      </form>
+    </div>
+  </div>
+  <script src="js/site-gate.js?v=20261224-lock"></script>
+
+  <!-- Profile Selection Gate (shows after password unlock) -->
   <div class="profile-gate" id="profile-gate" role="dialog" aria-modal="true" aria-labelledby="profile-gate-title">
     <button class="icon-btn theme-toggle gate-theme-btn" id="gate-theme-toggle" type="button" title="Toggle light/dark mode" aria-label="Toggle light and dark theme">
       <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
