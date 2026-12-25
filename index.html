@@ -2,7 +2,7 @@
 <html lang="en" data-theme="light" class="site-locked">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Protected</title>
   <link id="site-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='11' width='16' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E" />
 
@@ -28,7 +28,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/styles.css?v=20261224-hide" />
+  <link rel="stylesheet" href="css/styles.css?v=20261225-nav" />
 </head>
 <body>
   <!-- Unbranded Full-Site Password Gate -->
@@ -622,6 +622,29 @@
     </div>
   </footer>
 
+  <!-- Mobile iOS-Style Bottom Tab Bar (visible on phones <= 680px) -->
+  <nav class="mobile-tab-bar" aria-label="Mobile navigation">
+    <button class="nav-btn mobile-tab-btn is-active" data-view="explore" type="button">
+      <span class="mobile-tab-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      </span>
+      <span class="mobile-tab-label">Explore</span>
+    </button>
+    <button class="nav-btn mobile-tab-btn" data-view="party" type="button">
+      <span class="mobile-tab-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span class="nav-party-badge mobile-tab-badge">0/6</span>
+      </span>
+      <span class="mobile-tab-label">Party</span>
+    </button>
+    <button class="nav-btn mobile-tab-btn" data-view="battle" type="button">
+      <span class="mobile-tab-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/><path d="M5 14l4 4"/><path d="m7 17-3 3"/><path d="m3 19 2 2"/></svg>
+      </span>
+      <span class="mobile-tab-label">Battles</span>
+    </button>
+  </nav>
+
   <!-- Data & Scripts -->
   <script src="data/pokemon-data.js?v=20261224-v2"></script>
   <script src="data/special-forms.js?v=20261224-v2"></script>
@@ -635,6 +658,6 @@
   <script src="js/move-vfx.js?v=20261224-vfx"></script>
   <script src="js/battle-canvas.js?v=20261224-vfx"></script>
   <script src="js/party-battle.js?v=20261224-vfx"></script>
-  <script src="js/app.js?v=20261224-hide"></script>
+  <script src="js/app.js?v=20261225-nav"></script>
 </body>
 </html>

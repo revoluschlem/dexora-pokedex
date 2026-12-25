@@ -1415,8 +1415,9 @@
       $('#active-avatar-img').alt = prof.avatarName;
       $('#active-trainer-name').textContent = prof.name;
     }
-    const badge = $('#nav-party-count');
-    if (badge) badge.textContent = `${party.length}/${MAX_PARTY}`;
+    $$('.nav-party-badge').forEach(badge => {
+      badge.textContent = `${party.length}/${MAX_PARTY}`;
+    });
     if (state.modalId != null) syncModalPartyBtn(state.modalId);
   }
 

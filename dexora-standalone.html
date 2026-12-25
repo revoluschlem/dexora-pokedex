@@ -2,7 +2,7 @@
 <html lang="en" data-theme="light" class="site-locked">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Protected</title>
   <link id="site-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='11' width='16' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E" />
 
@@ -3229,11 +3229,11 @@ html[data-theme='dark'] .profile-gate::before {
     flex: 1 1 100%;
     min-width: 0;
   }
-  .trainer-pill span {
+  .trainer-pill #active-trainer-name {
     display: none;
   }
   .trainer-pill {
-    padding: 0 4px;
+    padding: 0 5px 0 4px;
   }
   .party-grid-6 {
     grid-template-columns: 1fr;
@@ -4868,6 +4868,157 @@ html[data-theme='dark'] .profile-gate::before {
   cursor: wait;
 }
 
+/* ============================================================================
+   Mobile iOS-Style Bottom Tab Bar
+   ============================================================================ */
+.mobile-tab-bar {
+  display: none;
+}
+
+@media (max-width: 680px) {
+  .site-header {
+    height: 58px;
+  }
+
+  .header-inner {
+    gap: 10px;
+  }
+
+  .brand {
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .brand-mark {
+    width: 26px;
+    height: 26px;
+  }
+
+  .brand-name {
+    font-size: 1.04rem;
+  }
+
+  .brand-sub,
+  .site-header .nav-pills {
+    display: none;
+  }
+
+  .header-actions {
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .mobile-tab-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 45;
+    display: flex;
+    align-items: stretch;
+    justify-content: space-around;
+    padding: 7px 10px max(8px, env(safe-area-inset-bottom));
+    background: color-mix(in srgb, var(--surface) 86%, transparent);
+    backdrop-filter: blur(22px) saturate(1.65);
+    -webkit-backdrop-filter: blur(22px) saturate(1.65);
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.06);
+  }
+
+  [data-theme="dark"] .mobile-tab-bar {
+    background: color-mix(in srgb, var(--surface) 84%, transparent);
+    box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.34);
+  }
+
+  .mobile-tab-btn {
+    flex: 1;
+    min-width: 0;
+    min-height: 48px;
+    padding: 4px 6px;
+    border-radius: 14px;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 3px;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--ink-muted);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    -webkit-tap-highlight-color: transparent;
+    transition: color 0.18s ease, transform 0.12s ease;
+  }
+
+  .mobile-tab-btn:active {
+    transform: scale(0.93);
+  }
+
+  .mobile-tab-btn.is-active {
+    color: var(--accent);
+  }
+
+  .mobile-tab-icon {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 28px;
+    border-radius: 999px;
+    transition: background-color 0.2s ease;
+  }
+
+  .mobile-tab-btn.is-active .mobile-tab-icon {
+    background: color-mix(in srgb, var(--accent) 13%, transparent);
+  }
+
+  .mobile-tab-btn svg {
+    width: 21px;
+    height: 21px;
+    opacity: 1;
+  }
+
+  .mobile-tab-label {
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .mobile-tab-badge {
+    position: absolute;
+    top: -3px;
+    right: -1px;
+    min-width: 22px;
+    height: 15px;
+    padding: 0 4px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--accent);
+    color: #ffffff;
+    font-family: var(--font-mono);
+    font-size: 0.56rem;
+    font-weight: 700;
+    line-height: 1;
+    border: 1.5px solid var(--surface);
+  }
+
+  .site-footer {
+    padding-bottom: calc(86px + env(safe-area-inset-bottom));
+  }
+
+  .toast {
+    bottom: calc(78px + env(safe-area-inset-bottom));
+  }
+}
+
+
 
 
 
@@ -5637,6 +5788,29 @@ html[data-theme='dark'] .profile-gate::before {
       <span>Data &amp; artwork sourced from <a href="https://pokeapi.co/" target="_blank" rel="noopener noreferrer" style="color:var(--ink-secondary); text-decoration:underline;">PokéAPI</a>. TCG cards via <a href="https://tcgdex.dev/" target="_blank" rel="noopener noreferrer" style="color:var(--ink-secondary); text-decoration:underline;">TCGdex</a>. Pokémon is © Nintendo / Game Freak / Creatures Inc.</span>
     </div>
   </footer>
+
+  <!-- Mobile iOS-Style Bottom Tab Bar (visible on phones <= 680px) -->
+  <nav class="mobile-tab-bar" aria-label="Mobile navigation">
+    <button class="nav-btn mobile-tab-btn is-active" data-view="explore" type="button">
+      <span class="mobile-tab-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      </span>
+      <span class="mobile-tab-label">Explore</span>
+    </button>
+    <button class="nav-btn mobile-tab-btn" data-view="party" type="button">
+      <span class="mobile-tab-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span class="nav-party-badge mobile-tab-badge">0/6</span>
+      </span>
+      <span class="mobile-tab-label">Party</span>
+    </button>
+    <button class="nav-btn mobile-tab-btn" data-view="battle" type="button">
+      <span class="mobile-tab-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/><path d="M5 14l4 4"/><path d="m7 17-3 3"/><path d="m3 19 2 2"/></svg>
+      </span>
+      <span class="mobile-tab-label">Battles</span>
+    </button>
+  </nav>
 
   <!-- Data & Scripts -->
   <script>
@@ -11427,8 +11601,9 @@ window.DEX_FIREBASE_CONFIG = {
       $('#active-avatar-img').alt = prof.avatarName;
       $('#active-trainer-name').textContent = prof.name;
     }
-    const badge = $('#nav-party-count');
-    if (badge) badge.textContent = `${party.length}/${MAX_PARTY}`;
+    $$('.nav-party-badge').forEach(badge => {
+      badge.textContent = `${party.length}/${MAX_PARTY}`;
+    });
     if (state.modalId != null) syncModalPartyBtn(state.modalId);
   }
 
