@@ -3375,6 +3375,10 @@ html[data-theme='dark'] .profile-gate::before {
 }
 
 .profile-gate-inner {
+  max-width: 760px;
+}
+
+.profile-gate-inner:has(.profile-card:nth-child(5)) {
   max-width: 880px;
 }
 
@@ -3386,8 +3390,13 @@ html[data-theme='dark'] .profile-gate::before {
 }
 
 .profile-card {
-  flex: 0 1 calc((100% - 28px) / 3);
+  flex: 0 1 calc((100% - 14px) / 2);
   min-width: 215px;
+  padding: 18px 20px 16px;
+}
+
+.profile-cards:has(.profile-card:nth-child(5)) .profile-card {
+  flex: 0 1 calc((100% - 28px) / 3);
   padding: 16px 18px 14px;
 }
 
@@ -5099,7 +5108,7 @@ html[data-theme='dark'] .profile-gate::before {
         <!-- Populated dynamically with Link, Rylo, Daddy, Mommy, and Big Fella -->
       </div>
 
-      <p class="gate-note">Protected by each trainer’s 4-digit PIN · All 5 trainers’ parties sync automatically with Cloud Firestore.</p>
+      <p class="gate-note">Protected by each trainer’s 4-digit PIN · Parties sync automatically with Cloud Firestore.</p>
     </div>
   </div>
 
@@ -6623,7 +6632,7 @@ window.DEX_FIREBASE_CONFIG = {
   const PROFILE_KEY = 'dexora-active-profile-v1';
   const LAST_BATTLE_KEY = 'dexora-last-battle-v2';
 
-  const PROFILE_ORDER = ['link', 'rylo', 'daddy', 'mommy', 'bigfella'];
+  const ALL_PROFILE_IDS = ['link', 'rylo', 'daddy', 'mommy', 'bigfella'];
 
   const PROFILES = {
     link: {
@@ -6679,9 +6688,13 @@ window.DEX_FIREBASE_CONFIG = {
       accentDark: '#4EA8DE',
       tagline: 'Water titan',
       pinHash: '1a6c03d1447076cdc4e618785e00036b615e2b531a105c4f1365ebc7fc4fc2c9',
-      sampleParty: [321, 143, 306, 248, 389, 130] // Wailord, Snorlax, Aggron, Tyranitar, Torterra, Gyarados
+      sampleParty: [321, 143, 306, 248, 389, 130], // Wailord, Snorlax, Aggron, Tyranitar, Torterra, Gyarados
+      hidden: true // Set to false (or remove) to show Big Fella again
     }
   };
+
+  // Visible profiles shown throughout the app (hidden profiles keep their saved data)
+  const PROFILE_ORDER = ALL_PROFILE_IDS.filter(id => PROFILES[id] && !PROFILES[id].hidden);
 
   async function sha256Hex(str) {
     if (typeof crypto !== 'undefined' && crypto.subtle && typeof TextEncoder !== 'undefined') {
@@ -6845,7 +6858,7 @@ window.DEX_FIREBASE_CONFIG = {
     readSavedProfile() {
       try {
         const id = localStorage.getItem(PROFILE_KEY);
-        return PROFILES[id] ? id : null;
+        return PROFILES[id] && !PROFILES[id].hidden ? id : null;
       } catch {
         return null;
       }
@@ -6884,7 +6897,7 @@ window.DEX_FIREBASE_CONFIG = {
     }
 
     setActiveProfile(id) {
-      if (!PROFILES[id]) return;
+      if (!PROFILES[id] || PROFILES[id].hidden) return;
       this.activeId = id;
       try { localStorage.setItem(PROFILE_KEY, id); } catch {}
       this.emit('profile');
@@ -11824,7 +11837,7 @@ window.DEX_FIREBASE_CONFIG = {
           <p>Pick anyone to switch profiles or jump straight into a Party Battle.</p>
           <div class="party-rivals-list">${rivalsHtml}</div>
           <div style="margin-top:12px;">
-            <button class="btn btn-ghost btn-sm" id="party-load-samples" type="button">Load Sample Teams (All 5 Trainers)</button>
+            <button class="btn btn-ghost btn-sm" id="party-load-samples" type="button">Load Sample Teams</button>
           </div>
         </div>
       </div>
@@ -12058,8 +12071,8 @@ window.DEX_FIREBASE_CONFIG = {
   }
 
   function renderPartyBattleView() {
-    if (!PROFILES[state.pbLeftId]) state.pbLeftId = 'link';
-    if (!PROFILES[state.pbRightId] || state.pbRightId === state.pbLeftId) {
+    if (!PROFILE_ORDER.includes(state.pbLeftId)) state.pbLeftId = PROFILE_ORDER[0] || 'link';
+    if (!PROFILE_ORDER.includes(state.pbRightId) || state.pbRightId === state.pbLeftId) {
       state.pbRightId = PROFILE_ORDER.find(id => id !== state.pbLeftId) || 'rylo';
     }
 

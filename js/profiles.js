@@ -10,7 +10,7 @@
   const PROFILE_KEY = 'dexora-active-profile-v1';
   const LAST_BATTLE_KEY = 'dexora-last-battle-v2';
 
-  const PROFILE_ORDER = ['link', 'rylo', 'daddy', 'mommy', 'bigfella'];
+  const ALL_PROFILE_IDS = ['link', 'rylo', 'daddy', 'mommy', 'bigfella'];
 
   const PROFILES = {
     link: {
@@ -66,9 +66,13 @@
       accentDark: '#4EA8DE',
       tagline: 'Water titan',
       pinHash: '1a6c03d1447076cdc4e618785e00036b615e2b531a105c4f1365ebc7fc4fc2c9',
-      sampleParty: [321, 143, 306, 248, 389, 130] // Wailord, Snorlax, Aggron, Tyranitar, Torterra, Gyarados
+      sampleParty: [321, 143, 306, 248, 389, 130], // Wailord, Snorlax, Aggron, Tyranitar, Torterra, Gyarados
+      hidden: true // Set to false (or remove) to show Big Fella again
     }
   };
+
+  // Visible profiles shown throughout the app (hidden profiles keep their saved data)
+  const PROFILE_ORDER = ALL_PROFILE_IDS.filter(id => PROFILES[id] && !PROFILES[id].hidden);
 
   async function sha256Hex(str) {
     if (typeof crypto !== 'undefined' && crypto.subtle && typeof TextEncoder !== 'undefined') {
@@ -232,7 +236,7 @@
     readSavedProfile() {
       try {
         const id = localStorage.getItem(PROFILE_KEY);
-        return PROFILES[id] ? id : null;
+        return PROFILES[id] && !PROFILES[id].hidden ? id : null;
       } catch {
         return null;
       }
@@ -271,7 +275,7 @@
     }
 
     setActiveProfile(id) {
-      if (!PROFILES[id]) return;
+      if (!PROFILES[id] || PROFILES[id].hidden) return;
       this.activeId = id;
       try { localStorage.setItem(PROFILE_KEY, id); } catch {}
       this.emit('profile');

@@ -1825,7 +1825,7 @@
           <p>Pick anyone to switch profiles or jump straight into a Party Battle.</p>
           <div class="party-rivals-list">${rivalsHtml}</div>
           <div style="margin-top:12px;">
-            <button class="btn btn-ghost btn-sm" id="party-load-samples" type="button">Load Sample Teams (All 5 Trainers)</button>
+            <button class="btn btn-ghost btn-sm" id="party-load-samples" type="button">Load Sample Teams</button>
           </div>
         </div>
       </div>
@@ -2059,8 +2059,8 @@
   }
 
   function renderPartyBattleView() {
-    if (!PROFILES[state.pbLeftId]) state.pbLeftId = 'link';
-    if (!PROFILES[state.pbRightId] || state.pbRightId === state.pbLeftId) {
+    if (!PROFILE_ORDER.includes(state.pbLeftId)) state.pbLeftId = PROFILE_ORDER[0] || 'link';
+    if (!PROFILE_ORDER.includes(state.pbRightId) || state.pbRightId === state.pbLeftId) {
       state.pbRightId = PROFILE_ORDER.find(id => id !== state.pbLeftId) || 'rylo';
     }
 
