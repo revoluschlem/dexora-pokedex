@@ -1438,12 +1438,41 @@
     showToast(`Welcome, ${profileMgr.getProfile().name}!`);
   }
 
+  let pinEls = null;
+  function getPinEls() {
+    if (!pinEls) {
+      const dotsWrap = $('#pin-dots');
+      pinEls = {
+        modal: $('#pin-modal'),
+        dialog: $('#pin-dialog'),
+        avatar: $('#pin-avatar-img'),
+        title: $('#pin-title'),
+        sub: $('#pin-sub'),
+        error: $('#pin-error'),
+        dotsWrap,
+        dots: Array.from(dotsWrap.querySelectorAll('.pin-dot'))
+      };
+    }
+    return pinEls;
+  }
+
   function updatePinDots(isError = false) {
-    const dotsWrap = $('#pin-dots');
-    dotsWrap.classList.toggle('is-error', isError);
-    dotsWrap.querySelectorAll('.pin-dot').forEach((dot, i) => {
-      dot.classList.toggle('is-filled', i < pinBuffer.length);
-    });
+    const { dotsWrap, dots } = getPinEls();
+    if (dotsWrap.classList.contains('is-error') !== isError) {
+      dotsWrap.classList.toggle('is-error', isError);
+    }
+    const len = pinBuffer.length;
+    for (let i = 0; i < dots.length; i++) {
+      const filled = i < len;
+      if (dots[i].classList.contains('is-filled') !== filled) {
+        dots[i].classList.toggle('is-filled', filled);
+      }
+    }
+  }
+
+  function clearPinError() {
+    const { error } = getPinEls();
+    if (error.textContent !== '') error.textContent = '';
   }
 
   function openPinModal(profileId) {
@@ -1452,24 +1481,26 @@
     pinTargetId = profileId;
     pinBuffer = '';
     pinBusy = false;
-    const dialog = $('#pin-dialog');
-    dialog.style.setProperty('--p-accent', prof.accent);
-    dialog.classList.remove('is-shaking');
-    $('#pin-avatar-img').src = artworkUrl(prof.avatarId);
-    $('#pin-avatar-img').alt = prof.avatarName;
-    $('#pin-title').textContent = `Enter ${prof.name}’s PIN`;
-    $('#pin-sub').textContent = 'Enter your 4-digit PIN to unlock this profile.';
-    $('#pin-error').textContent = '';
+    const els = getPinEls();
+    els.dialog.style.setProperty('--p-accent', prof.accent);
+    els.dialog.classList.remove('is-shaking');
+    const nextSrc = artworkUrl(prof.avatarId);
+    if (els.avatar.getAttribute('src') !== nextSrc) {
+      els.avatar.src = nextSrc;
+    }
+    els.avatar.alt = prof.avatarName;
+    els.title.textContent = `Enter ${prof.name}’s PIN`;
+    els.sub.textContent = 'Enter your 4-digit PIN to unlock this profile.';
+    clearPinError();
     updatePinDots(false);
-    const modal = $('#pin-modal');
-    modal.hidden = false;
-    requestAnimationFrame(() => modal.classList.add('is-open'));
+    els.modal.hidden = false;
+    requestAnimationFrame(() => els.modal.classList.add('is-open'));
   }
 
   function closePinModal() {
-    const modal = $('#pin-modal');
+    const { modal } = getPinEls();
     modal.classList.remove('is-open');
-    setTimeout(() => { if (!modal.classList.contains('is-open')) modal.hidden = true; }, 200);
+    setTimeout(() => { if (!modal.classList.contains('is-open')) modal.hidden = true; }, 180);
     pinTargetId = null;
     pinBuffer = '';
     pinBusy = false;
@@ -1478,7 +1509,7 @@
   async function handlePinDigit(digit) {
     if (!pinTargetId || pinBusy || pinBuffer.length >= 4) return;
     pinBuffer += digit;
-    $('#pin-error').textContent = '';
+    clearPinError();
     updatePinDots(false);
 
     if (pinBuffer.length === 4) {
@@ -1491,12 +1522,13 @@
         closePinModal();
         unlockProfile(target);
       } else {
+        const els = getPinEls();
         updatePinDots(true);
-        $('#pin-error').textContent = 'Incorrect PIN — please try again.';
-        const dialog = $('#pin-dialog');
-        dialog.classList.remove('is-shaking');
-        void dialog.offsetWidth;
-        dialog.classList.add('is-shaking');
+        els.error.textContent = 'Incorrect PIN — please try again.';
+        els.dialog.classList.remove('is-shaking');
+        requestAnimationFrame(() => {
+          if (pinTargetId === target) els.dialog.classList.add('is-shaking');
+        });
         setTimeout(() => {
           if (pinTargetId === target) {
             pinBuffer = '';
@@ -1511,12 +1543,14 @@
   function handlePinAction(action) {
     if (!pinTargetId || pinBusy) return;
     if (action === 'clear') {
+      if (!pinBuffer.length) { clearPinError(); return; }
       pinBuffer = '';
-      $('#pin-error').textContent = '';
+      clearPinError();
       updatePinDots(false);
     } else if (action === 'back') {
+      if (!pinBuffer.length) { clearPinError(); return; }
       pinBuffer = pinBuffer.slice(0, -1);
-      $('#pin-error').textContent = '';
+      clearPinError();
       updatePinDots(false);
     }
   }
@@ -1529,11 +1563,24 @@
       openPinModal(card.dataset.profile);
     });
 
-    $('#pin-keypad').addEventListener('click', (e) => {
-      const btn = e.target.closest('.pin-key');
-      if (!btn) return;
+    const keypad = $('#pin-keypad');
+    const triggerPinBtn = (btn) => {
       if (btn.dataset.pinKey != null) handlePinDigit(btn.dataset.pinKey);
       else if (btn.dataset.pinAction) handlePinAction(btn.dataset.pinAction);
+    };
+    keypad.addEventListener('pointerdown', (e) => {
+      const btn = e.target.closest('.pin-key');
+      if (!btn || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      e.preventDefault();
+      btn.classList.add('is-pressed');
+      triggerPinBtn(btn);
+      setTimeout(() => btn.classList.remove('is-pressed'), 100);
+    });
+    // Support keyboard activation (Enter/Space) without double-firing on pointer taps
+    keypad.addEventListener('click', (e) => {
+      if (e.detail !== 0) return;
+      const btn = e.target.closest('.pin-key');
+      if (btn) triggerPinBtn(btn);
     });
 
     $('#pin-cancel').addEventListener('click', closePinModal);

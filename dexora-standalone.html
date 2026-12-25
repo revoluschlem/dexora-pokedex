@@ -3626,6 +3626,16 @@ html[data-theme='dark'] .profile-gate::before {
 /* 4-Digit PIN Entry Modal */
 #pin-modal {
   z-index: 360;
+  /* Disable full-screen backdrop blur here so rapid digit taps never trigger
+     costly full-page re-blurs on mobile Safari / WebKit. */
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: rgba(12, 15, 22, 0.56);
+  transition: opacity 0.16s ease;
+}
+
+html[data-theme='dark'] #pin-modal {
+  background: rgba(6, 8, 12, 0.72);
 }
 
 .pin-dialog {
@@ -3634,18 +3644,26 @@ html[data-theme='dark'] .profile-gate::before {
   text-align: center;
   align-items: center;
   gap: 12px;
+  animation: none;
+  contain: layout paint;
+  transform: translate3d(0, 0, 0);
+  transition: transform 0.16s var(--ease-out);
+}
+
+#pin-modal:not(.is-open) .pin-dialog {
+  transform: translate3d(0, 10px, 0) scale(0.98);
 }
 
 .pin-dialog.is-shaking {
-  animation: pinShake 0.36s ease;
+  animation: pinShake 0.32s ease;
 }
 
 @keyframes pinShake {
-  0%, 100% { transform: translateX(0); }
-  20% { transform: translateX(-10px); }
-  40% { transform: translateX(10px); }
-  60% { transform: translateX(-7px); }
-  80% { transform: translateX(7px); }
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-9px, 0, 0); }
+  40% { transform: translate3d(9px, 0, 0); }
+  60% { transform: translate3d(-6px, 0, 0); }
+  80% { transform: translate3d(6px, 0, 0); }
 }
 
 .pin-avatar {
@@ -3684,6 +3702,7 @@ html[data-theme='dark'] .profile-gate::before {
   justify-content: center;
   gap: 14px;
   margin: 8px 0 2px;
+  contain: layout style;
 }
 
 .pin-dot {
@@ -3692,7 +3711,7 @@ html[data-theme='dark'] .profile-gate::before {
   border-radius: 50%;
   border: 2px solid var(--border-strong);
   background: transparent;
-  transition: transform 0.16s var(--ease-spring), background-color 0.16s ease, border-color 0.16s ease;
+  transition: transform 0.1s ease, background-color 0.08s ease, border-color 0.08s ease;
 }
 
 .pin-dot.is-filled {
@@ -3720,6 +3739,8 @@ html[data-theme='dark'] .profile-gate::before {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   margin-top: 2px;
+  contain: layout style;
+  touch-action: manipulation;
 }
 
 .pin-key {
@@ -3731,17 +3752,26 @@ html[data-theme='dark'] .profile-gate::before {
   font-family: var(--font-display);
   font-size: 1.28rem;
   font-weight: 700;
-  transition: transform 0.12s var(--ease-spring), background-color 0.15s ease, border-color 0.15s ease;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.08s ease, opacity 0.08s ease;
 }
 
-.pin-key:hover {
-  background: var(--surface-elevated);
-  border-color: var(--border-strong);
+@media (hover: hover) {
+  .pin-key:hover {
+    background: var(--surface-elevated);
+    border-color: var(--border-strong);
+  }
 }
 
-.pin-key:active {
-  transform: scale(0.94);
-  background: color-mix(in srgb, var(--p-accent, var(--accent)) 16%, var(--surface-inset));
+.pin-key:active,
+.pin-key.is-pressed {
+  transform: scale(0.95);
+  opacity: 0.78;
 }
 
 .pin-key.is-util {
@@ -5733,11 +5763,11 @@ html[data-theme='dark'] .profile-gate::before {
   <div class="modal-overlay" id="pin-modal" role="dialog" aria-modal="true" aria-labelledby="pin-title" hidden>
     <div class="modal-dialog compact-dialog pin-dialog" id="pin-dialog">
       <div class="pin-avatar">
-        <img id="pin-avatar-img" alt="" />
+        <img id="pin-avatar-img" alt="" decoding="async" />
       </div>
       <h3 id="pin-title">Enter PIN</h3>
       <p class="pin-sub" id="pin-sub">Enter your 4-digit PIN to unlock this profile.</p>
-      <div class="pin-dots" id="pin-dots" aria-live="polite" aria-label="PIN digits entered">
+      <div class="pin-dots" id="pin-dots" aria-label="PIN digits entered">
         <span class="pin-dot"></span>
         <span class="pin-dot"></span>
         <span class="pin-dot"></span>
@@ -11624,12 +11654,41 @@ window.DEX_FIREBASE_CONFIG = {
     showToast(`Welcome, ${profileMgr.getProfile().name}!`);
   }
 
+  let pinEls = null;
+  function getPinEls() {
+    if (!pinEls) {
+      const dotsWrap = $('#pin-dots');
+      pinEls = {
+        modal: $('#pin-modal'),
+        dialog: $('#pin-dialog'),
+        avatar: $('#pin-avatar-img'),
+        title: $('#pin-title'),
+        sub: $('#pin-sub'),
+        error: $('#pin-error'),
+        dotsWrap,
+        dots: Array.from(dotsWrap.querySelectorAll('.pin-dot'))
+      };
+    }
+    return pinEls;
+  }
+
   function updatePinDots(isError = false) {
-    const dotsWrap = $('#pin-dots');
-    dotsWrap.classList.toggle('is-error', isError);
-    dotsWrap.querySelectorAll('.pin-dot').forEach((dot, i) => {
-      dot.classList.toggle('is-filled', i < pinBuffer.length);
-    });
+    const { dotsWrap, dots } = getPinEls();
+    if (dotsWrap.classList.contains('is-error') !== isError) {
+      dotsWrap.classList.toggle('is-error', isError);
+    }
+    const len = pinBuffer.length;
+    for (let i = 0; i < dots.length; i++) {
+      const filled = i < len;
+      if (dots[i].classList.contains('is-filled') !== filled) {
+        dots[i].classList.toggle('is-filled', filled);
+      }
+    }
+  }
+
+  function clearPinError() {
+    const { error } = getPinEls();
+    if (error.textContent !== '') error.textContent = '';
   }
 
   function openPinModal(profileId) {
@@ -11638,24 +11697,26 @@ window.DEX_FIREBASE_CONFIG = {
     pinTargetId = profileId;
     pinBuffer = '';
     pinBusy = false;
-    const dialog = $('#pin-dialog');
-    dialog.style.setProperty('--p-accent', prof.accent);
-    dialog.classList.remove('is-shaking');
-    $('#pin-avatar-img').src = artworkUrl(prof.avatarId);
-    $('#pin-avatar-img').alt = prof.avatarName;
-    $('#pin-title').textContent = `Enter ${prof.name}’s PIN`;
-    $('#pin-sub').textContent = 'Enter your 4-digit PIN to unlock this profile.';
-    $('#pin-error').textContent = '';
+    const els = getPinEls();
+    els.dialog.style.setProperty('--p-accent', prof.accent);
+    els.dialog.classList.remove('is-shaking');
+    const nextSrc = artworkUrl(prof.avatarId);
+    if (els.avatar.getAttribute('src') !== nextSrc) {
+      els.avatar.src = nextSrc;
+    }
+    els.avatar.alt = prof.avatarName;
+    els.title.textContent = `Enter ${prof.name}’s PIN`;
+    els.sub.textContent = 'Enter your 4-digit PIN to unlock this profile.';
+    clearPinError();
     updatePinDots(false);
-    const modal = $('#pin-modal');
-    modal.hidden = false;
-    requestAnimationFrame(() => modal.classList.add('is-open'));
+    els.modal.hidden = false;
+    requestAnimationFrame(() => els.modal.classList.add('is-open'));
   }
 
   function closePinModal() {
-    const modal = $('#pin-modal');
+    const { modal } = getPinEls();
     modal.classList.remove('is-open');
-    setTimeout(() => { if (!modal.classList.contains('is-open')) modal.hidden = true; }, 200);
+    setTimeout(() => { if (!modal.classList.contains('is-open')) modal.hidden = true; }, 180);
     pinTargetId = null;
     pinBuffer = '';
     pinBusy = false;
@@ -11664,7 +11725,7 @@ window.DEX_FIREBASE_CONFIG = {
   async function handlePinDigit(digit) {
     if (!pinTargetId || pinBusy || pinBuffer.length >= 4) return;
     pinBuffer += digit;
-    $('#pin-error').textContent = '';
+    clearPinError();
     updatePinDots(false);
 
     if (pinBuffer.length === 4) {
@@ -11677,12 +11738,13 @@ window.DEX_FIREBASE_CONFIG = {
         closePinModal();
         unlockProfile(target);
       } else {
+        const els = getPinEls();
         updatePinDots(true);
-        $('#pin-error').textContent = 'Incorrect PIN — please try again.';
-        const dialog = $('#pin-dialog');
-        dialog.classList.remove('is-shaking');
-        void dialog.offsetWidth;
-        dialog.classList.add('is-shaking');
+        els.error.textContent = 'Incorrect PIN — please try again.';
+        els.dialog.classList.remove('is-shaking');
+        requestAnimationFrame(() => {
+          if (pinTargetId === target) els.dialog.classList.add('is-shaking');
+        });
         setTimeout(() => {
           if (pinTargetId === target) {
             pinBuffer = '';
@@ -11697,12 +11759,14 @@ window.DEX_FIREBASE_CONFIG = {
   function handlePinAction(action) {
     if (!pinTargetId || pinBusy) return;
     if (action === 'clear') {
+      if (!pinBuffer.length) { clearPinError(); return; }
       pinBuffer = '';
-      $('#pin-error').textContent = '';
+      clearPinError();
       updatePinDots(false);
     } else if (action === 'back') {
+      if (!pinBuffer.length) { clearPinError(); return; }
       pinBuffer = pinBuffer.slice(0, -1);
-      $('#pin-error').textContent = '';
+      clearPinError();
       updatePinDots(false);
     }
   }
@@ -11715,11 +11779,24 @@ window.DEX_FIREBASE_CONFIG = {
       openPinModal(card.dataset.profile);
     });
 
-    $('#pin-keypad').addEventListener('click', (e) => {
-      const btn = e.target.closest('.pin-key');
-      if (!btn) return;
+    const keypad = $('#pin-keypad');
+    const triggerPinBtn = (btn) => {
       if (btn.dataset.pinKey != null) handlePinDigit(btn.dataset.pinKey);
       else if (btn.dataset.pinAction) handlePinAction(btn.dataset.pinAction);
+    };
+    keypad.addEventListener('pointerdown', (e) => {
+      const btn = e.target.closest('.pin-key');
+      if (!btn || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      e.preventDefault();
+      btn.classList.add('is-pressed');
+      triggerPinBtn(btn);
+      setTimeout(() => btn.classList.remove('is-pressed'), 100);
+    });
+    // Support keyboard activation (Enter/Space) without double-firing on pointer taps
+    keypad.addEventListener('click', (e) => {
+      if (e.detail !== 0) return;
+      const btn = e.target.closest('.pin-key');
+      if (btn) triggerPinBtn(btn);
     });
 
     $('#pin-cancel').addEventListener('click', closePinModal);

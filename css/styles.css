@@ -3595,6 +3595,16 @@ html[data-theme='dark'] .profile-gate::before {
 /* 4-Digit PIN Entry Modal */
 #pin-modal {
   z-index: 360;
+  /* Disable full-screen backdrop blur here so rapid digit taps never trigger
+     costly full-page re-blurs on mobile Safari / WebKit. */
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: rgba(12, 15, 22, 0.56);
+  transition: opacity 0.16s ease;
+}
+
+html[data-theme='dark'] #pin-modal {
+  background: rgba(6, 8, 12, 0.72);
 }
 
 .pin-dialog {
@@ -3603,18 +3613,26 @@ html[data-theme='dark'] .profile-gate::before {
   text-align: center;
   align-items: center;
   gap: 12px;
+  animation: none;
+  contain: layout paint;
+  transform: translate3d(0, 0, 0);
+  transition: transform 0.16s var(--ease-out);
+}
+
+#pin-modal:not(.is-open) .pin-dialog {
+  transform: translate3d(0, 10px, 0) scale(0.98);
 }
 
 .pin-dialog.is-shaking {
-  animation: pinShake 0.36s ease;
+  animation: pinShake 0.32s ease;
 }
 
 @keyframes pinShake {
-  0%, 100% { transform: translateX(0); }
-  20% { transform: translateX(-10px); }
-  40% { transform: translateX(10px); }
-  60% { transform: translateX(-7px); }
-  80% { transform: translateX(7px); }
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-9px, 0, 0); }
+  40% { transform: translate3d(9px, 0, 0); }
+  60% { transform: translate3d(-6px, 0, 0); }
+  80% { transform: translate3d(6px, 0, 0); }
 }
 
 .pin-avatar {
@@ -3653,6 +3671,7 @@ html[data-theme='dark'] .profile-gate::before {
   justify-content: center;
   gap: 14px;
   margin: 8px 0 2px;
+  contain: layout style;
 }
 
 .pin-dot {
@@ -3661,7 +3680,7 @@ html[data-theme='dark'] .profile-gate::before {
   border-radius: 50%;
   border: 2px solid var(--border-strong);
   background: transparent;
-  transition: transform 0.16s var(--ease-spring), background-color 0.16s ease, border-color 0.16s ease;
+  transition: transform 0.1s ease, background-color 0.08s ease, border-color 0.08s ease;
 }
 
 .pin-dot.is-filled {
@@ -3689,6 +3708,8 @@ html[data-theme='dark'] .profile-gate::before {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   margin-top: 2px;
+  contain: layout style;
+  touch-action: manipulation;
 }
 
 .pin-key {
@@ -3700,17 +3721,26 @@ html[data-theme='dark'] .profile-gate::before {
   font-family: var(--font-display);
   font-size: 1.28rem;
   font-weight: 700;
-  transition: transform 0.12s var(--ease-spring), background-color 0.15s ease, border-color 0.15s ease;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.08s ease, opacity 0.08s ease;
 }
 
-.pin-key:hover {
-  background: var(--surface-elevated);
-  border-color: var(--border-strong);
+@media (hover: hover) {
+  .pin-key:hover {
+    background: var(--surface-elevated);
+    border-color: var(--border-strong);
+  }
 }
 
-.pin-key:active {
-  transform: scale(0.94);
-  background: color-mix(in srgb, var(--p-accent, var(--accent)) 16%, var(--surface-inset));
+.pin-key:active,
+.pin-key.is-pressed {
+  transform: scale(0.95);
+  opacity: 0.78;
 }
 
 .pin-key.is-util {
