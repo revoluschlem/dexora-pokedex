@@ -35,7 +35,7 @@
     const bstA = teamA.reduce((s, p) => s + getBST(p), 0);
     const bstB = teamB.reduce((s, p) => s + getBST(p), 0);
 
-    // Pairwise matchup matrix average
+    // Pairwise matchup matrix average — symmetric across both turn orders
     let pairEdge = 0;
     for (const a of teamA) {
       for (const b of teamB) {
@@ -43,8 +43,7 @@
         const mB = chooseBestMove(b, a);
         const dA = calcMoveDamagePct(a, b, mA).pct;
         const dB = calcMoveDamagePct(b, a, mB).pct;
-        const spd = a.s[5] > b.s[5] ? 6 : (a.s[5] < b.s[5] ? -6 : 0);
-        pairEdge += (dA - dB) * 0.45 + spd;
+        pairEdge += (dA - dB) * 0.55;
       }
     }
     const avgPairEdge = pairEdge / Math.max(1, teamA.length * teamB.length);
@@ -53,22 +52,21 @@
     const covA = new Set(teamA.flatMap(p => p.t)).size;
     const covB = new Set(teamB.flatMap(p => p.t)).size;
 
-    // Combine size/BST, pairwise effectiveness, and coverage
+    // Combine team size/BST, pairwise type effectiveness, and coverage
     const bstDiff = (bstA - bstB) / 14;
-    const covDiff = (covA - covB) * 3.5;
+    const covDiff = (covA - covB) * 3.0;
     const score = avgPairEdge + bstDiff + covDiff;
-    const rawProbA = 1 / (1 + Math.exp(-score / 28));
-    return Math.max(5, Math.min(95, Math.round(rawProbA * 100)));
+    return 1 / (1 + Math.exp(-score / 28));
   }
 
-  function simulatePartyBattle(teamA, teamB, profileA, profileB) {
+  function runSequentialSim(teamA, teamB, profileA, profileB, firstPolicy) {
     const stateA = teamA.map((p, idx) => ({ p, idx, hp: 100, fainted: false, kos: 0 }));
     const stateB = teamB.map((p, idx) => ({ p, idx, hp: 100, fainted: false, kos: 0 }));
 
     let ia = 0;
     let ib = 0;
     const exchanges = [];
-    const maxSteps = 28;
+    const maxSteps = 26;
     let step = 0;
 
     while (ia < stateA.length && ib < stateB.length && step < maxSteps) {
@@ -81,8 +79,21 @@
       const dmgA = calcMoveDamagePct(fA.p, fB.p, mvA);
       const dmgB = calcMoveDamagePct(fB.p, fA.p, mvB);
 
-      // Speed decides who attacks first in the bout
-      const aFirst = fA.p.s[5] >= fB.p.s[5];
+      // firstPolicy decides who gets the opening strike in Bout 1 (and breaks ties)
+      // Thereafter, each bout checks Speed so slower tanks aren't endlessly ambushed
+      let aFirst;
+      if (step === 1) {
+        if (firstPolicy === 'a_first') aFirst = true;
+        else if (firstPolicy === 'b_first') aFirst = false;
+        else aFirst = fA.p.s[5] > fB.p.s[5] ? true : (fB.p.s[5] > fA.p.s[5] ? false : profileA.id <= profileB.id);
+      } else if (fA.p.s[5] !== fB.p.s[5]) {
+        aFirst = fA.p.s[5] > fB.p.s[5];
+      } else {
+        if (firstPolicy === 'a_first') aFirst = step % 2 === 1;
+        else if (firstPolicy === 'b_first') aFirst = step % 2 === 0;
+        else aFirst = (profileA.id <= profileB.id) ? step % 2 === 1 : step % 2 === 0;
+      }
+
       const attackerSide = aFirst ? 'left' : 'right';
       const first = aFirst ? fA : fB;
       const second = aFirst ? fB : fA;
@@ -91,8 +102,7 @@
       const secondMv = aFirst ? mvB : mvA;
       const secondDmg = aFirst ? dmgB : dmgA;
 
-      // First strike — crisp, readable pacing across the 20s timeline
-      const hit1Pct = Math.round(Math.max(52, Math.min(100, firstDmg.pct * 0.96)));
+      const hit1Pct = Math.round(Math.max(30, Math.min(100, firstDmg.pct * 0.85)));
       const before1 = second.hp;
       second.hp = Math.max(0, +(second.hp - hit1Pct).toFixed(1));
       const ko1 = second.hp <= 0;
@@ -140,8 +150,7 @@
 
       if (ko1) continue;
 
-      // Counter strike from surviving defender
-      const hit2Pct = Math.round(Math.max(52, Math.min(100, secondDmg.pct * 0.96)));
+      const hit2Pct = Math.round(Math.max(30, Math.min(100, secondDmg.pct * 0.85)));
       const before2 = first.hp;
       first.hp = Math.max(0, +(first.hp - hit2Pct).toFixed(1));
       const ko2 = first.hp <= 0;
@@ -188,7 +197,6 @@
       });
     }
 
-    // Winner determined strictly by surviving team (tiebreak by total remaining HP)
     const aliveA = stateA.filter(s => !s.fainted);
     const aliveB = stateB.filter(s => !s.fainted);
     const hpSumA = stateA.reduce((s, x) => s + x.hp, 0);
@@ -197,11 +205,46 @@
       ? 'left'
       : (aliveB.length > aliveA.length ? 'right' : (hpSumA >= hpSumB ? 'left' : 'right'));
 
-    // Calculate probability and align smoothly if close
-    let probA = computeTeamWinOdds(teamA, teamB);
-    if (winnerSide === 'left' && probA < 52) probA = Math.min(62, 52 + aliveA.length * 2);
-    if (winnerSide === 'right' && probA > 48) probA = Math.max(38, 48 - aliveB.length * 2);
+    // Continuous symmetric outcome score from remaining Pokémon + HP margin
+    const avgLen = Math.max(1, (teamA.length + teamB.length) / 2);
+    const margin = (aliveA.length - aliveB.length) * (36 / avgLen) + ((hpSumA - hpSumB) / (avgLen * 100)) * 22;
+    const simProbA = 1 / (1 + Math.exp(-margin / 14));
+
+    return { stateA, stateB, aliveA, aliveB, hpSumA, hpSumB, winnerSide, simProbA, exchanges };
+  }
+
+  function simulatePartyBattle(teamA, teamB, profileA, profileB) {
+    // Evaluate BOTH opening turn-order scenarios + symmetric full-team matchup strength
+    const simAFirst = runSequentialSim(teamA, teamB, profileA, profileB, 'a_first');
+    const simBFirst = runSequentialSim(teamA, teamB, profileA, profileB, 'b_first');
+    const simSpeed = runSequentialSim(teamA, teamB, profileA, profileB, 'speed');
+    const staticRawProbA = computeTeamWinOdds(teamA, teamB);
+
+    const dualSimProbA = (simAFirst.simProbA + simBFirst.simProbA) / 2;
+    const combinedRawProbA = dualSimProbA * 0.6 + staticRawProbA * 0.4;
+
+    const signedDelta = combinedRawProbA - 0.5;
+    const probA = Math.max(5, Math.min(95, 50 + Math.sign(signedDelta) * Math.round(Math.abs(signedDelta) * 100)));
     const probB = 100 - probA;
+
+    const bstA = teamA.reduce((s, p) => s + getBST(p), 0);
+    const bstB = teamB.reduce((s, p) => s + getBST(p), 0);
+
+    // Order-independent winner selection (never depends on left/right slot)
+    let winnerSide;
+    if (probA !== probB) winnerSide = probA > probB ? 'left' : 'right';
+    else if (Math.abs(signedDelta) > 1e-9) winnerSide = signedDelta > 0 ? 'left' : 'right';
+    else if (bstA !== bstB) winnerSide = bstA > bstB ? 'left' : 'right';
+    else winnerSide = profileA.id <= profileB.id ? 'left' : 'right';
+
+    // Choose a real simulation replay that matches the consistent winner
+    let chosenSim = simSpeed;
+    if (chosenSim.winnerSide !== winnerSide) {
+      if (simAFirst.winnerSide === winnerSide) chosenSim = simAFirst;
+      else if (simBFirst.winnerSide === winnerSide) chosenSim = simBFirst;
+    }
+
+    const { stateA, stateB, aliveA, aliveB, exchanges } = chosenSim;
 
     // Assign exact timestamps across 1.45s → 17.65s (duration 20.0s total)
     const ACTION_START = 1.45;
@@ -229,8 +272,6 @@
     allUnits.sort((x, y) => y.kos - x.kos || (y.fainted ? 0 : 1) - (x.fainted ? 0 : 1) || getBST(y.p) - getBST(x.p));
     const mvp = allUnits[0];
 
-    const bstA = teamA.reduce((s, p) => s + getBST(p), 0);
-    const bstB = teamB.reduce((s, p) => s + getBST(p), 0);
     const avgSpdA = Math.round(teamA.reduce((s, p) => s + p.s[5], 0) / teamA.length);
     const avgSpdB = Math.round(teamB.reduce((s, p) => s + p.s[5], 0) / teamB.length);
     const covA = new Set(teamA.flatMap(p => p.t)).size;
@@ -240,8 +281,18 @@
     const loserProfile = winnerSide === 'left' ? profileB : profileA;
     const winnerAlive = winnerSide === 'left' ? aliveA.length : aliveB.length;
     const winnerTotal = winnerSide === 'left' ? stateA.length : stateB.length;
+    const winProb = winnerSide === 'left' ? probA : probB;
+    const rawFirstA = simAFirst.simProbA * 0.6 + staticRawProbA * 0.4;
+    const rawSecondA = simBFirst.simProbA * 0.6 + staticRawProbA * 0.4;
+    const wWhenFirst = Math.max(5, Math.min(95, Math.round((winnerSide === 'left' ? rawFirstA : (1 - rawSecondA)) * 100)));
+    const wWhenSecond = Math.max(5, Math.min(95, Math.round((winnerSide === 'left' ? rawSecondA : (1 - rawFirstA)) * 100)));
 
     const reasons = [
+      {
+        icon: '⚖',
+        title: 'Both Turn Orders Averaged',
+        text: `Going first: ${winnerProfile.name} ${wWhenFirst}% · Going second: ${winnerProfile.name} ${wWhenSecond}% → Combined ${winProb}% win odds, so the winner stays consistent.`
+      },
       {
         icon: '🏆',
         title: `${winnerProfile.name} Takes the Team Battle`,
@@ -254,13 +305,8 @@
       },
       {
         icon: '📊',
-        title: 'Total Team Power (BST)',
-        text: `${profileA.name}: ${bstA.toLocaleString()} total BST (${teamA.length} Pokémon) vs ${profileB.name}: ${bstB.toLocaleString()} total BST (${teamB.length} Pokémon).`
-      },
-      {
-        icon: '⚡',
-        title: 'Speed & Type Coverage',
-        text: `${profileA.name} averages ${avgSpdA} Speed across ${covA} types · ${profileB.name} averages ${avgSpdB} Speed across ${covB} types.`
+        title: 'Team Power & Coverage',
+        text: `${profileA.name}: ${bstA.toLocaleString()} BST (${covA} types, ${avgSpdA} avg SPE) vs ${profileB.name}: ${bstB.toLocaleString()} BST (${covB} types, ${avgSpdB} avg SPE).`
       }
     ];
 
@@ -276,6 +322,8 @@
       winnerTotal,
       probA,
       probB,
+      probAWhenFirst: Math.round(rawFirstA * 100),
+      probAWhenSecond: Math.round(rawSecondA * 100),
       bstA,
       bstB,
       avgSpdA,

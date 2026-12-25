@@ -80,10 +80,7 @@
     const dmgA = effDamageRatio(a, b, moveA);
     const dmgB = effDamageRatio(b, a, moveB);
 
-    // Effective turns to win
-    const speedEdgeA = a.s[5] > b.s[5] ? 1 : (a.s[5] < b.s[5] ? -1 : 0);
-
-    // Combine normalized battle score (type-adjusted TTK, BST, Speed initiative, Bulk)
+    // Core strength independent of who strikes first
     const offenseScoreA = Math.min(2.6, dmgA.pct) * 58;
     const offenseScoreB = Math.min(2.6, dmgB.pct) * 58;
 
@@ -93,28 +90,32 @@
     const bstScoreA = bstA * 0.085;
     const bstScoreB = bstB * 0.085;
 
-    const speedScoreA = speedEdgeA > 0 ? 11 + Math.min(9, (a.s[5] - b.s[5]) * 0.16) : (speedEdgeA === 0 ? 4 : 0);
-    const speedScoreB = speedEdgeA < 0 ? 11 + Math.min(9, (b.s[5] - a.s[5]) * 0.16) : (speedEdgeA === 0 ? 4 : 0);
+    const coreDiff = (offenseScoreA + bulkA + bstScoreA) - (offenseScoreB + bulkB + bstScoreB);
 
-    // Bonus for hitting first when both have KO pressure
-    let koBonusA = 0;
-    let koBonusB = 0;
-    if (dmgA.koHits <= 2 && speedEdgeA > 0) koBonusA = 14;
-    if (dmgB.koHits <= 2 && speedEdgeA < 0) koBonusB = 14;
+    // Symmetric first-strike bonus evaluated under BOTH scenarios (going first & going second)
+    const firstBonus = (dmgA.koHits <= 2 || dmgB.koHits <= 2) ? 10 : 6;
+    const rawWhenAFirst = 1 / (1 + Math.exp(-(coreDiff + firstBonus) / 18.5));
+    const rawWhenASecond = 1 / (1 + Math.exp(-(coreDiff - firstBonus) / 18.5));
+    const combinedRawA = (rawWhenAFirst + rawWhenASecond) / 2;
 
-    const totalA = offenseScoreA + bulkA + bstScoreA + speedScoreA + koBonusA;
-    const totalB = offenseScoreB + bulkB + bstScoreB + speedScoreB + koBonusB;
-
-    // Logistic mapping for believable win probability (5%–95%)
-    const diff = totalA - totalB;
-    const rawProbA = 1 / (1 + Math.exp(-diff / 18.5));
-    const probA = Math.max(5, Math.min(95, Math.round(rawProbA * 100)));
+    // Symmetric rounding so swapping A and B produces exact mirrored odds
+    const signedDelta = combinedRawA - 0.5;
+    const probA = Math.max(5, Math.min(95, 50 + Math.sign(signedDelta) * Math.round(Math.abs(signedDelta) * 100)));
     const probB = 100 - probA;
 
-    const winnerSide = probA >= probB ? 'left' : 'right';
+    // Order-independent winner selection (never depends on left/right slot)
+    let winnerSide;
+    if (probA !== probB) winnerSide = probA > probB ? 'left' : 'right';
+    else if (coreDiff !== 0) winnerSide = coreDiff > 0 ? 'left' : 'right';
+    else if (a.s[5] !== b.s[5]) winnerSide = a.s[5] > b.s[5] ? 'left' : 'right';
+    else winnerSide = a.id <= b.id ? 'left' : 'right';
+
     const winner = winnerSide === 'left' ? a : b;
     const loser = winnerSide === 'left' ? b : a;
-    const winProb = Math.max(probA, probB);
+    const winProb = winnerSide === 'left' ? probA : probB;
+
+    const wWhenFirst = Math.max(5, Math.min(95, Math.round((winnerSide === 'left' ? rawWhenAFirst : (1 - rawWhenASecond)) * 100)));
+    const wWhenSecond = Math.max(5, Math.min(95, Math.round((winnerSide === 'left' ? rawWhenASecond : (1 - rawWhenAFirst)) * 100)));
 
     const wMove = winnerSide === 'left' ? moveA : moveB;
     const lMove = winnerSide === 'left' ? moveB : moveA;
@@ -129,7 +130,14 @@
     // Build clear, factual reasoning cards
     const reasons = [];
 
-    // 1. Type Advantage
+    // 1. Dual-scenario balance (Going First + Going Second)
+    reasons.push({
+      icon: '⚖',
+      title: 'Both Turn Orders Averaged',
+      text: `Going first: ${winner.n} ${wWhenFirst}% · Going second: ${winner.n} ${wWhenSecond}% → Combined ${winProb}% win odds, regardless of who moves first.`
+    });
+
+    // 2. Type Advantage
     if (wMove.primary.mult >= 2 || lMove.primary.mult <= 0.5) {
       let msg = `${winner.n} threatens with STAB ${wMove.primary.name} (${wMove.primary.mult}× effectiveness vs ${loser.n}).`;
       if (lMove.primary.mult === 0) {
@@ -142,30 +150,13 @@
       reasons.push({
         icon: '🛡',
         title: 'Overcoming Type Disadvantage',
-        text: `${loser.n} actually hits super effectively with ${lMove.primary.name} (${lMove.primary.mult}×), but ${winner.n} compensates with superior raw stats or turn order.`
+        text: `${loser.n} actually hits super effectively with ${lMove.primary.name} (${lMove.primary.mult}×), but ${winner.n} compensates with stronger overall stats and bulk.`
       });
     } else {
       reasons.push({
-        icon: '⚖',
+        icon: '🧬',
         title: 'Neutral Elemental Exchange',
-        text: `Neither Pokémon holds a major STAB type multiplier (${winner.n}: ${wMove.primary.mult}×, ${loser.n}: ${lMove.primary.mult}×), making stats and speed decisive.`
-      });
-    }
-
-    // 2. Speed & Initiative
-    if (a.s[5] !== b.s[5]) {
-      const faster = a.s[5] > b.s[5] ? a : b;
-      const slower = faster === a ? b : a;
-      reasons.push({
-        icon: '💨',
-        title: `${faster.n} Strikes First`,
-        text: `With ${faster.s[5]} base Speed vs ${slower.s[5]} (+${faster.s[5] - slower.s[5]}), ${faster.n} controls initiative and lands the opening attack every turn.`
-      });
-    } else {
-      reasons.push({
-        icon: '⏱',
-        title: 'Dead-Even Speed Tie',
-        text: `Both sit at ${a.s[5]} base Speed, leaving turn-one priority up to a 50/50 speed tie.`
+        text: `Neither Pokémon holds a major STAB type multiplier (${winner.n}: ${wMove.primary.mult}×, ${loser.n}: ${lMove.primary.mult}×), making damage output and bulk decisive.`
       });
     }
 
@@ -176,7 +167,7 @@
       text: `${winner.n} projects ~${Math.min(100, Math.round(wDmg.pct * 100))}% HP per hit with ${wMove.primary.name} (${wMove.primary.kind}), threatening a ${wDmg.koHits}-hit KO vs ${loser.n}’s ${lDmg.koHits}-hit pace.`
     });
 
-    // 4. Base Stat Total / Bulk
+    // 4. Base Stat Total / Speed note
     const bstDiff = getBST(winner) - getBST(loser);
     if (bstDiff >= 30) {
       reasons.push({
@@ -192,9 +183,9 @@
       });
     } else {
       reasons.push({
-        icon: '🧬',
+        icon: '📊',
         title: 'Matched Stat Pedigree',
-        text: `Both sit in a similar power tier (${winner.n}: ${getBST(winner)} BST, ${loser.n}: ${getBST(loser)} BST), keeping the battle competitive.`
+        text: `Both sit in a similar power tier (${winner.n}: ${getBST(winner)} BST, ${loser.n}: ${getBST(loser)} BST), keeping both turn-order scenarios close.`
       });
     }
 
@@ -204,6 +195,8 @@
     return {
       a, b, bstA, bstB,
       probA, probB,
+      probAWhenFirst: Math.round(rawWhenAFirst * 100),
+      probAWhenSecond: Math.round(rawWhenASecond * 100),
       winnerSide, winner, loser, winProb,
       confidenceLabel,
       moveA, moveB,
@@ -214,7 +207,7 @@
   }
 
   function buildBattleScript(a, b, moveA, moveB, dmgA, dmgB, winnerSide, winProb) {
-    const first = a.s[5] >= b.s[5] ? 'left' : 'right';
+    const first = a.s[5] > b.s[5] ? 'left' : (b.s[5] > a.s[5] ? 'right' : winnerSide);
     const second = first === 'left' ? 'right' : 'left';
     const loseSide = winnerSide === 'left' ? 'right' : 'left';
 
