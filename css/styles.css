@@ -3707,3 +3707,515 @@ html[data-theme='dark'] .profile-gate::before {
   font-weight: 600;
   color: var(--ink-muted);
 }
+
+/* ============================================================================
+   Mega Evolution & Gigantamax Forms (Detail Modal)
+   ============================================================================ */
+.sf-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sf-status-row {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sf-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  border: 1px solid var(--border);
+  background: var(--surface-inset);
+  color: var(--ink-muted);
+}
+
+.sf-status-pill.is-mega {
+  color: #6d28d9;
+  background: color-mix(in srgb, #7c3aed 12%, var(--surface));
+  border-color: color-mix(in srgb, #7c3aed 32%, var(--border));
+}
+
+[data-theme="dark"] .sf-status-pill.is-mega {
+  color: #c4b5fd;
+  background: color-mix(in srgb, #7c3aed 20%, var(--surface));
+  border-color: color-mix(in srgb, #a78bfa 35%, var(--border));
+}
+
+.sf-status-pill.is-gmax {
+  color: #be123c;
+  background: color-mix(in srgb, #e11d48 11%, var(--surface));
+  border-color: color-mix(in srgb, #e11d48 30%, var(--border));
+}
+
+[data-theme="dark"] .sf-status-pill.is-gmax {
+  color: #fda4af;
+  background: color-mix(in srgb, #e11d48 20%, var(--surface));
+  border-color: color-mix(in srgb, #fb7185 35%, var(--border));
+}
+
+.sf-empty {
+  padding: 13px 16px;
+  border-radius: var(--radius-md);
+  background: var(--surface-inset);
+  border: 1px solid var(--border);
+  font-size: 0.86rem;
+  color: var(--ink-muted);
+}
+
+.sf-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.sf-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-md);
+  background: var(--surface-inset);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  transition: transform 0.22s var(--ease-spring), border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.sf-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--sf-tint, var(--accent)) 45%, var(--border));
+  box-shadow: var(--shadow-sm);
+}
+
+.sf-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 26px 16px 14px;
+  background:
+    radial-gradient(circle at 50% 62%, color-mix(in srgb, var(--sf-tint, var(--accent)) 22%, transparent), transparent 68%),
+    var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.sf-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.sf-badge.is-mega {
+  color: #fff;
+  background: linear-gradient(135deg, #7c3aed, #2563eb);
+}
+
+.sf-badge.is-gmax {
+  color: #fff;
+  background: linear-gradient(135deg, #e11d48, #be123c);
+}
+
+.sf-img {
+  width: 152px;
+  height: 152px;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.16));
+  transition: transform 0.28s var(--ease-spring);
+}
+
+.sf-card:hover .sf-img {
+  transform: scale(1.05);
+}
+
+.sf-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+}
+
+.sf-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.sf-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--ink-secondary);
+}
+
+.sf-bst {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.sf-ability {
+  font-size: 0.78rem;
+  color: var(--ink-secondary);
+}
+
+.sf-stats {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.sf-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 5px 2px;
+  border-radius: 7px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  line-height: 1.15;
+}
+
+.sf-stat em {
+  font-style: normal;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.sf-stat strong {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.sf-stat.is-up strong {
+  color: #059669;
+}
+
+[data-theme="dark"] .sf-stat.is-up strong {
+  color: #34d399;
+}
+
+.sf-stat.is-down strong {
+  color: #dc2626;
+}
+
+[data-theme="dark"] .sf-stat.is-down strong {
+  color: #f87171;
+}
+
+.sf-gmax-note {
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--ink-secondary);
+  padding: 8px 10px;
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.sf-note,
+.sf-partial-note {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+
+.sf-partial-note {
+  margin-top: 8px;
+}
+
+/* ============================================================================
+   Latest Pokémon TCG Cards Gallery & Lightbox
+   ============================================================================ */
+.tcg-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.tcg-card {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  padding: 10px;
+  border-radius: var(--radius-md);
+  background: var(--surface-inset);
+  border: 1px solid var(--border);
+  transition: transform 0.24s var(--ease-spring), border-color 0.2s ease, box-shadow 0.24s ease;
+}
+
+.tcg-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-md);
+}
+
+.tcg-art-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 63 / 88;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.tcg-art-wrap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(125deg, transparent 35%, rgba(255, 255, 255, 0.24) 50%, transparent 65%);
+  transform: translateX(-120%);
+  transition: transform 0.65s ease;
+  pointer-events: none;
+}
+
+.tcg-card:hover .tcg-art-wrap::after {
+  transform: translateX(120%);
+}
+
+.tcg-art-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.tcg-art-wrap.is-broken {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed var(--border-strong);
+}
+
+.tcg-art-wrap.is-broken img {
+  display: none;
+}
+
+.tcg-art-wrap.is-broken::before {
+  content: "Image unavailable";
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+}
+
+.tcg-pocket-tag {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #fff;
+  background: rgba(15, 23, 42, 0.82);
+  backdrop-filter: blur(4px);
+}
+
+.tcg-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 2px 2px;
+}
+
+.tcg-name {
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.25;
+}
+
+.tcg-set {
+  font-size: 0.74rem;
+  color: var(--ink-secondary);
+  line-height: 1.3;
+}
+
+.tcg-sub-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+}
+
+.tcg-date {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--ink-muted);
+}
+
+.tcg-rarity {
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--ink-secondary);
+}
+
+.tcg-empty {
+  grid-column: 1 / -1;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--surface-inset);
+  border: 1px solid var(--border);
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+}
+
+@keyframes tcgShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.tcg-skeleton {
+  padding: 10px;
+  border-radius: var(--radius-md);
+  background: var(--surface-inset);
+  border: 1px solid var(--border);
+}
+
+.tcg-skel-art,
+.tcg-skel-line {
+  background: linear-gradient(90deg, var(--surface) 25%, var(--border) 50%, var(--surface) 75%);
+  background-size: 200% 100%;
+  animation: tcgShimmer 1.35s ease-in-out infinite;
+  border-radius: 8px;
+}
+
+.tcg-skel-art {
+  width: 100%;
+  aspect-ratio: 63 / 88;
+  margin-bottom: 10px;
+}
+
+.tcg-skel-line {
+  height: 11px;
+  margin-bottom: 6px;
+}
+
+.tcg-skel-line.is-short {
+  width: 65%;
+  margin-bottom: 0;
+}
+
+/* Lightbox Zoom Modal */
+.card-lightbox-overlay {
+  z-index: 1300;
+}
+
+.card-lightbox-dialog {
+  position: relative;
+  width: min(410px, calc(100vw - 32px));
+  max-height: calc(100vh - 36px);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.card-lightbox-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+}
+
+.card-lightbox-img-wrap {
+  width: 100%;
+  max-height: 70vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 8px;
+}
+
+.card-lightbox-img-wrap img {
+  max-width: 100%;
+  max-height: 68vh;
+  width: auto;
+  height: auto;
+  border-radius: 14px;
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.34);
+}
+
+.card-lightbox-meta h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.card-lightbox-meta p {
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+  color: var(--ink-secondary);
+}
+
+@media (max-width: 680px) {
+  .tcg-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .tcg-card {
+    padding: 6px;
+  }
+
+  .tcg-name {
+    font-size: 0.78rem;
+  }
+
+  .tcg-set,
+  .tcg-date,
+  .tcg-rarity {
+    font-size: 0.64rem;
+  }
+
+  .sf-img {
+    width: 130px;
+    height: 130px;
+  }
+
+  .sf-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 440px) {
+  .tcg-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+

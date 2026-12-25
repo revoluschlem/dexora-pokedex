@@ -129,6 +129,16 @@
       : `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
   }
 
+  function specialFormArtworkUrl(form, shiny = false) {
+    const useShiny = shiny && !form.noShiny;
+    if (form.home) {
+      return useShiny
+        ? `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/shiny/${form.id}.png`
+        : `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/${form.id}.png`;
+    }
+    return artworkUrl(form.id, useShiny);
+  }
+
   function miniSpriteUrl(id) {
     return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
   }
@@ -175,6 +185,7 @@
     getTypeMultiplier,
     getDefensiveProfile,
     artworkUrl,
+    specialFormArtworkUrl,
     miniSpriteUrl,
     cryUrl,
     formatDex,

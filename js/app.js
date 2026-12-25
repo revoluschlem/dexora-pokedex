@@ -7,11 +7,12 @@
 (function () {
   const {
     TYPES, TYPE_COLORS, REGIONS, STAT_LABELS, STAT_SHORT, STAT_COLORS,
-    STARTER_IDS, getDefensiveProfile, artworkUrl, miniSpriteUrl, cryUrl,
+    STARTER_IDS, getDefensiveProfile, artworkUrl, specialFormArtworkUrl, miniSpriteUrl, cryUrl,
     formatDex, formatSlug, getBST, capitalize, escapeHtml
   } = window.DEX_CONST;
 
   const DATA = window.POKEDEX_DATA || [];
+  const SPECIAL_FORMS = window.SPECIAL_FORMS || { mega: {}, gmax: {} };
   const BY_ID = new Map(DATA.map(p => [p.id, p]));
   const EVO_CHAINS = new Map();
   for (const p of DATA) {
@@ -32,8 +33,10 @@
     return Math.round((lo / SORTED_BSTS.length) * 100);
   }
 
-  // Moves cache (lazy-fetched from PokéAPI REST when opening a detail entry)
+  // Moves & TCG caches (lazy-fetched when opening a detail entry)
   const MOVES_CACHE = new Map();
+  const TCG_CACHE = new Map();
+  let tcgSetsPromise = null;
 
   // Application State
   const state = {
@@ -596,6 +599,96 @@
       </div>`;
   }
 
+  function buildSpecialFormsHtml(p) {
+    const key = String(p.id);
+    const megas = (SPECIAL_FORMS.mega && SPECIAL_FORMS.mega[key]) || [];
+    const gmaxs = (SPECIAL_FORMS.gmax && SPECIAL_FORMS.gmax[key]) || [];
+    const baseBst = getBST(p);
+
+    const statusPills = `
+      <span class="sf-status-row">
+        <span class="sf-status-pill ${megas.length ? 'is-mega' : 'is-no'}">
+          ${megas.length ? `✦ Mega: Yes${megas.length > 1 ? ` (${megas.length})` : ''}` : 'Mega: No'}
+        </span>
+        <span class="sf-status-pill ${gmaxs.length ? 'is-gmax' : 'is-no'}">
+          ${gmaxs.length ? `◈ G-Max: Yes${gmaxs.length > 1 ? ` (${gmaxs.length})` : ''}` : 'G-Max: No'}
+        </span>
+      </span>`;
+
+    const renderFormCard = (f, kind) => {
+      const fTint = TYPE_COLORS[f.t[0]] || (kind === 'mega' ? '#7c3aed' : '#e11d48');
+      const fBst = getBST(f);
+      const delta = fBst - baseBst;
+      const heightM = (f.h / 10).toFixed(1);
+      const weightKg = (f.w / 10).toFixed(1);
+      const isGmax = kind === 'gmax';
+      const abilityLabel = (f.ab && f.ab.length) ? f.ab.map(formatSlug).join(' / ') : '';
+      const imgSrc = specialFormArtworkUrl(f, state.modalShiny);
+      const statChips = STAT_SHORT.map((lbl, i) => {
+        const diff = f.s[i] - p.s[i];
+        const cls = diff > 0 ? ' is-up' : (diff < 0 ? ' is-down' : '');
+        return `<span class="sf-stat${cls}"><em>${lbl}</em><strong>${f.s[i]}</strong></span>`;
+      }).join('');
+
+      return `
+        <article class="sf-card is-${kind}" style="--sf-tint:${fTint}">
+          <div class="sf-stage">
+            <span class="sf-badge is-${kind}">${isGmax ? 'Gigantamax' : 'Mega Evolution'}</span>
+            <img
+              class="sf-img"
+              data-form-id="${f.id}"
+              data-form-home="${f.home ? '1' : '0'}"
+              data-form-no-shiny="${f.noShiny ? '1' : '0'}"
+              src="${imgSrc}"
+              alt="${escapeHtml(f.n)}"
+              loading="lazy"
+            />
+          </div>
+          <div class="sf-info">
+            <h5 class="sf-name">${escapeHtml(f.n)}</h5>
+            <div class="type-list">${typeBadgesHtml(f.t)}</div>
+            <div class="sf-meta">
+              <span>${isGmax ? `${heightM} m+` : `${heightM} m`}</span>
+              <span>·</span>
+              <span>${isGmax ? '??? kg' : `${weightKg} kg`}</span>
+              ${!isGmax ? `<span>·</span><span class="sf-bst">BST ${fBst}${delta ? ` (${delta > 0 ? '+' : ''}${delta})` : ''}</span>` : ''}
+            </div>
+            ${abilityLabel ? `<div class="sf-ability">Ability: <strong>${escapeHtml(abilityLabel)}</strong></div>` : ''}
+            ${!isGmax ? `<div class="sf-stats">${statChips}</div>` : `<div class="sf-gmax-note">Enormous Dynamax form with a unique signature G-Max Move and heightened HP in battle.</div>`}
+            ${f.noShiny ? `<div class="sf-note">Shiny artwork not yet published for this form.</div>` : ''}
+          </div>
+        </article>`;
+    };
+
+    let bodyHtml = '';
+    if (!megas.length && !gmaxs.length) {
+      bodyHtml = `
+        <div class="sf-empty">
+          <span><strong>${escapeHtml(p.n)}</strong> cannot Mega Evolve and does not have a Gigantamax form.</span>
+        </div>`;
+    } else {
+      const cards = [
+        ...megas.map(f => renderFormCard(f, 'mega')),
+        ...gmaxs.map(f => renderFormCard(f, 'gmax')),
+      ].join('');
+      const missingNote = [];
+      if (!megas.length) missingNote.push('cannot Mega Evolve');
+      if (!gmaxs.length) missingNote.push('has no Gigantamax form');
+      bodyHtml = `
+        <div class="sf-grid">${cards}</div>
+        ${missingNote.length ? `<p class="sf-partial-note">${escapeHtml(p.n)} ${missingNote.join(' and ')}.</p>` : ''}`;
+    }
+
+    return `
+      <div class="detail-block">
+        <h4 class="sf-heading">
+          <span>Mega Evolution &amp; Gigantamax</span>
+          ${statusPills}
+        </h4>
+        ${bodyHtml}
+      </div>`;
+  }
+
   function renderModalContent(p) {
     const tint = TYPE_COLORS[p.t[0]] || '#c83b2e';
     const reg = REGIONS[p.g] || { name: 'Unknown', gen: `Gen ${p.g}` };
@@ -688,6 +781,23 @@
           ${buildEvolutionTreeHtml(p)}
         </div>
 
+        ${buildSpecialFormsHtml(p)}
+
+        <div class="detail-block">
+          <h4>
+            <span>Latest Pokémon Cards</span>
+            <span style="font-size:0.74rem; color:var(--ink-muted); font-weight:500;">3 newest TCG releases · live via TCGdex</span>
+          </h4>
+          <div class="tcg-grid" id="modal-tcg-area">
+            ${[0, 1, 2].map(() => `
+              <div class="tcg-skeleton">
+                <div class="tcg-skel-art"></div>
+                <div class="tcg-skel-line"></div>
+                <div class="tcg-skel-line is-short"></div>
+              </div>`).join('')}
+          </div>
+        </div>
+
         <div class="detail-block">
           <h4>
             <span>Notable Level-Up Moves</span>
@@ -716,6 +826,13 @@
       state.modalShiny = !state.modalShiny;
       e.currentTarget.classList.toggle('is-on', state.modalShiny);
       $('#modal-art-img').src = artworkUrl(p.id, state.modalShiny);
+      $$('#modal-scroll .sf-img').forEach(img => {
+        img.src = specialFormArtworkUrl({
+          id: Number(img.dataset.formId),
+          home: img.dataset.formHome === '1',
+          noShiny: img.dataset.formNoShiny === '1'
+        }, state.modalShiny);
+      });
     });
     $('#modal-cry-btn').addEventListener('click', () => playCry(p.id));
 
@@ -736,6 +853,7 @@
       node.addEventListener('click', () => openModal(Number(node.dataset.evoId)));
     });
 
+    loadLatestTcgCards(p.id, p.n);
     loadLiveMoves(p.id);
   }
 
@@ -797,10 +915,189 @@
     ).join('');
   }
 
+  function formatTcgDate(iso) {
+    if (!iso) return '';
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+    if (!m) return iso;
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const mo = months[Number(m[2]) - 1] || m[2];
+    return `${mo} ${Number(m[3])}, ${m[1]}`;
+  }
+
+  async function fetchTcgSets() {
+    if (tcgSetsPromise) return tcgSetsPromise;
+    tcgSetsPromise = (async () => {
+      const resp = await fetch('https://api.tcgdex.net/v2/graphql', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          query: 'query { sets { id name releaseDate serie { id name } } }'
+        })
+      });
+      if (!resp.ok) throw new Error('TCGdex sets error');
+      const json = await resp.json();
+      const map = new Map();
+      for (const s of (json?.data?.sets || [])) {
+        map.set(s.id, {
+          name: s.name || s.id,
+          releaseDate: s.releaseDate || '',
+          serieId: s.serie?.id || '',
+          serieName: s.serie?.name || ''
+        });
+      }
+      return map;
+    })();
+    try {
+      return await tcgSetsPromise;
+    } catch (err) {
+      tcgSetsPromise = null;
+      throw err;
+    }
+  }
+
+  async function loadLatestTcgCards(id, name) {
+    const area = $('#modal-tcg-area');
+    if (!area) return;
+    if (TCG_CACHE.has(id)) {
+      renderTcgCards(TCG_CACHE.get(id), name);
+      return;
+    }
+    try {
+      const [setMap, resp] = await Promise.all([
+        fetchTcgSets(),
+        fetch('https://api.tcgdex.net/v2/graphql', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            query: `query { cards(filters: { dexId: ${Number(id)} }) { id name localId image rarity set { id name } } }`
+          })
+        })
+      ]);
+      if (!resp.ok) throw new Error('TCGdex cards error');
+      const json = await resp.json();
+      const raw = json?.data?.cards || [];
+      const enriched = raw
+        .filter(c => c && c.image)
+        .map(c => {
+          const sm = setMap.get(c.set?.id) || {};
+          return {
+            id: c.id,
+            name: c.name || name,
+            localId: c.localId || '',
+            imageBase: c.image,
+            rarity: c.rarity && c.rarity !== 'None' ? c.rarity : '',
+            setName: sm.name || c.set?.name || 'Pokémon TCG',
+            releaseDate: sm.releaseDate || '',
+            isPocket: sm.serieId === 'tcgp'
+          };
+        })
+        .sort((a, b) => (b.releaseDate.localeCompare(a.releaseDate)) || b.id.localeCompare(a.id));
+
+      // Prefer physical TCG cards; fall back to TCG Pocket if fewer than 3 exist
+      const physical = enriched.filter(c => !c.isPocket);
+      const pocket = enriched.filter(c => c.isPocket);
+      const latest = [...physical.slice(0, 3)];
+      if (latest.length < 3) {
+        latest.push(...pocket.slice(0, 3 - latest.length));
+      }
+
+      TCG_CACHE.set(id, latest);
+      if (state.modalId === id) renderTcgCards(latest, name);
+    } catch {
+      if (state.modalId === id) {
+        area.innerHTML = `<div class="tcg-empty">Latest TCG cards could not be loaded right now. Check your connection and try again.</div>`;
+      }
+    }
+  }
+
+  function renderTcgCards(cards, name) {
+    const area = $('#modal-tcg-area');
+    if (!area) return;
+    if (!cards.length) {
+      area.innerHTML = `<div class="tcg-empty">No imaged Pokémon TCG cards found for <strong>${escapeHtml(name)}</strong> yet.</div>`;
+      return;
+    }
+    area.innerHTML = cards.map((c, idx) => `
+      <button class="tcg-card" type="button" data-tcg-idx="${idx}" aria-label="View larger image of ${escapeHtml(c.name)} card from ${escapeHtml(c.setName)}">
+        <div class="tcg-art-wrap">
+          <img
+            src="${escapeHtml(c.imageBase)}/low.webp"
+            alt="${escapeHtml(c.name)} — ${escapeHtml(c.setName)}"
+            loading="lazy"
+          />
+          ${c.isPocket ? `<span class="tcg-pocket-tag">TCG Pocket</span>` : ''}
+        </div>
+        <div class="tcg-meta">
+          <span class="tcg-name">${escapeHtml(c.name)}</span>
+          <span class="tcg-set">${escapeHtml(c.setName)}${c.localId ? ` · #${escapeHtml(c.localId)}` : ''}</span>
+          <div class="tcg-sub-row">
+            ${c.releaseDate ? `<span class="tcg-date">${escapeHtml(formatTcgDate(c.releaseDate))}</span>` : ''}
+            ${c.rarity ? `<span class="tcg-rarity">${escapeHtml(c.rarity)}</span>` : ''}
+          </div>
+        </div>
+      </button>`).join('');
+
+    // Fallback to high.webp or remove broken image shimmer
+    $$('#modal-tcg-area .tcg-art-wrap img').forEach((img, idx) => {
+      const c = cards[idx];
+      img.addEventListener('error', () => {
+        if (!img.dataset.fallback) {
+          img.dataset.fallback = '1';
+          img.src = `${c.imageBase}/high.webp`;
+        } else {
+          img.parentElement.classList.add('is-broken');
+        }
+      });
+    });
+
+    $$('#modal-tcg-area .tcg-card').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const card = cards[Number(btn.dataset.tcgIdx)];
+        if (card) openCardLightbox(card);
+      });
+    });
+  }
+
+  function openCardLightbox(card) {
+    const lb = $('#card-lightbox');
+    const img = $('#card-lightbox-img');
+    img.dataset.fallback = '';
+    img.src = `${card.imageBase}/high.webp`;
+    img.alt = `${card.name} — ${card.setName}`;
+    img.onerror = () => {
+      if (!img.dataset.fallback) {
+        img.dataset.fallback = '1';
+        img.src = `${card.imageBase}/low.webp`;
+      }
+    };
+    $('#card-lightbox-title').textContent = card.name;
+    const parts = [card.setName];
+    if (card.localId) parts.push(`#${card.localId}`);
+    if (card.rarity) parts.push(card.rarity);
+    if (card.releaseDate) parts.push(formatTcgDate(card.releaseDate));
+    if (card.isPocket) parts.push('TCG Pocket');
+    $('#card-lightbox-sub').textContent = parts.join(' · ');
+    lb.hidden = false;
+    requestAnimationFrame(() => lb.classList.add('is-open'));
+  }
+
+  function closeCardLightbox() {
+    const lb = $('#card-lightbox');
+    if (!lb || lb.hidden) return;
+    lb.classList.remove('is-open');
+    setTimeout(() => {
+      if (!lb.classList.contains('is-open')) lb.hidden = true;
+    }, 200);
+  }
+
   function initModal() {
     $('#modal-close').addEventListener('click', closeModal);
     $('#detail-modal').addEventListener('click', (e) => {
       if (e.target.id === 'detail-modal') closeModal();
+    });
+    $('#card-lightbox-close').addEventListener('click', closeCardLightbox);
+    $('#card-lightbox').addEventListener('click', (e) => {
+      if (e.target.id === 'card-lightbox') closeCardLightbox();
     });
     $('#modal-prev').addEventListener('click', () => {
       if (!state.modalId) return;
@@ -824,6 +1121,7 @@
     });
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
+        if (!$('#card-lightbox').hidden) { closeCardLightbox(); return; }
         if (!$('#party-full-modal').hidden) { closePartyFullModal(); return; }
       }
       if (state.modalId == null) return;
