@@ -51,7 +51,7 @@
         <!-- Populated dynamically with Link, Rylo, Daddy, and Mommy -->
       </div>
 
-      <p class="gate-note">No password needed · All 4 trainers’ parties sync automatically with Cloud Firestore.</p>
+      <p class="gate-note">Protected by each trainer’s 4-digit PIN · All 4 trainers’ parties sync automatically with Cloud Firestore.</p>
     </div>
   </div>
 
@@ -518,6 +518,39 @@
         <button class="btn btn-ghost btn-sm" id="pf-cancel" type="button">Cancel</button>
         <button class="btn btn-primary btn-sm" id="pf-go-party" type="button">Go to My Party</button>
       </div>
+    </div>
+  </div>
+
+  <!-- 4-Digit Trainer PIN Entry Modal -->
+  <div class="modal-overlay" id="pin-modal" role="dialog" aria-modal="true" aria-labelledby="pin-title" hidden>
+    <div class="modal-dialog compact-dialog pin-dialog" id="pin-dialog">
+      <div class="pin-avatar">
+        <img id="pin-avatar-img" alt="" />
+      </div>
+      <h3 id="pin-title">Enter PIN</h3>
+      <p class="pin-sub" id="pin-sub">Enter your 4-digit PIN to unlock this profile.</p>
+      <div class="pin-dots" id="pin-dots" aria-live="polite" aria-label="PIN digits entered">
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+      </div>
+      <p class="pin-error" id="pin-error" role="alert"></p>
+      <div class="pin-keypad" id="pin-keypad" aria-label="Numeric PIN keypad">
+        <button class="pin-key" data-pin-key="1" type="button">1</button>
+        <button class="pin-key" data-pin-key="2" type="button">2</button>
+        <button class="pin-key" data-pin-key="3" type="button">3</button>
+        <button class="pin-key" data-pin-key="4" type="button">4</button>
+        <button class="pin-key" data-pin-key="5" type="button">5</button>
+        <button class="pin-key" data-pin-key="6" type="button">6</button>
+        <button class="pin-key" data-pin-key="7" type="button">7</button>
+        <button class="pin-key" data-pin-key="8" type="button">8</button>
+        <button class="pin-key" data-pin-key="9" type="button">9</button>
+        <button class="pin-key is-util" data-pin-action="clear" type="button">Clear</button>
+        <button class="pin-key" data-pin-key="0" type="button">0</button>
+        <button class="pin-key is-util" data-pin-action="back" type="button" aria-label="Backspace">⌫</button>
+      </div>
+      <button class="btn btn-ghost btn-sm" id="pin-cancel" type="button" style="margin-top:4px;">Cancel</button>
     </div>
   </div>
 

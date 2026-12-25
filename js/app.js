@@ -59,7 +59,7 @@
     pendingAddId: null
   };
 
-  const { PROFILES, PROFILE_ORDER, MAX_PARTY, ProfileManager } = window.DEX_PROFILES;
+  const { PROFILES, PROFILE_ORDER, MAX_PARTY, ProfileManager, verifyPin } = window.DEX_PROFILES;
   const profileMgr = new ProfileManager(DATA);
   let cloudSync = null;
   let cloudStatus = { code: 'unconfigured', message: 'Cloud sync pending Firebase setup — saved locally.' };
@@ -1117,23 +1117,138 @@
     if (state.modalId != null) syncModalPartyBtn(state.modalId);
   }
 
+  let pinTargetId = null;
+  let pinBuffer = '';
+  let pinBusy = false;
+
+  function unlockProfile(picked) {
+    profileMgr.setActiveProfile(picked);
+    state.pbLeftId = picked;
+    if (state.pbRightId === picked) {
+      state.pbRightId = PROFILE_ORDER.find(id => id !== picked) || 'rylo';
+    }
+    syncTrainerChrome();
+    hideProfileGate();
+    if (state.view === 'party') renderPartyView();
+    if (state.view === 'battle' && state.battleMode === 'party') renderPartyBattleView();
+    showToast(`Welcome, ${profileMgr.getProfile().name}!`);
+  }
+
+  function updatePinDots(isError = false) {
+    const dotsWrap = $('#pin-dots');
+    dotsWrap.classList.toggle('is-error', isError);
+    dotsWrap.querySelectorAll('.pin-dot').forEach((dot, i) => {
+      dot.classList.toggle('is-filled', i < pinBuffer.length);
+    });
+  }
+
+  function openPinModal(profileId) {
+    const prof = PROFILES[profileId];
+    if (!prof) return;
+    pinTargetId = profileId;
+    pinBuffer = '';
+    pinBusy = false;
+    const dialog = $('#pin-dialog');
+    dialog.style.setProperty('--p-accent', prof.accent);
+    dialog.classList.remove('is-shaking');
+    $('#pin-avatar-img').src = artworkUrl(prof.avatarId);
+    $('#pin-avatar-img').alt = prof.avatarName;
+    $('#pin-title').textContent = `Enter ${prof.name}’s PIN`;
+    $('#pin-sub').textContent = 'Enter your 4-digit PIN to unlock this profile.';
+    $('#pin-error').textContent = '';
+    updatePinDots(false);
+    const modal = $('#pin-modal');
+    modal.hidden = false;
+    requestAnimationFrame(() => modal.classList.add('is-open'));
+  }
+
+  function closePinModal() {
+    const modal = $('#pin-modal');
+    modal.classList.remove('is-open');
+    setTimeout(() => { if (!modal.classList.contains('is-open')) modal.hidden = true; }, 200);
+    pinTargetId = null;
+    pinBuffer = '';
+    pinBusy = false;
+  }
+
+  async function handlePinDigit(digit) {
+    if (!pinTargetId || pinBusy || pinBuffer.length >= 4) return;
+    pinBuffer += digit;
+    $('#pin-error').textContent = '';
+    updatePinDots(false);
+
+    if (pinBuffer.length === 4) {
+      pinBusy = true;
+      const target = pinTargetId;
+      const entered = pinBuffer;
+      const ok = await verifyPin(target, entered);
+      if (target !== pinTargetId) return;
+      if (ok) {
+        closePinModal();
+        unlockProfile(target);
+      } else {
+        updatePinDots(true);
+        $('#pin-error').textContent = 'Incorrect PIN — please try again.';
+        const dialog = $('#pin-dialog');
+        dialog.classList.remove('is-shaking');
+        void dialog.offsetWidth;
+        dialog.classList.add('is-shaking');
+        setTimeout(() => {
+          if (pinTargetId === target) {
+            pinBuffer = '';
+            pinBusy = false;
+            updatePinDots(false);
+          }
+        }, 420);
+      }
+    }
+  }
+
+  function handlePinAction(action) {
+    if (!pinTargetId || pinBusy) return;
+    if (action === 'clear') {
+      pinBuffer = '';
+      $('#pin-error').textContent = '';
+      updatePinDots(false);
+    } else if (action === 'back') {
+      pinBuffer = pinBuffer.slice(0, -1);
+      $('#pin-error').textContent = '';
+      updatePinDots(false);
+    }
+  }
+
   function initProfileGate() {
     renderProfileGate();
     $('#profile-cards').addEventListener('click', (e) => {
       const card = e.target.closest('.profile-card');
       if (!card) return;
-      const picked = card.dataset.profile;
-      profileMgr.setActiveProfile(picked);
-      // Default party battle left slot to the newly selected trainer
-      state.pbLeftId = picked;
-      if (state.pbRightId === picked) {
-        state.pbRightId = PROFILE_ORDER.find(id => id !== picked) || 'rylo';
+      openPinModal(card.dataset.profile);
+    });
+
+    $('#pin-keypad').addEventListener('click', (e) => {
+      const btn = e.target.closest('.pin-key');
+      if (!btn) return;
+      if (btn.dataset.pinKey != null) handlePinDigit(btn.dataset.pinKey);
+      else if (btn.dataset.pinAction) handlePinAction(btn.dataset.pinAction);
+    });
+
+    $('#pin-cancel').addEventListener('click', closePinModal);
+    $('#pin-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'pin-modal') closePinModal();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if ($('#pin-modal').hidden) return;
+      if (/^[0-9]$/.test(e.key)) {
+        e.preventDefault();
+        handlePinDigit(e.key);
+      } else if (e.key === 'Backspace') {
+        e.preventDefault();
+        handlePinAction('back');
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        closePinModal();
       }
-      syncTrainerChrome();
-      hideProfileGate();
-      if (state.view === 'party') renderPartyView();
-      if (state.view === 'battle' && state.battleMode === 'party') renderPartyBattleView();
-      showToast(`Welcome, ${profileMgr.getProfile().name}!`);
     });
 
     $('#btn-switch-profile').addEventListener('click', showProfileGate);
@@ -1442,13 +1557,7 @@
     });
     container.querySelectorAll('[data-switch-to]').forEach(el => {
       el.addEventListener('click', () => {
-        const target = el.dataset.switchTo;
-        profileMgr.setActiveProfile(target);
-        state.pbLeftId = target;
-        if (state.pbRightId === target) {
-          state.pbRightId = PROFILE_ORDER.find(id => id !== target) || 'rylo';
-        }
-        showToast(`Switched to ${PROFILES[target].name}!`);
+        openPinModal(el.dataset.switchTo);
       });
     });
     container.querySelectorAll('[data-battle-vs]').forEach(el => {
