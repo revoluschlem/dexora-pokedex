@@ -5048,6 +5048,179 @@ html[data-theme='dark'] #pin-modal {
   }
 }
 
+/* ============================================================================
+   Party Mega Evolution Selection & Hidden Opponent Teams
+   ============================================================================ */
+.party-slot-card.is-mega {
+  border-color: color-mix(in srgb, #7c3aed 55%, var(--border));
+  background:
+    radial-gradient(circle at 50% 24%, color-mix(in srgb, #7c3aed 16%, transparent), transparent 62%),
+    var(--surface);
+  box-shadow: 0 10px 26px color-mix(in srgb, #7c3aed 16%, transparent);
+}
+
+.party-mega-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+  background: linear-gradient(135deg, #7c3aed, #2563eb);
+  white-space: nowrap;
+}
+
+.party-mega-hint {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #6d28d9;
+  background: color-mix(in srgb, #7c3aed 10%, var(--surface));
+  border: 1px solid color-mix(in srgb, #7c3aed 26%, var(--border));
+}
+
+[data-theme="dark"] .party-mega-hint {
+  color: #c4b5fd;
+  background: color-mix(in srgb, #7c3aed 20%, var(--surface));
+  border-color: color-mix(in srgb, #a78bfa 35%, var(--border));
+}
+
+.party-mega-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.party-mega-btn {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, #7c3aed 35%, var(--border));
+  background: color-mix(in srgb, #7c3aed 8%, var(--surface));
+  color: #6d28d9;
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.14s var(--ease-spring), background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+[data-theme="dark"] .party-mega-btn {
+  color: #c4b5fd;
+  background: color-mix(in srgb, #7c3aed 16%, var(--surface));
+  border-color: color-mix(in srgb, #a78bfa 35%, var(--border));
+}
+
+.party-mega-btn:hover {
+  transform: translateY(-1px);
+  border-color: #7c3aed;
+}
+
+.party-mega-btn.is-selected {
+  color: #ffffff;
+  background: linear-gradient(135deg, #7c3aed, #2563eb);
+  border-color: transparent;
+  box-shadow: 0 4px 12px color-mix(in srgb, #7c3aed 36%, transparent);
+}
+
+.mega-delta {
+  color: #059669;
+  font-weight: 700;
+}
+
+[data-theme="dark"] .mega-delta {
+  color: #34d399;
+}
+
+/* Hidden rival team row (Party View) */
+.rival-hidden-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.rival-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.rival-pip {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-strong);
+  background: transparent;
+}
+
+.rival-pip.is-filled {
+  background: var(--p-accent, var(--ink-muted));
+  border-color: var(--p-accent, var(--ink-muted));
+}
+
+.rival-hidden-note {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+/* Hidden & Mega roster cards (Party Battle View) */
+.pb-mon.is-mega {
+  border-color: color-mix(in srgb, #7c3aed 50%, var(--border));
+  background: color-mix(in srgb, #7c3aed 9%, var(--surface-inset));
+}
+
+.pb-mon.is-mega img {
+  object-fit: contain;
+}
+
+.pb-mon.is-hidden {
+  opacity: 0.86;
+  border-style: dashed;
+}
+
+.pb-mystery-orb {
+  width: 44px;
+  height: 44px;
+  margin: 2px auto 6px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  border: 1.5px dashed var(--border-strong);
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--ink-muted);
+}
+
+.pb-hidden-banner {
+  grid-column: 1 / -1;
+}
+
+.pb-log-locked {
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--border-strong);
+  background: var(--surface-inset);
+  color: var(--ink-muted);
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+
 
 
 
@@ -6735,6 +6908,7 @@ window.DEX_FIREBASE_CONFIG = {
           this.fs = fs;
           this.ready = true;
 
+          this.megaSyncSupported = null; // null=unknown, true=allowed, false=rules only allow pokemonIds/updatedAt
           for (const profileId of ALLOWED_PROFILES) {
             const ref = fs.doc(this.db, 'parties', profileId);
             const unsub = fs.onSnapshot(
@@ -6745,7 +6919,8 @@ window.DEX_FIREBASE_CONFIG = {
                 if (snap.exists()) {
                   const data = snap.data();
                   if (Array.isArray(data.pokemonIds)) {
-                    this.onRemoteParty(profileId, data.pokemonIds, data.updatedAt || null);
+                    const megaFormId = ('megaFormId' in data) ? (data.megaFormId || null) : undefined;
+                    this.onRemoteParty(profileId, data.pokemonIds, data.updatedAt || null, megaFormId);
                   }
                 }
                 this.refreshStatus();
@@ -6774,19 +6949,45 @@ window.DEX_FIREBASE_CONFIG = {
       return this.initPromise;
     }
 
-    async saveParty(profileId, pokemonIds) {
+    async saveParty(profileId, pokemonIds, megaFormId = null) {
       if (!ALLOWED_PROFILES.includes(profileId)) return false;
       if (!this.configured) return false;
       if (!this.ready) await this.init();
       if (!this.ready || !this.db || !this.fs) return false;
 
+      const cleanIds = pokemonIds
+        .map(Number)
+        .filter(id => Number.isInteger(id) && id >= 1 && id <= 1025)
+        .slice(0, 6);
+      const cleanMega = (Number.isInteger(megaFormId) && megaFormId >= 10000 && megaFormId <= 11000)
+        ? megaFormId
+        : null;
+      const ref = this.fs.doc(this.db, 'parties', profileId);
+
       try {
         this.setStatus('syncing', 'Saving to cloud…');
-        const cleanIds = pokemonIds
-          .map(Number)
-          .filter(id => Number.isInteger(id) && id >= 1 && id <= 1025)
-          .slice(0, 6);
-        const ref = this.fs.doc(this.db, 'parties', profileId);
+        if (this.megaSyncSupported !== false) {
+          try {
+            await this.fs.setDoc(ref, {
+              pokemonIds: cleanIds,
+              megaFormId: cleanMega,
+              updatedAt: this.fs.serverTimestamp()
+            });
+            this.megaSyncSupported = true;
+            this.deniedProfiles.delete(profileId);
+            this.syncedProfiles.add(profileId);
+            this.refreshStatus();
+            return true;
+          } catch (megaErr) {
+            if (megaErr && megaErr.code === 'permission-denied') {
+              // Older published Firestore rules don't allow megaFormId yet — fall back silently
+              this.megaSyncSupported = false;
+            } else {
+              throw megaErr;
+            }
+          }
+        }
+
         await this.fs.setDoc(ref, {
           pokemonIds: cleanIds,
           updatedAt: this.fs.serverTimestamp()
@@ -6835,6 +7036,7 @@ window.DEX_FIREBASE_CONFIG = {
   const STORAGE_KEY = 'dexora-parties-v1';
   const PROFILE_KEY = 'dexora-active-profile-v1';
   const LAST_BATTLE_KEY = 'dexora-last-battle-v2';
+  const MEGA_STORAGE_KEY = 'dexora-mega-v1';
 
   const ALL_PROFILE_IDS = ['link', 'rylo', 'daddy', 'mommy', 'bigfella'];
 
@@ -7049,10 +7251,66 @@ window.DEX_FIREBASE_CONFIG = {
     } catch {}
   }
 
+  function findMegaSpeciesAndForm(formId) {
+    const num = Number(formId);
+    if (!Number.isInteger(num) || num <= 0) return null;
+    const megaMap = (window.SPECIAL_FORMS && window.SPECIAL_FORMS.mega) || {};
+    for (const [spId, forms] of Object.entries(megaMap)) {
+      const match = (forms || []).find(f => Number(f.id) === num);
+      if (match) return { speciesId: Number(spId), form: match };
+    }
+    return null;
+  }
+
+  function isValidMegaForParty(partyIds, formId) {
+    const hit = findMegaSpeciesAndForm(formId);
+    if (!hit) return false;
+    return Array.isArray(partyIds) && partyIds.includes(hit.speciesId);
+  }
+
+  function loadMegaMap() {
+    const out = {};
+    for (const id of ALL_PROFILE_IDS) out[id] = null;
+    try {
+      const raw = localStorage.getItem(MEGA_STORAGE_KEY);
+      if (!raw) return out;
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        for (const id of ALL_PROFILE_IDS) {
+          const val = Number(parsed[id]);
+          out[id] = Number.isInteger(val) && val > 0 ? val : null;
+        }
+      }
+    } catch {}
+    return out;
+  }
+
+  function saveMegaMap(map) {
+    try {
+      localStorage.setItem(MEGA_STORAGE_KEY, JSON.stringify(map));
+    } catch {}
+  }
+
+  function partySignature(ids, megaFormId) {
+    return `${Array.isArray(ids) ? ids.join(',') : ''}|${megaFormId || ''}`;
+  }
+
+  function snapSignature(snap) {
+    if (Array.isArray(snap)) return partySignature(snap, null);
+    if (snap && Array.isArray(snap.ids)) return partySignature(snap.ids, snap.mega || null);
+    return null;
+  }
+
   class ProfileManager {
     constructor(dataList) {
       this.validIds = new Set(dataList.map(p => p.id));
       this.store = loadFromStorage(this.validIds);
+      this.mega = loadMegaMap();
+      for (const id of ALL_PROFILE_IDS) {
+        if (this.mega[id] && !isValidMegaForParty(this.store[id], this.mega[id])) {
+          this.mega[id] = null;
+        }
+      }
       this.activeId = this.readSavedProfile();
       this.lastBattle = loadLastBattle();
       this.listeners = new Set();
@@ -7074,19 +7332,42 @@ window.DEX_FIREBASE_CONFIG = {
 
     pushCloud(key) {
       if (!this.cloudSync) return;
-      this.cloudSync.saveParty(key, this.store[key]);
+      this.cloudSync.saveParty(key, this.store[key], this.getMegaFormId(key));
     }
 
-    applyRemoteParty(profileId, pokemonIds) {
+    autoClearInvalidMega(key) {
+      const cur = this.mega[key];
+      if (cur && !isValidMegaForParty(this.store[key], cur)) {
+        this.mega[key] = null;
+        saveMegaMap(this.mega);
+        return true;
+      }
+      return false;
+    }
+
+    applyRemoteParty(profileId, pokemonIds, megaFormId = undefined) {
       if (!PROFILES[profileId]) return;
       const clean = sanitizeIds(pokemonIds, this.validIds);
       const prev = this.store[profileId];
-      if (prev.length === clean.length && prev.every((v, i) => v === clean[i])) {
-        return;
+      const idsChanged = !(prev.length === clean.length && prev.every((v, i) => v === clean[i]));
+      let megaChanged = false;
+      if (idsChanged) {
+        this.store[profileId] = clean;
+        saveToStorage(this.store);
       }
-      this.store[profileId] = clean;
-      saveToStorage(this.store);
-      this.emit('party');
+      if (megaFormId !== undefined) {
+        const nextMega = megaFormId && isValidMegaForParty(this.store[profileId], megaFormId) ? Number(megaFormId) : null;
+        if (this.mega[profileId] !== nextMega) {
+          this.mega[profileId] = nextMega;
+          saveMegaMap(this.mega);
+          megaChanged = true;
+        }
+      } else {
+        megaChanged = this.autoClearInvalidMega(profileId);
+      }
+      if (idsChanged || megaChanged) {
+        this.emit('party');
+      }
     }
 
     onChange(fn) {
@@ -7121,6 +7402,40 @@ window.DEX_FIREBASE_CONFIG = {
       return (this.store[key] || []).slice();
     }
 
+    getMegaFormId(id = this.activeId) {
+      const key = PROFILES[id] ? id : 'link';
+      const cur = this.mega[key] || null;
+      if (!cur) return null;
+      return isValidMegaForParty(this.store[key], cur) ? cur : null;
+    }
+
+    getPartySignature(id = this.activeId) {
+      const key = PROFILES[id] ? id : 'link';
+      return partySignature(this.store[key], this.getMegaFormId(key));
+    }
+
+    setMegaForm(formId, id = this.activeId) {
+      const key = PROFILES[id] ? id : 'link';
+      const cur = this.getMegaFormId(key);
+      if (formId == null || Number(formId) === cur) {
+        if (cur === null) return { ok: true, megaFormId: null };
+        this.mega[key] = null;
+        saveMegaMap(this.mega);
+        this.pushCloud(key);
+        this.emit('party');
+        return { ok: true, megaFormId: null };
+      }
+      const next = Number(formId);
+      if (!isValidMegaForParty(this.store[key], next)) {
+        return { ok: false, reason: 'invalid' };
+      }
+      this.mega[key] = next;
+      saveMegaMap(this.mega);
+      this.pushCloud(key);
+      this.emit('party');
+      return { ok: true, megaFormId: next };
+    }
+
     isInParty(pokemonId, id = this.activeId) {
       const key = PROFILES[id] ? id : 'link';
       return (this.store[key] || []).includes(Number(pokemonId));
@@ -7149,6 +7464,7 @@ window.DEX_FIREBASE_CONFIG = {
       const list = this.store[key];
       if (index < 0 || index >= list.length) return false;
       list.splice(index, 1);
+      this.autoClearInvalidMega(key);
       saveToStorage(this.store);
       this.pushCloud(key);
       this.emit('party');
@@ -7185,6 +7501,8 @@ window.DEX_FIREBASE_CONFIG = {
     clearParty(id = this.activeId) {
       const key = PROFILES[id] ? id : 'link';
       this.store[key] = [];
+      this.mega[key] = null;
+      saveMegaMap(this.mega);
       saveToStorage(this.store);
       this.pushCloud(key);
       this.emit('party');
@@ -7194,6 +7512,7 @@ window.DEX_FIREBASE_CONFIG = {
       for (const id of ids) {
         if (!PROFILES[id]) continue;
         this.store[id] = PROFILES[id].sampleParty.slice();
+        this.autoClearInvalidMega(id);
         this.pushCloud(id);
       }
       saveToStorage(this.store);
@@ -7202,8 +7521,8 @@ window.DEX_FIREBASE_CONFIG = {
 
     recordPartyBattle(idA, idB) {
       if (!PROFILES[idA] || !PROFILES[idB] || idA === idB) return;
-      const snapA = this.store[idA].slice();
-      const snapB = this.store[idB].slice();
+      const snapA = { ids: this.store[idA].slice(), mega: this.getMegaFormId(idA) };
+      const snapB = { ids: this.store[idB].slice(), mega: this.getMegaFormId(idB) };
       const at = Date.now();
       this.lastBattle.byTrainer[idA] = snapA;
       this.lastBattle.byTrainer[idB] = snapB;
@@ -7218,23 +7537,26 @@ window.DEX_FIREBASE_CONFIG = {
 
     isTrainerUpdated(id) {
       const snap = this.lastBattle.byTrainer[id];
-      if (!Array.isArray(snap)) return false;
-      return !arraysEqual(this.store[id], snap);
+      const prevSig = snapSignature(snap);
+      if (prevSig === null) return false;
+      return this.getPartySignature(id) !== prevSig;
     }
 
     getPairRematchStatus(idA, idB) {
       const pk = pairKey(idA, idB);
       const pairSnap = this.lastBattle.byPair[pk];
-      if (pairSnap && Array.isArray(pairSnap[idA]) && Array.isArray(pairSnap[idB])) {
-        const aUpdated = !arraysEqual(this.store[idA], pairSnap[idA]);
-        const bUpdated = !arraysEqual(this.store[idB], pairSnap[idB]);
+      const sigA = pairSnap ? snapSignature(pairSnap[idA]) : null;
+      const sigB = pairSnap ? snapSignature(pairSnap[idB]) : null;
+      if (sigA !== null && sigB !== null) {
+        const aUpdated = this.getPartySignature(idA) !== sigA;
+        const bUpdated = this.getPartySignature(idB) !== sigB;
         return { hasBattled: true, aUpdated, bUpdated, anyUpdated: aUpdated || bUpdated };
       }
       // Fall back to each trainer's global last battle snapshot
       const aUpdated = this.isTrainerUpdated(idA);
       const bUpdated = this.isTrainerUpdated(idB);
       return {
-        hasBattled: Array.isArray(this.lastBattle.byTrainer[idA]) || Array.isArray(this.lastBattle.byTrainer[idB]),
+        hasBattled: snapSignature(this.lastBattle.byTrainer[idA]) !== null || snapSignature(this.lastBattle.byTrainer[idB]) !== null,
         aUpdated,
         bUpdated,
         anyUpdated: aUpdated || bUpdated
@@ -7262,7 +7584,8 @@ window.DEX_FIREBASE_CONFIG = {
     PROFILE_ORDER,
     PROFILES,
     ProfileManager,
-    verifyPin
+    verifyPin,
+    findMegaSpeciesAndForm
   };
 })();
 
@@ -9179,6 +9502,36 @@ window.DEX_FIREBASE_CONFIG = {
   const { TYPE_COLORS, getBST, artworkUrl, capitalize } = window.DEX_CONST;
   const { chooseBestMove } = window.DEX_BATTLE;
 
+  function applyMegaForm(p, megaFormId) {
+    if (!p) return null;
+    const megaMap = (window.SPECIAL_FORMS && window.SPECIAL_FORMS.mega) || {};
+    const forms = megaMap[String(p.id)] || [];
+    const match = megaFormId ? forms.find(f => Number(f.id) === Number(megaFormId)) : null;
+    if (!match) {
+      return {
+        ...p,
+        baseId: p.id,
+        baseName: p.n,
+        artId: p.id,
+        isMega: false,
+        megaFormId: null
+      };
+    }
+    return {
+      ...p,
+      baseId: p.id,
+      baseName: p.n,
+      artId: match.id,
+      n: match.n,
+      t: match.t.slice(),
+      s: match.s.slice(),
+      h: match.h,
+      w: match.w,
+      isMega: true,
+      megaFormId: match.id
+    };
+  }
+
   function calcMoveDamagePct(attacker, defender, moveObj) {
     const level = 100;
     const defHp = Math.floor((2 * defender.s[0] + 31) * level / 100) + level + 10;
@@ -9481,6 +9834,19 @@ window.DEX_FIREBASE_CONFIG = {
       }
     ];
 
+    const megaA = teamA.find(p => p.isMega);
+    const megaB = teamB.find(p => p.isMega);
+    if (megaA || megaB) {
+      const parts = [];
+      if (megaA) parts.push(`${profileA.name}: ${megaA.n} (${getBST(megaA)} BST)`);
+      if (megaB) parts.push(`${profileB.name}: ${megaB.n} (${getBST(megaB)} BST)`);
+      reasons.push({
+        icon: '✦',
+        title: 'Mega Evolution Active',
+        text: `${parts.join(' · ')} — Mega stats and types are factored into win odds and battle moves.`
+      });
+    }
+
     return {
       duration: 40.0,
       profileA,
@@ -9592,6 +9958,8 @@ window.DEX_FIREBASE_CONFIG = {
 
       this.result = null;
       this.imgCache = new Map();
+      this.hideLeft = false;
+      this.hideRight = false;
       this.time = 0;
       this.playing = false;
       this.rafId = null;
@@ -9627,19 +9995,27 @@ window.DEX_FIREBASE_CONFIG = {
       return entry;
     }
 
-    setBattle(result) {
+    setBattle(result, opts = {}) {
       this.stop();
       this.result = result;
+      this.hideLeft = !!opts.hideLeft;
+      this.hideRight = !!opts.hideRight;
       this.time = 0;
       this.triggeredSfx.clear();
-      // Preload all team artworks + trainer avatars
+      // Preload all team artworks (using Mega form artwork when selected) + trainer avatars
       this.getImg(result.profileA.avatarId);
       this.getImg(result.profileB.avatarId);
-      result.teamA.forEach(u => this.getImg(u.p.id));
-      result.teamB.forEach(u => this.getImg(u.p.id));
+      result.teamA.forEach(u => this.getImg(u.p.artId || u.p.id));
+      result.teamB.forEach(u => this.getImg(u.p.artId || u.p.id));
       this.render();
       if (this.cb.onTime) this.cb.onTime(0, this.DURATION);
       if (this.cb.onState) this.cb.onState('idle');
+    }
+
+    revealAll() {
+      this.hideLeft = false;
+      this.hideRight = false;
+      this.render();
     }
 
     play(fromStart = false) {
@@ -9912,13 +10288,17 @@ window.DEX_FIREBASE_CONFIG = {
         else { lAlpha = 0.1; ry -= bounce; rScale = 1.08; }
       }
 
-      // Pedestals
-      this.drawPedestal(ctx, 315, 578, 175, cL, lAlpha);
-      this.drawPedestal(ctx, 965, 578, 175, cR, rAlpha);
+      // Mask unrevealed opponent lead Pokémon on the pre-battle idle frame
+      const hideL = this.hideLeft && t < 0.05;
+      const hideR = this.hideRight && t < 0.05;
 
-      // Fighters
-      this.drawFighter(ctx, this.getImg(unitL.p.id), lx, ly, 255 * lScale, true, lAlpha, lRot, flashL, unitL.p.n);
-      this.drawFighter(ctx, this.getImg(unitR.p.id), rx, ry, 255 * rScale, false, rAlpha, rRot, flashR, unitR.p.n);
+      // Pedestals
+      this.drawPedestal(ctx, 315, 578, 175, hideL ? '#64748b' : cL, lAlpha);
+      this.drawPedestal(ctx, 965, 578, 175, hideR ? '#64748b' : cR, rAlpha);
+
+      // Fighters (draw Mega Evolution official artwork when selected)
+      this.drawFighter(ctx, hideL ? null : this.getImg(unitL.p.artId || unitL.p.id), lx, ly, 255 * lScale, true, lAlpha, lRot, flashL, unitL.p.n, hideL);
+      this.drawFighter(ctx, hideR ? null : this.getImg(unitR.p.artId || unitR.p.id), rx, ry, 255 * rScale, false, rAlpha, rRot, flashR, unitR.p.n, hideR);
 
       // Elemental VFX
       if (activeEv) this.drawVFX(ctx, activeEv, lx, ly, rx, ry, t);
@@ -9957,8 +10337,8 @@ window.DEX_FIREBASE_CONFIG = {
       ctx.restore(); // end shake
 
       // 3. Team Battle HUD (Trainer Name + 6 Pokéball slots + Active Pokémon HP)
-      this.drawTrainerHUD(ctx, 32, 22, 476, profileA, unitL.p, hpL, teamA.length, faintedL, accentA, false);
-      this.drawTrainerHUD(ctx, W - 508, 22, 476, profileB, unitR.p, hpR, teamB.length, faintedR, accentB, true);
+      this.drawTrainerHUD(ctx, 32, 22, 476, profileA, unitL.p, hpL, teamA.length, faintedL, accentA, false, hideL);
+      this.drawTrainerHUD(ctx, W - 508, 22, 476, profileB, unitR.p, hpR, teamB.length, faintedR, accentB, true, hideR);
 
       // Center Timer
       ctx.save();
@@ -10047,7 +10427,7 @@ window.DEX_FIREBASE_CONFIG = {
       }
     }
 
-    drawTrainerHUD(ctx, x, y, w, profile, activePoke, hp, total, fainted, accent, alignRight) {
+    drawTrainerHUD(ctx, x, y, w, profile, activePoke, hp, total, fainted, accent, alignRight, isHidden = false) {
       ctx.save();
       ctx.fillStyle = 'rgba(10,13,20,0.8)';
       this.roundRect(ctx, x, y, w, 108, 18);
@@ -10077,33 +10457,42 @@ window.DEX_FIREBASE_CONFIG = {
         ctx.stroke();
       }
 
-      // Active Pokémon name & HP
+      // Active Pokémon name & HP (or masked pre-battle)
+      const displayName = isHidden ? 'Hidden Lead' : activePoke.n;
       ctx.textAlign = alignRight ? 'right' : 'left';
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = isHidden ? 'rgba(255,255,255,0.62)' : '#ffffff';
       ctx.font = '700 22px "Space Grotesk", sans-serif';
-      ctx.fillText(activePoke.n, tx, y + 58);
+      ctx.fillText(displayName, tx, y + 58);
 
       ctx.textAlign = alignRight ? 'left' : 'right';
       ctx.fillStyle = 'rgba(255,255,255,0.72)';
       ctx.font = '600 15px "JetBrains Mono", monospace';
-      ctx.fillText(`${Math.round(Math.max(0, hp))}% HP`, oppX, y + 57);
+      ctx.fillText(isHidden ? '??? HP' : `${Math.round(Math.max(0, hp))}% HP`, oppX, y + 57);
 
       // HP Bar
       const bx = x + 20, bw = w - 40, by = y + 70;
       ctx.fillStyle = 'rgba(255,255,255,0.12)';
       this.roundRect(ctx, bx, by, bw, 11, 6);
       ctx.fill();
-      const fillW = Math.max(0, (bw * Math.max(0, hp)) / 100);
-      if (fillW > 0) {
-        ctx.fillStyle = hp > 50 ? '#34d399' : (hp > 22 ? '#fbbf24' : '#f87171');
-        this.roundRect(ctx, alignRight ? bx + bw - fillW : bx, by, fillW, 11, 6);
-        ctx.fill();
+      if (!isHidden) {
+        const fillW = Math.max(0, (bw * Math.max(0, hp)) / 100);
+        if (fillW > 0) {
+          ctx.fillStyle = hp > 50 ? '#34d399' : (hp > 22 ? '#fbbf24' : '#f87171');
+          this.roundRect(ctx, alignRight ? bx + bw - fillW : bx, by, fillW, 11, 6);
+          ctx.fill();
+        }
       }
 
       ctx.textAlign = alignRight ? 'right' : 'left';
-      ctx.fillStyle = 'rgba(255,255,255,0.5)';
-      ctx.font = '600 11px "JetBrains Mono", monospace';
-      ctx.fillText(`${activePoke.t.map(capitalize).join(' / ').toUpperCase()}  ·  ${total - fainted}/${total} LEFT`, tx, y + 98);
+      if (!isHidden && activePoke.isMega) {
+        ctx.fillStyle = '#c4b5fd';
+        ctx.font = '700 11px "JetBrains Mono", monospace';
+        ctx.fillText(`✦ MEGA  ·  ${activePoke.t.map(capitalize).join(' / ').toUpperCase()}  ·  ${total - fainted}/${total} LEFT`, tx, y + 98);
+      } else {
+        ctx.fillStyle = 'rgba(255,255,255,0.5)';
+        ctx.font = '600 11px "JetBrains Mono", monospace';
+        ctx.fillText(isHidden ? `REVEALED ON BATTLE  ·  ${total} READY` : `${activePoke.t.map(capitalize).join(' / ').toUpperCase()}  ·  ${total - fainted}/${total} LEFT`, tx, y + 98);
+      }
       ctx.restore();
     }
 
@@ -10120,12 +10509,26 @@ window.DEX_FIREBASE_CONFIG = {
       ctx.restore();
     }
 
-    drawFighter(ctx, entry, cx, cy, size, flipX, alpha, rot, flash, name) {
+    drawFighter(ctx, entry, cx, cy, size, flipX, alpha, rot, flash, name, isHidden = false) {
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.translate(cx, cy);
       ctx.rotate(rot);
-      if (entry && entry.loaded) {
+      if (isHidden) {
+        ctx.fillStyle = 'rgba(148,163,184,0.14)';
+        ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath(); ctx.arc(0, 0, 84, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(255,255,255,0.82)';
+        ctx.font = '800 58px "Space Grotesk", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('?', 0, 14);
+        ctx.font = '700 13px "JetBrains Mono", monospace';
+        ctx.fillStyle = 'rgba(255,255,255,0.58)';
+        ctx.fillText('HIDDEN TEAM', 0, 44);
+      } else if (entry && entry.loaded) {
         ctx.save();
         if (flipX) ctx.scale(-1, 1);
         ctx.shadowColor = flash > 0.1 ? 'rgba(255,255,255,0.9)' : 'rgba(0,0,0,0.45)';
@@ -10207,6 +10610,7 @@ window.DEX_FIREBASE_CONFIG = {
   }
 
   window.DEX_PARTY_BATTLE = {
+    applyMegaForm,
     simulatePartyBattle,
     PartyBattleRenderer
   };
@@ -11948,6 +12352,34 @@ window.DEX_FIREBASE_CONFIG = {
   // ==========================================================================
   // Dedicated Party Section View
   // ==========================================================================
+  const revealedBattles = new Map();
+
+  function pairRevealKey(idA, idB) {
+    return `${profileMgr.activeId || 'anon'}::${[idA, idB].sort().join('__')}`;
+  }
+
+  function pairRevealSig(idA, idB) {
+    const first = idA <= idB ? idA : idB;
+    const second = idA <= idB ? idB : idA;
+    return `${profileMgr.getPartySignature(first)}||${profileMgr.getPartySignature(second)}`;
+  }
+
+  function isPairRevealed(idA, idB) {
+    const saved = revealedBattles.get(pairRevealKey(idA, idB));
+    return !!saved && saved === pairRevealSig(idA, idB);
+  }
+
+  function getMegaShortLabel(baseName, formName, totalForms) {
+    if (totalForms <= 1) return 'Mega';
+    const xMatch = / ([XYZ])$/.exec(formName);
+    if (xMatch) return `Mega ${xMatch[1]}`;
+    const pMatch = /\(([^)]+)\)/.exec(formName);
+    if (pMatch) {
+      return pMatch[1].replace('Original Color', 'Orig.');
+    }
+    return formName.replace(`Mega ${baseName}`, 'Mega').replace('Mega ', '').replace(` ${baseName}`, '').trim() || 'Mega';
+  }
+
   function renderPartyView() {
     const container = $('#party-container');
     if (!container) return;
@@ -11956,14 +12388,20 @@ window.DEX_FIREBASE_CONFIG = {
     const others = profileMgr.getOtherProfiles(prof.id);
     const ids = profileMgr.getParty(prof.id);
     const party = ids.map(id => BY_ID.get(id)).filter(Boolean);
+    const activeMegaId = profileMgr.getMegaFormId(prof.id);
+    const applyMega = (window.DEX_PARTY_BATTLE && window.DEX_PARTY_BATTLE.applyMegaForm) || (p => ({ ...p, artId: p.id, isMega: false }));
+    const effParty = party.map(p => applyMega(p, activeMegaId));
+    const megaFormsMap = (window.SPECIAL_FORMS && window.SPECIAL_FORMS.mega) || {};
+    const activeMegaFighter = effParty.find(e => e.isMega) || null;
+    const hasAnyMegaOption = party.some(p => (megaFormsMap[String(p.id)] || []).length > 0);
 
-    const totalBst = party.reduce((s, p) => s + getBST(p), 0);
-    const avgSpd = party.length ? Math.round(party.reduce((s, p) => s + p.s[5], 0) / party.length) : 0;
-    const covTypes = Array.from(new Set(party.flatMap(p => p.t)));
+    const totalBst = effParty.reduce((s, p) => s + getBST(p), 0);
+    const avgSpd = effParty.length ? Math.round(effParty.reduce((s, p) => s + p.s[5], 0) / effParty.length) : 0;
+    const covTypes = Array.from(new Set(effParty.flatMap(p => p.t)));
 
-    // Find top shared weaknesses
+    // Find top shared weaknesses (using active Mega's types)
     const weakCount = {};
-    for (const p of party) {
+    for (const p of effParty) {
       const def = getDefensiveProfile(p.t);
       for (const [atkT, mult] of Object.entries(def)) {
         if (mult >= 2) weakCount[atkT] = (weakCount[atkT] || 0) + 1;
@@ -11976,8 +12414,8 @@ window.DEX_FIREBASE_CONFIG = {
       .map(([t]) => t);
 
     const slotsHtml = Array.from({ length: MAX_PARTY }, (_, i) => {
-      const p = party[i];
-      if (!p) {
+      const base = party[i];
+      if (!base) {
         return `
           <div class="party-slot-card is-empty">
             <span class="slot-badge">Slot ${i + 1}</span>
@@ -11985,18 +12423,36 @@ window.DEX_FIREBASE_CONFIG = {
             <button class="btn btn-secondary btn-sm" data-empty-add type="button">+ Browse Pokédex</button>
           </div>`;
       }
+      const p = effParty[i];
+      const megaForms = megaFormsMap[String(base.id)] || [];
+      const baseBst = getBST(base);
+      const curBst = getBST(p);
+      const bstDelta = curBst - baseBst;
+
+      const megaPickerHtml = megaForms.length ? `
+        <div class="party-mega-row" aria-label="Mega Evolution option">
+          ${megaForms.map(f => {
+            const isSel = Number(activeMegaId) === Number(f.id);
+            const lbl = getMegaShortLabel(base.n, f.n, megaForms.length);
+            return `<button class="party-mega-btn${isSel ? ' is-selected' : ''}" data-mega-form="${f.id}" type="button" title="${isSel ? `Turn off ${escapeHtml(f.n)}` : `Select ${escapeHtml(f.n)} (1 Mega per party)`}">✦ ${escapeHtml(isSel && megaForms.length === 1 ? 'Mega Active' : lbl)}</button>`;
+          }).join('')}
+        </div>` : '';
+
       return `
-        <div class="party-slot-card" style="--c-tint:${TYPE_COLORS[p.t[0]] || '#888'}">
+        <div class="party-slot-card${p.isMega ? ' is-mega' : ''}" style="--c-tint:${p.isMega ? '#7c3aed' : (TYPE_COLORS[p.t[0]] || '#888')}">
           <div class="party-slot-head">
             <span class="slot-badge${i === 0 ? ' is-lead' : ''}">${i === 0 ? '★ Lead · #1' : `Slot ${i + 1}`}</span>
-            <span class="dex-code">${formatDex(p.id)}</span>
+            ${p.isMega ? `<span class="party-mega-chip">✦ MEGA</span>` : `<span class="dex-code">${formatDex(base.id)}</span>`}
           </div>
-          <div class="party-slot-art" data-inspect-id="${p.id}" title="Inspect ${escapeHtml(p.n)}">
-            <img src="${artworkUrl(p.id)}" alt="${escapeHtml(p.n)}" />
+          <div class="party-slot-art" data-inspect-id="${base.id}" title="Inspect ${escapeHtml(base.n)}">
+            <img src="${artworkUrl(p.artId || base.id)}" alt="${escapeHtml(p.n)}" />
           </div>
           <h3 class="party-slot-name">${escapeHtml(p.n)}</h3>
           <div class="type-list" style="margin-top:6px;">${typeBadgesHtml(p.t)}</div>
-          <div style="font-family:var(--font-mono); font-size:0.74rem; color:var(--ink-muted); margin-top:6px;">BST ${getBST(p)} · SPE ${p.s[5]}</div>
+          <div style="font-family:var(--font-mono); font-size:0.74rem; color:var(--ink-muted); margin-top:6px;">
+            BST ${curBst}${bstDelta > 0 ? ` <strong class="mega-delta">(+${bstDelta})</strong>` : ''} · SPE ${p.s[5]}
+          </div>
+          ${megaPickerHtml}
           <div class="party-slot-actions">
             <div class="mini-icon-group">
               ${i > 0 ? `<button class="mini-action-btn" data-move="${i},-1" type="button" title="Move left">←</button>` : ''}
@@ -12013,9 +12469,11 @@ window.DEX_FIREBASE_CONFIG = {
     const anyOtherUpdated = others.some(o => rematch.updated[o.id]);
 
     const rivalsHtml = others.map(r => {
-      const rIds = profileMgr.getParty(r.id);
-      const rParty = rIds.map(id => BY_ID.get(id)).filter(Boolean);
+      const rCount = profileMgr.getParty(r.id).length;
       const rUpdated = !!rematch.updated[r.id];
+      const pips = Array.from({ length: MAX_PARTY }, (_, idx) =>
+        `<span class="rival-pip${idx < rCount ? ' is-filled' : ''}" aria-hidden="true"></span>`
+      ).join('');
       return `
         <div class="rival-row${rUpdated ? ' has-update' : ''}" style="--p-accent:${r.accent}">
           <div class="rival-row-left">
@@ -12023,13 +12481,12 @@ window.DEX_FIREBASE_CONFIG = {
             <div class="rival-row-info">
               <div class="rival-row-name">
                 <span>${escapeHtml(r.name)}</span>
-                <span class="rival-row-count">${rParty.length}/${MAX_PARTY}</span>
+                <span class="rival-row-count">${rCount}/${MAX_PARTY}</span>
                 ${rUpdated ? rematchBadgeHtml('Updated · Rematch!') : ''}
               </div>
-              <div class="rival-row-sprites">
-                ${rParty.length
-                  ? rParty.map(m => `<img src="${miniSpriteUrl(m.id)}" alt="${escapeHtml(m.n)}" title="${escapeHtml(m.n)}" />`).join('')
-                  : `<span style="font-size:0.76rem; color:var(--ink-muted);">Empty party</span>`}
+              <div class="rival-hidden-row">
+                <span class="rival-pips" aria-label="${rCount} of ${MAX_PARTY} Pokémon ready">${pips}</span>
+                <span class="rival-hidden-note">${rCount ? 'Team hidden until battle' : 'Empty party'}</span>
               </div>
             </div>
           </div>
@@ -12054,6 +12511,7 @@ window.DEX_FIREBASE_CONFIG = {
                 <span class="cp-dot" aria-hidden="true"></span>
                 <span>${escapeHtml(cloudStatus.message)}</span>
               </div>
+              ${activeMegaFighter ? `<span class="party-mega-chip">✦ Mega: ${escapeHtml(activeMegaFighter.n)}</span>` : (hasAnyMegaOption ? `<span class="party-mega-hint">1 Mega slot available</span>` : '')}
               ${selfUpdated ? rematchBadgeHtml('Updated since last battle — ready for a rematch!') : ''}
             </div>
           </div>
@@ -12086,7 +12544,7 @@ window.DEX_FIREBASE_CONFIG = {
 
         <div class="party-box">
           <h3>Other Trainers</h3>
-          <p>Pick anyone to switch profiles or jump straight into a Party Battle.</p>
+          <p>Other trainers’ Pokémon stay hidden until you battle so every matchup is a surprise.</p>
           <div class="party-rivals-list">${rivalsHtml}</div>
           <div style="margin-top:12px;">
             <button class="btn btn-ghost btn-sm" id="party-load-samples" type="button">Load Sample Teams</button>
@@ -12101,6 +12559,20 @@ window.DEX_FIREBASE_CONFIG = {
     });
     container.querySelectorAll('[data-empty-add]').forEach(el => {
       el.addEventListener('click', () => switchView('explore'));
+    });
+    container.querySelectorAll('[data-mega-form]').forEach(el => {
+      el.addEventListener('click', () => {
+        const fid = Number(el.dataset.megaForm);
+        const res = profileMgr.setMegaForm(fid);
+        if (res.ok) {
+          if (res.megaFormId) {
+            const hit = window.DEX_PROFILES.findMegaSpeciesAndForm(res.megaFormId);
+            showToast(`Mega Evolution set to ${hit ? hit.form.n : 'Mega Form'}!`);
+          } else {
+            showToast('Mega Evolution cleared.');
+          }
+        }
+      });
     });
     container.querySelectorAll('[data-move]').forEach(el => {
       el.addEventListener('click', () => {
@@ -12241,7 +12713,10 @@ window.DEX_FIREBASE_CONFIG = {
           playBtn.textContent = 'Replay';
           overlay.classList.remove('is-hidden');
           $('#btn-pb-start').innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg> Watch Again`;
+          revealedBattles.set(pairRevealKey(state.pbLeftId, state.pbRightId), pairRevealSig(state.pbLeftId, state.pbRightId));
           profileMgr.recordPartyBattle(state.pbLeftId, state.pbRightId);
+          partyRenderer.revealAll();
+          renderPartyBattleView({ preserveRenderer: true });
         } else {
           playBtn.textContent = 'Play';
           overlay.classList.remove('is-hidden');
@@ -12322,7 +12797,7 @@ window.DEX_FIREBASE_CONFIG = {
     });
   }
 
-  function renderPartyBattleView() {
+  function renderPartyBattleView(opts = {}) {
     if (!PROFILE_ORDER.includes(state.pbLeftId)) state.pbLeftId = PROFILE_ORDER[0] || 'link';
     if (!PROFILE_ORDER.includes(state.pbRightId) || state.pbRightId === state.pbLeftId) {
       state.pbRightId = PROFILE_ORDER.find(id => id !== state.pbLeftId) || 'rylo';
@@ -12334,8 +12809,11 @@ window.DEX_FIREBASE_CONFIG = {
 
     renderPartyBattlePicker(pairRematch);
 
-    const teamA = profileMgr.getParty(profA.id).map(id => BY_ID.get(id)).filter(Boolean);
-    const teamB = profileMgr.getParty(profB.id).map(id => BY_ID.get(id)).filter(Boolean);
+    const applyMega = window.DEX_PARTY_BATTLE.applyMegaForm;
+    const megaA = profileMgr.getMegaFormId(profA.id);
+    const megaB = profileMgr.getMegaFormId(profB.id);
+    const teamA = profileMgr.getParty(profA.id).map(id => BY_ID.get(id)).filter(Boolean).map(p => applyMega(p, megaA));
+    const teamB = profileMgr.getParty(profB.id).map(id => BY_ID.get(id)).filter(Boolean).map(p => applyMega(p, megaB));
     const emptyEl = $('#party-battle-empty');
     const arenaEl = $('#party-battle-arena');
 
@@ -12369,63 +12847,108 @@ window.DEX_FIREBASE_CONFIG = {
     if (noteEl) noteEl.textContent = `${profA.name}’s Party vs ${profB.name}’s Party`;
 
     const res = window.DEX_PARTY_BATTLE.simulatePartyBattle(teamA, teamB, profA, profB);
+    const activeId = profileMgr.activeId;
+    const isRevealed = isPairRevealed(profA.id, profB.id);
+    const showA = isRevealed || profA.id === activeId;
+    const showB = isRevealed || profB.id === activeId;
 
-    const renderTeamBox = (prof, teamState, bst, isWinner, isUpdated) => `
-      <div class="pb-team-card${isWinner ? ' is-winner' : ''}" style="--p-accent:${prof.accent}">
-        <div class="pb-team-head">
-          <img src="${artworkUrl(prof.avatarId)}" alt="${escapeHtml(prof.avatarName)}" />
-          <div style="flex:1; min-width:0;">
-            <h3>${escapeHtml(prof.name)}’s Party</h3>
-            <div class="pb-meta">${teamState.length} Pokémon · ${bst.toLocaleString()} Total BST</div>
+    const renderTeamBox = (prof, teamState, bst, isWinner, isUpdated, showRoster) => {
+      const metaText = showRoster
+        ? (isRevealed ? `${teamState.length} Pokémon · ${bst.toLocaleString()} Total BST` : `${teamState.length} Pokémon · Ready for battle`)
+        : `${teamState.length} Pokémon · Hidden until battle`;
+
+      const rosterHtml = showRoster
+        ? teamState.map(u => {
+            const imgSrc = u.p.isMega ? artworkUrl(u.p.artId) : miniSpriteUrl(u.p.id);
+            const statusText = isRevealed
+              ? `${u.fainted ? 'Fainted' : `${Math.round(u.hp)}% HP`}${u.kos ? ` · ${u.kos} KO` : ''}`
+              : (u.p.isMega ? '✦ Mega Ready' : 'Ready');
+            return `
+              <div class="pb-mon${isRevealed && u.fainted ? ' is-fainted' : ''}${u.p.isMega ? ' is-mega' : ''}">
+                <img src="${imgSrc}" alt="${escapeHtml(u.p.n)}" />
+                <strong>${escapeHtml(u.p.n)}</strong>
+                <span>${escapeHtml(statusText)}</span>
+              </div>`;
+          }).join('')
+        : teamState.map((_, idx) => `
+            <div class="pb-mon is-hidden">
+              <div class="pb-mystery-orb" aria-hidden="true">?</div>
+              <strong>Slot ${idx + 1}</strong>
+              <span>Hidden</span>
+            </div>`).join('');
+
+      return `
+        <div class="pb-team-card${isRevealed && isWinner ? ' is-winner' : ''}" style="--p-accent:${prof.accent}">
+          <div class="pb-team-head">
+            <img src="${artworkUrl(prof.avatarId)}" alt="${escapeHtml(prof.avatarName)}" />
+            <div style="flex:1; min-width:0;">
+              <h3>${escapeHtml(prof.name)}’s Party</h3>
+              <div class="pb-meta">${escapeHtml(metaText)}</div>
+            </div>
+            <div style="display:flex; flex-direction:column; align-items:flex-end; gap:5px;">
+              ${isRevealed && isWinner ? `<span class="winner-ribbon" style="display:inline-flex;">Winner</span>` : ''}
+              ${isUpdated ? rematchBadgeHtml('Updated — Rematch!') : ''}
+            </div>
           </div>
-          <div style="display:flex; flex-direction:column; align-items:flex-end; gap:5px;">
-            ${isWinner ? `<span class="winner-ribbon" style="display:inline-flex;">Winner</span>` : ''}
-            ${isUpdated ? rematchBadgeHtml('Updated — Rematch!') : ''}
-          </div>
-        </div>
-        <div class="pb-roster">
-          ${teamState.map(u => `
-            <div class="pb-mon${u.fainted ? ' is-fainted' : ''}">
-              <img src="${miniSpriteUrl(u.p.id)}" alt="${escapeHtml(u.p.n)}" />
-              <strong>${escapeHtml(u.p.n)}</strong>
-              <span>${u.fainted ? 'Fainted' : `${Math.round(u.hp)}% HP`}${u.kos ? ` · ${u.kos} KO` : ''}</span>
-            </div>`).join('')}
-        </div>
-      </div>`;
+          <div class="pb-roster">${rosterHtml}</div>
+        </div>`;
+    };
 
     $('#party-versus-grid').innerHTML = `
-      ${renderTeamBox(profA, res.teamA, res.bstA, res.winnerSide === 'left', pairRematch.aUpdated)}
+      ${renderTeamBox(profA, res.teamA, res.bstA, res.winnerSide === 'left', pairRematch.aUpdated, showA)}
       <div class="versus-center"><div class="vs-emblem" aria-hidden="true">VS</div></div>
-      ${renderTeamBox(profB, res.teamB, res.bstB, res.winnerSide === 'right', pairRematch.bUpdated)}
+      ${renderTeamBox(profB, res.teamB, res.bstB, res.winnerSide === 'right', pairRematch.bUpdated, showB)}
     `;
 
-    $('#pb-verdict').innerHTML = `<span>${escapeHtml(res.winnerProfile.name)}</span> wins the party battle!`;
-    $('#pb-confidence').textContent = `${res.winnerAlive}/${res.winnerTotal} Surviving · ${res.winnerSide === 'left' ? res.probA : res.probB}% Win Odds`;
+    if (isRevealed) {
+      $('#pb-verdict').innerHTML = `<span>${escapeHtml(res.winnerProfile.name)}</span> wins the party battle!`;
+      $('#pb-confidence').textContent = `${res.winnerAlive}/${res.winnerTotal} Surviving · ${res.winnerSide === 'left' ? res.probA : res.probB}% Win Odds`;
 
-    $('#pb-prob-left').innerHTML = `${escapeHtml(profA.name)} <span class="pct" style="color:${profA.accent}">${res.probA}%</span>`;
-    $('#pb-prob-right').innerHTML = `<span class="pct" style="color:${profB.accent}">${res.probB}%</span> ${escapeHtml(profB.name)}`;
-    $('#pb-seg-left').style.width = `${res.probA}%`;
-    $('#pb-seg-left').style.background = profA.accent;
-    $('#pb-seg-right').style.width = `${res.probB}%`;
-    $('#pb-seg-right').style.background = profB.accent;
+      $('#pb-prob-left').innerHTML = `${escapeHtml(profA.name)} <span class="pct" style="color:${profA.accent}">${res.probA}%</span>`;
+      $('#pb-prob-right').innerHTML = `<span class="pct" style="color:${profB.accent}">${res.probB}%</span> ${escapeHtml(profB.name)}`;
+      $('#pb-seg-left').style.width = `${res.probA}%`;
+      $('#pb-seg-left').style.background = profA.accent;
+      $('#pb-seg-right').style.width = `${res.probB}%`;
+      $('#pb-seg-right').style.background = profB.accent;
 
-    $('#pb-reasons-list').innerHTML = res.reasons.map(r => `
-      <li class="reason-item">
-        <span class="reason-icon" aria-hidden="true">${r.icon}</span>
-        <div>
-          <strong>${escapeHtml(r.title)}</strong>
-          <p>${escapeHtml(r.text)}</p>
-        </div>
-      </li>`).join('');
+      $('#pb-reasons-list').innerHTML = res.reasons.map(r => `
+        <li class="reason-item">
+          <span class="reason-icon" aria-hidden="true">${r.icon}</span>
+          <div>
+            <strong>${escapeHtml(r.title)}</strong>
+            <p>${escapeHtml(r.text)}</p>
+          </div>
+        </li>`).join('');
 
-    $('#pb-round-log').innerHTML = res.events.map(ev => `
-      <div class="log-step">
-        <span class="lt">${ev.start.toFixed(1)}s – ${ev.end.toFixed(1)}s</span>
-        <strong>${escapeHtml(ev.atkOwner)}’s ${escapeHtml(ev.atkName)} · ${escapeHtml(ev.moveName)}</strong>
-        <span style="color:var(--ink-muted);">${ev.isKO ? `K.O. ${escapeHtml(ev.defName)}` : `-${ev.damageNum} HP`}</span>
-      </div>`).join('');
+      $('#pb-round-log').innerHTML = res.events.map(ev => `
+        <div class="log-step">
+          <span class="lt">${ev.start.toFixed(1)}s – ${ev.end.toFixed(1)}s</span>
+          <strong>${escapeHtml(ev.atkOwner)}’s ${escapeHtml(ev.atkName)} · ${escapeHtml(ev.moveName)}</strong>
+          <span style="color:var(--ink-muted);">${ev.isKO ? `K.O. ${escapeHtml(ev.defName)}` : `-${ev.damageNum} HP`}</span>
+        </div>`).join('');
+    } else {
+      $('#pb-verdict').textContent = 'Lineups & Results Hidden';
+      $('#pb-confidence').textContent = 'Ready to Battle';
+      $('#pb-prob-left').innerHTML = `${escapeHtml(profA.name)} <span class="pct" style="color:var(--ink-muted)">??%</span>`;
+      $('#pb-prob-right').innerHTML = `<span class="pct" style="color:var(--ink-muted)">??%</span> ${escapeHtml(profB.name)}`;
+      $('#pb-seg-left').style.width = '50%';
+      $('#pb-seg-left').style.background = profA.accent;
+      $('#pb-seg-right').style.width = '50%';
+      $('#pb-seg-right').style.background = profB.accent;
+      $('#pb-reasons-list').innerHTML = `
+        <li class="reason-item pb-hidden-banner">
+          <span class="reason-icon" aria-hidden="true">🔒</span>
+          <div>
+            <strong>No Peeking Before Battle!</strong>
+            <p>Opposing Pokémon, Mega Evolutions, win odds, and the breakdown unlock automatically once you watch the battle simulation below.</p>
+          </div>
+        </li>`;
+      $('#pb-round-log').innerHTML = `<div class="pb-log-locked">Play-by-play log unlocks once the battle simulation finishes.</div>`;
+    }
 
-    if (partyRenderer) partyRenderer.setBattle(res);
+    if (partyRenderer && !opts.preserveRenderer) {
+      partyRenderer.setBattle(res, { hideLeft: !showA, hideRight: !showB });
+    }
   }
 
   function initBattleModeTabs() {
@@ -12451,8 +12974,8 @@ window.DEX_FIREBASE_CONFIG = {
 
     if (window.DEX_FIREBASE && window.DEX_FIREBASE.FirestoreSync) {
       cloudSync = new window.DEX_FIREBASE.FirestoreSync(window.DEX_FIREBASE_CONFIG, {
-        onRemoteParty: (profileId, pokemonIds) => {
-          profileMgr.applyRemoteParty(profileId, pokemonIds);
+        onRemoteParty: (profileId, pokemonIds, _updatedAt, megaFormId) => {
+          profileMgr.applyRemoteParty(profileId, pokemonIds, megaFormId);
           renderProfileGate();
         },
         onStatus: (code, message) => {

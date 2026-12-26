@@ -5017,6 +5017,179 @@ html[data-theme='dark'] #pin-modal {
   }
 }
 
+/* ============================================================================
+   Party Mega Evolution Selection & Hidden Opponent Teams
+   ============================================================================ */
+.party-slot-card.is-mega {
+  border-color: color-mix(in srgb, #7c3aed 55%, var(--border));
+  background:
+    radial-gradient(circle at 50% 24%, color-mix(in srgb, #7c3aed 16%, transparent), transparent 62%),
+    var(--surface);
+  box-shadow: 0 10px 26px color-mix(in srgb, #7c3aed 16%, transparent);
+}
+
+.party-mega-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+  background: linear-gradient(135deg, #7c3aed, #2563eb);
+  white-space: nowrap;
+}
+
+.party-mega-hint {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #6d28d9;
+  background: color-mix(in srgb, #7c3aed 10%, var(--surface));
+  border: 1px solid color-mix(in srgb, #7c3aed 26%, var(--border));
+}
+
+[data-theme="dark"] .party-mega-hint {
+  color: #c4b5fd;
+  background: color-mix(in srgb, #7c3aed 20%, var(--surface));
+  border-color: color-mix(in srgb, #a78bfa 35%, var(--border));
+}
+
+.party-mega-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.party-mega-btn {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, #7c3aed 35%, var(--border));
+  background: color-mix(in srgb, #7c3aed 8%, var(--surface));
+  color: #6d28d9;
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.14s var(--ease-spring), background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+[data-theme="dark"] .party-mega-btn {
+  color: #c4b5fd;
+  background: color-mix(in srgb, #7c3aed 16%, var(--surface));
+  border-color: color-mix(in srgb, #a78bfa 35%, var(--border));
+}
+
+.party-mega-btn:hover {
+  transform: translateY(-1px);
+  border-color: #7c3aed;
+}
+
+.party-mega-btn.is-selected {
+  color: #ffffff;
+  background: linear-gradient(135deg, #7c3aed, #2563eb);
+  border-color: transparent;
+  box-shadow: 0 4px 12px color-mix(in srgb, #7c3aed 36%, transparent);
+}
+
+.mega-delta {
+  color: #059669;
+  font-weight: 700;
+}
+
+[data-theme="dark"] .mega-delta {
+  color: #34d399;
+}
+
+/* Hidden rival team row (Party View) */
+.rival-hidden-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.rival-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.rival-pip {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-strong);
+  background: transparent;
+}
+
+.rival-pip.is-filled {
+  background: var(--p-accent, var(--ink-muted));
+  border-color: var(--p-accent, var(--ink-muted));
+}
+
+.rival-hidden-note {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+/* Hidden & Mega roster cards (Party Battle View) */
+.pb-mon.is-mega {
+  border-color: color-mix(in srgb, #7c3aed 50%, var(--border));
+  background: color-mix(in srgb, #7c3aed 9%, var(--surface-inset));
+}
+
+.pb-mon.is-mega img {
+  object-fit: contain;
+}
+
+.pb-mon.is-hidden {
+  opacity: 0.86;
+  border-style: dashed;
+}
+
+.pb-mystery-orb {
+  width: 44px;
+  height: 44px;
+  margin: 2px auto 6px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  border: 1.5px dashed var(--border-strong);
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--ink-muted);
+}
+
+.pb-hidden-banner {
+  grid-column: 1 / -1;
+}
+
+.pb-log-locked {
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--border-strong);
+  background: var(--surface-inset);
+  color: var(--ink-muted);
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+
 
 
 

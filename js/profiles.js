@@ -9,6 +9,7 @@
   const STORAGE_KEY = 'dexora-parties-v1';
   const PROFILE_KEY = 'dexora-active-profile-v1';
   const LAST_BATTLE_KEY = 'dexora-last-battle-v2';
+  const MEGA_STORAGE_KEY = 'dexora-mega-v1';
 
   const ALL_PROFILE_IDS = ['link', 'rylo', 'daddy', 'mommy', 'bigfella'];
 
@@ -223,10 +224,66 @@
     } catch {}
   }
 
+  function findMegaSpeciesAndForm(formId) {
+    const num = Number(formId);
+    if (!Number.isInteger(num) || num <= 0) return null;
+    const megaMap = (window.SPECIAL_FORMS && window.SPECIAL_FORMS.mega) || {};
+    for (const [spId, forms] of Object.entries(megaMap)) {
+      const match = (forms || []).find(f => Number(f.id) === num);
+      if (match) return { speciesId: Number(spId), form: match };
+    }
+    return null;
+  }
+
+  function isValidMegaForParty(partyIds, formId) {
+    const hit = findMegaSpeciesAndForm(formId);
+    if (!hit) return false;
+    return Array.isArray(partyIds) && partyIds.includes(hit.speciesId);
+  }
+
+  function loadMegaMap() {
+    const out = {};
+    for (const id of ALL_PROFILE_IDS) out[id] = null;
+    try {
+      const raw = localStorage.getItem(MEGA_STORAGE_KEY);
+      if (!raw) return out;
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        for (const id of ALL_PROFILE_IDS) {
+          const val = Number(parsed[id]);
+          out[id] = Number.isInteger(val) && val > 0 ? val : null;
+        }
+      }
+    } catch {}
+    return out;
+  }
+
+  function saveMegaMap(map) {
+    try {
+      localStorage.setItem(MEGA_STORAGE_KEY, JSON.stringify(map));
+    } catch {}
+  }
+
+  function partySignature(ids, megaFormId) {
+    return `${Array.isArray(ids) ? ids.join(',') : ''}|${megaFormId || ''}`;
+  }
+
+  function snapSignature(snap) {
+    if (Array.isArray(snap)) return partySignature(snap, null);
+    if (snap && Array.isArray(snap.ids)) return partySignature(snap.ids, snap.mega || null);
+    return null;
+  }
+
   class ProfileManager {
     constructor(dataList) {
       this.validIds = new Set(dataList.map(p => p.id));
       this.store = loadFromStorage(this.validIds);
+      this.mega = loadMegaMap();
+      for (const id of ALL_PROFILE_IDS) {
+        if (this.mega[id] && !isValidMegaForParty(this.store[id], this.mega[id])) {
+          this.mega[id] = null;
+        }
+      }
       this.activeId = this.readSavedProfile();
       this.lastBattle = loadLastBattle();
       this.listeners = new Set();
@@ -248,19 +305,42 @@
 
     pushCloud(key) {
       if (!this.cloudSync) return;
-      this.cloudSync.saveParty(key, this.store[key]);
+      this.cloudSync.saveParty(key, this.store[key], this.getMegaFormId(key));
     }
 
-    applyRemoteParty(profileId, pokemonIds) {
+    autoClearInvalidMega(key) {
+      const cur = this.mega[key];
+      if (cur && !isValidMegaForParty(this.store[key], cur)) {
+        this.mega[key] = null;
+        saveMegaMap(this.mega);
+        return true;
+      }
+      return false;
+    }
+
+    applyRemoteParty(profileId, pokemonIds, megaFormId = undefined) {
       if (!PROFILES[profileId]) return;
       const clean = sanitizeIds(pokemonIds, this.validIds);
       const prev = this.store[profileId];
-      if (prev.length === clean.length && prev.every((v, i) => v === clean[i])) {
-        return;
+      const idsChanged = !(prev.length === clean.length && prev.every((v, i) => v === clean[i]));
+      let megaChanged = false;
+      if (idsChanged) {
+        this.store[profileId] = clean;
+        saveToStorage(this.store);
       }
-      this.store[profileId] = clean;
-      saveToStorage(this.store);
-      this.emit('party');
+      if (megaFormId !== undefined) {
+        const nextMega = megaFormId && isValidMegaForParty(this.store[profileId], megaFormId) ? Number(megaFormId) : null;
+        if (this.mega[profileId] !== nextMega) {
+          this.mega[profileId] = nextMega;
+          saveMegaMap(this.mega);
+          megaChanged = true;
+        }
+      } else {
+        megaChanged = this.autoClearInvalidMega(profileId);
+      }
+      if (idsChanged || megaChanged) {
+        this.emit('party');
+      }
     }
 
     onChange(fn) {
@@ -295,6 +375,40 @@
       return (this.store[key] || []).slice();
     }
 
+    getMegaFormId(id = this.activeId) {
+      const key = PROFILES[id] ? id : 'link';
+      const cur = this.mega[key] || null;
+      if (!cur) return null;
+      return isValidMegaForParty(this.store[key], cur) ? cur : null;
+    }
+
+    getPartySignature(id = this.activeId) {
+      const key = PROFILES[id] ? id : 'link';
+      return partySignature(this.store[key], this.getMegaFormId(key));
+    }
+
+    setMegaForm(formId, id = this.activeId) {
+      const key = PROFILES[id] ? id : 'link';
+      const cur = this.getMegaFormId(key);
+      if (formId == null || Number(formId) === cur) {
+        if (cur === null) return { ok: true, megaFormId: null };
+        this.mega[key] = null;
+        saveMegaMap(this.mega);
+        this.pushCloud(key);
+        this.emit('party');
+        return { ok: true, megaFormId: null };
+      }
+      const next = Number(formId);
+      if (!isValidMegaForParty(this.store[key], next)) {
+        return { ok: false, reason: 'invalid' };
+      }
+      this.mega[key] = next;
+      saveMegaMap(this.mega);
+      this.pushCloud(key);
+      this.emit('party');
+      return { ok: true, megaFormId: next };
+    }
+
     isInParty(pokemonId, id = this.activeId) {
       const key = PROFILES[id] ? id : 'link';
       return (this.store[key] || []).includes(Number(pokemonId));
@@ -323,6 +437,7 @@
       const list = this.store[key];
       if (index < 0 || index >= list.length) return false;
       list.splice(index, 1);
+      this.autoClearInvalidMega(key);
       saveToStorage(this.store);
       this.pushCloud(key);
       this.emit('party');
@@ -359,6 +474,8 @@
     clearParty(id = this.activeId) {
       const key = PROFILES[id] ? id : 'link';
       this.store[key] = [];
+      this.mega[key] = null;
+      saveMegaMap(this.mega);
       saveToStorage(this.store);
       this.pushCloud(key);
       this.emit('party');
@@ -368,6 +485,7 @@
       for (const id of ids) {
         if (!PROFILES[id]) continue;
         this.store[id] = PROFILES[id].sampleParty.slice();
+        this.autoClearInvalidMega(id);
         this.pushCloud(id);
       }
       saveToStorage(this.store);
@@ -376,8 +494,8 @@
 
     recordPartyBattle(idA, idB) {
       if (!PROFILES[idA] || !PROFILES[idB] || idA === idB) return;
-      const snapA = this.store[idA].slice();
-      const snapB = this.store[idB].slice();
+      const snapA = { ids: this.store[idA].slice(), mega: this.getMegaFormId(idA) };
+      const snapB = { ids: this.store[idB].slice(), mega: this.getMegaFormId(idB) };
       const at = Date.now();
       this.lastBattle.byTrainer[idA] = snapA;
       this.lastBattle.byTrainer[idB] = snapB;
@@ -392,23 +510,26 @@
 
     isTrainerUpdated(id) {
       const snap = this.lastBattle.byTrainer[id];
-      if (!Array.isArray(snap)) return false;
-      return !arraysEqual(this.store[id], snap);
+      const prevSig = snapSignature(snap);
+      if (prevSig === null) return false;
+      return this.getPartySignature(id) !== prevSig;
     }
 
     getPairRematchStatus(idA, idB) {
       const pk = pairKey(idA, idB);
       const pairSnap = this.lastBattle.byPair[pk];
-      if (pairSnap && Array.isArray(pairSnap[idA]) && Array.isArray(pairSnap[idB])) {
-        const aUpdated = !arraysEqual(this.store[idA], pairSnap[idA]);
-        const bUpdated = !arraysEqual(this.store[idB], pairSnap[idB]);
+      const sigA = pairSnap ? snapSignature(pairSnap[idA]) : null;
+      const sigB = pairSnap ? snapSignature(pairSnap[idB]) : null;
+      if (sigA !== null && sigB !== null) {
+        const aUpdated = this.getPartySignature(idA) !== sigA;
+        const bUpdated = this.getPartySignature(idB) !== sigB;
         return { hasBattled: true, aUpdated, bUpdated, anyUpdated: aUpdated || bUpdated };
       }
       // Fall back to each trainer's global last battle snapshot
       const aUpdated = this.isTrainerUpdated(idA);
       const bUpdated = this.isTrainerUpdated(idB);
       return {
-        hasBattled: Array.isArray(this.lastBattle.byTrainer[idA]) || Array.isArray(this.lastBattle.byTrainer[idB]),
+        hasBattled: snapSignature(this.lastBattle.byTrainer[idA]) !== null || snapSignature(this.lastBattle.byTrainer[idB]) !== null,
         aUpdated,
         bUpdated,
         anyUpdated: aUpdated || bUpdated
@@ -436,6 +557,7 @@
     PROFILE_ORDER,
     PROFILES,
     ProfileManager,
-    verifyPin
+    verifyPin,
+    findMegaSpeciesAndForm
   };
 })();

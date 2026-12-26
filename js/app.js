@@ -1732,6 +1732,34 @@
   // ==========================================================================
   // Dedicated Party Section View
   // ==========================================================================
+  const revealedBattles = new Map();
+
+  function pairRevealKey(idA, idB) {
+    return `${profileMgr.activeId || 'anon'}::${[idA, idB].sort().join('__')}`;
+  }
+
+  function pairRevealSig(idA, idB) {
+    const first = idA <= idB ? idA : idB;
+    const second = idA <= idB ? idB : idA;
+    return `${profileMgr.getPartySignature(first)}||${profileMgr.getPartySignature(second)}`;
+  }
+
+  function isPairRevealed(idA, idB) {
+    const saved = revealedBattles.get(pairRevealKey(idA, idB));
+    return !!saved && saved === pairRevealSig(idA, idB);
+  }
+
+  function getMegaShortLabel(baseName, formName, totalForms) {
+    if (totalForms <= 1) return 'Mega';
+    const xMatch = / ([XYZ])$/.exec(formName);
+    if (xMatch) return `Mega ${xMatch[1]}`;
+    const pMatch = /\(([^)]+)\)/.exec(formName);
+    if (pMatch) {
+      return pMatch[1].replace('Original Color', 'Orig.');
+    }
+    return formName.replace(`Mega ${baseName}`, 'Mega').replace('Mega ', '').replace(` ${baseName}`, '').trim() || 'Mega';
+  }
+
   function renderPartyView() {
     const container = $('#party-container');
     if (!container) return;
@@ -1740,14 +1768,20 @@
     const others = profileMgr.getOtherProfiles(prof.id);
     const ids = profileMgr.getParty(prof.id);
     const party = ids.map(id => BY_ID.get(id)).filter(Boolean);
+    const activeMegaId = profileMgr.getMegaFormId(prof.id);
+    const applyMega = (window.DEX_PARTY_BATTLE && window.DEX_PARTY_BATTLE.applyMegaForm) || (p => ({ ...p, artId: p.id, isMega: false }));
+    const effParty = party.map(p => applyMega(p, activeMegaId));
+    const megaFormsMap = (window.SPECIAL_FORMS && window.SPECIAL_FORMS.mega) || {};
+    const activeMegaFighter = effParty.find(e => e.isMega) || null;
+    const hasAnyMegaOption = party.some(p => (megaFormsMap[String(p.id)] || []).length > 0);
 
-    const totalBst = party.reduce((s, p) => s + getBST(p), 0);
-    const avgSpd = party.length ? Math.round(party.reduce((s, p) => s + p.s[5], 0) / party.length) : 0;
-    const covTypes = Array.from(new Set(party.flatMap(p => p.t)));
+    const totalBst = effParty.reduce((s, p) => s + getBST(p), 0);
+    const avgSpd = effParty.length ? Math.round(effParty.reduce((s, p) => s + p.s[5], 0) / effParty.length) : 0;
+    const covTypes = Array.from(new Set(effParty.flatMap(p => p.t)));
 
-    // Find top shared weaknesses
+    // Find top shared weaknesses (using active Mega's types)
     const weakCount = {};
-    for (const p of party) {
+    for (const p of effParty) {
       const def = getDefensiveProfile(p.t);
       for (const [atkT, mult] of Object.entries(def)) {
         if (mult >= 2) weakCount[atkT] = (weakCount[atkT] || 0) + 1;
@@ -1760,8 +1794,8 @@
       .map(([t]) => t);
 
     const slotsHtml = Array.from({ length: MAX_PARTY }, (_, i) => {
-      const p = party[i];
-      if (!p) {
+      const base = party[i];
+      if (!base) {
         return `
           <div class="party-slot-card is-empty">
             <span class="slot-badge">Slot ${i + 1}</span>
@@ -1769,18 +1803,36 @@
             <button class="btn btn-secondary btn-sm" data-empty-add type="button">+ Browse Pokédex</button>
           </div>`;
       }
+      const p = effParty[i];
+      const megaForms = megaFormsMap[String(base.id)] || [];
+      const baseBst = getBST(base);
+      const curBst = getBST(p);
+      const bstDelta = curBst - baseBst;
+
+      const megaPickerHtml = megaForms.length ? `
+        <div class="party-mega-row" aria-label="Mega Evolution option">
+          ${megaForms.map(f => {
+            const isSel = Number(activeMegaId) === Number(f.id);
+            const lbl = getMegaShortLabel(base.n, f.n, megaForms.length);
+            return `<button class="party-mega-btn${isSel ? ' is-selected' : ''}" data-mega-form="${f.id}" type="button" title="${isSel ? `Turn off ${escapeHtml(f.n)}` : `Select ${escapeHtml(f.n)} (1 Mega per party)`}">✦ ${escapeHtml(isSel && megaForms.length === 1 ? 'Mega Active' : lbl)}</button>`;
+          }).join('')}
+        </div>` : '';
+
       return `
-        <div class="party-slot-card" style="--c-tint:${TYPE_COLORS[p.t[0]] || '#888'}">
+        <div class="party-slot-card${p.isMega ? ' is-mega' : ''}" style="--c-tint:${p.isMega ? '#7c3aed' : (TYPE_COLORS[p.t[0]] || '#888')}">
           <div class="party-slot-head">
             <span class="slot-badge${i === 0 ? ' is-lead' : ''}">${i === 0 ? '★ Lead · #1' : `Slot ${i + 1}`}</span>
-            <span class="dex-code">${formatDex(p.id)}</span>
+            ${p.isMega ? `<span class="party-mega-chip">✦ MEGA</span>` : `<span class="dex-code">${formatDex(base.id)}</span>`}
           </div>
-          <div class="party-slot-art" data-inspect-id="${p.id}" title="Inspect ${escapeHtml(p.n)}">
-            <img src="${artworkUrl(p.id)}" alt="${escapeHtml(p.n)}" />
+          <div class="party-slot-art" data-inspect-id="${base.id}" title="Inspect ${escapeHtml(base.n)}">
+            <img src="${artworkUrl(p.artId || base.id)}" alt="${escapeHtml(p.n)}" />
           </div>
           <h3 class="party-slot-name">${escapeHtml(p.n)}</h3>
           <div class="type-list" style="margin-top:6px;">${typeBadgesHtml(p.t)}</div>
-          <div style="font-family:var(--font-mono); font-size:0.74rem; color:var(--ink-muted); margin-top:6px;">BST ${getBST(p)} · SPE ${p.s[5]}</div>
+          <div style="font-family:var(--font-mono); font-size:0.74rem; color:var(--ink-muted); margin-top:6px;">
+            BST ${curBst}${bstDelta > 0 ? ` <strong class="mega-delta">(+${bstDelta})</strong>` : ''} · SPE ${p.s[5]}
+          </div>
+          ${megaPickerHtml}
           <div class="party-slot-actions">
             <div class="mini-icon-group">
               ${i > 0 ? `<button class="mini-action-btn" data-move="${i},-1" type="button" title="Move left">←</button>` : ''}
@@ -1797,9 +1849,11 @@
     const anyOtherUpdated = others.some(o => rematch.updated[o.id]);
 
     const rivalsHtml = others.map(r => {
-      const rIds = profileMgr.getParty(r.id);
-      const rParty = rIds.map(id => BY_ID.get(id)).filter(Boolean);
+      const rCount = profileMgr.getParty(r.id).length;
       const rUpdated = !!rematch.updated[r.id];
+      const pips = Array.from({ length: MAX_PARTY }, (_, idx) =>
+        `<span class="rival-pip${idx < rCount ? ' is-filled' : ''}" aria-hidden="true"></span>`
+      ).join('');
       return `
         <div class="rival-row${rUpdated ? ' has-update' : ''}" style="--p-accent:${r.accent}">
           <div class="rival-row-left">
@@ -1807,13 +1861,12 @@
             <div class="rival-row-info">
               <div class="rival-row-name">
                 <span>${escapeHtml(r.name)}</span>
-                <span class="rival-row-count">${rParty.length}/${MAX_PARTY}</span>
+                <span class="rival-row-count">${rCount}/${MAX_PARTY}</span>
                 ${rUpdated ? rematchBadgeHtml('Updated · Rematch!') : ''}
               </div>
-              <div class="rival-row-sprites">
-                ${rParty.length
-                  ? rParty.map(m => `<img src="${miniSpriteUrl(m.id)}" alt="${escapeHtml(m.n)}" title="${escapeHtml(m.n)}" />`).join('')
-                  : `<span style="font-size:0.76rem; color:var(--ink-muted);">Empty party</span>`}
+              <div class="rival-hidden-row">
+                <span class="rival-pips" aria-label="${rCount} of ${MAX_PARTY} Pokémon ready">${pips}</span>
+                <span class="rival-hidden-note">${rCount ? 'Team hidden until battle' : 'Empty party'}</span>
               </div>
             </div>
           </div>
@@ -1838,6 +1891,7 @@
                 <span class="cp-dot" aria-hidden="true"></span>
                 <span>${escapeHtml(cloudStatus.message)}</span>
               </div>
+              ${activeMegaFighter ? `<span class="party-mega-chip">✦ Mega: ${escapeHtml(activeMegaFighter.n)}</span>` : (hasAnyMegaOption ? `<span class="party-mega-hint">1 Mega slot available</span>` : '')}
               ${selfUpdated ? rematchBadgeHtml('Updated since last battle — ready for a rematch!') : ''}
             </div>
           </div>
@@ -1870,7 +1924,7 @@
 
         <div class="party-box">
           <h3>Other Trainers</h3>
-          <p>Pick anyone to switch profiles or jump straight into a Party Battle.</p>
+          <p>Other trainers’ Pokémon stay hidden until you battle so every matchup is a surprise.</p>
           <div class="party-rivals-list">${rivalsHtml}</div>
           <div style="margin-top:12px;">
             <button class="btn btn-ghost btn-sm" id="party-load-samples" type="button">Load Sample Teams</button>
@@ -1885,6 +1939,20 @@
     });
     container.querySelectorAll('[data-empty-add]').forEach(el => {
       el.addEventListener('click', () => switchView('explore'));
+    });
+    container.querySelectorAll('[data-mega-form]').forEach(el => {
+      el.addEventListener('click', () => {
+        const fid = Number(el.dataset.megaForm);
+        const res = profileMgr.setMegaForm(fid);
+        if (res.ok) {
+          if (res.megaFormId) {
+            const hit = window.DEX_PROFILES.findMegaSpeciesAndForm(res.megaFormId);
+            showToast(`Mega Evolution set to ${hit ? hit.form.n : 'Mega Form'}!`);
+          } else {
+            showToast('Mega Evolution cleared.');
+          }
+        }
+      });
     });
     container.querySelectorAll('[data-move]').forEach(el => {
       el.addEventListener('click', () => {
@@ -2025,7 +2093,10 @@
           playBtn.textContent = 'Replay';
           overlay.classList.remove('is-hidden');
           $('#btn-pb-start').innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg> Watch Again`;
+          revealedBattles.set(pairRevealKey(state.pbLeftId, state.pbRightId), pairRevealSig(state.pbLeftId, state.pbRightId));
           profileMgr.recordPartyBattle(state.pbLeftId, state.pbRightId);
+          partyRenderer.revealAll();
+          renderPartyBattleView({ preserveRenderer: true });
         } else {
           playBtn.textContent = 'Play';
           overlay.classList.remove('is-hidden');
@@ -2106,7 +2177,7 @@
     });
   }
 
-  function renderPartyBattleView() {
+  function renderPartyBattleView(opts = {}) {
     if (!PROFILE_ORDER.includes(state.pbLeftId)) state.pbLeftId = PROFILE_ORDER[0] || 'link';
     if (!PROFILE_ORDER.includes(state.pbRightId) || state.pbRightId === state.pbLeftId) {
       state.pbRightId = PROFILE_ORDER.find(id => id !== state.pbLeftId) || 'rylo';
@@ -2118,8 +2189,11 @@
 
     renderPartyBattlePicker(pairRematch);
 
-    const teamA = profileMgr.getParty(profA.id).map(id => BY_ID.get(id)).filter(Boolean);
-    const teamB = profileMgr.getParty(profB.id).map(id => BY_ID.get(id)).filter(Boolean);
+    const applyMega = window.DEX_PARTY_BATTLE.applyMegaForm;
+    const megaA = profileMgr.getMegaFormId(profA.id);
+    const megaB = profileMgr.getMegaFormId(profB.id);
+    const teamA = profileMgr.getParty(profA.id).map(id => BY_ID.get(id)).filter(Boolean).map(p => applyMega(p, megaA));
+    const teamB = profileMgr.getParty(profB.id).map(id => BY_ID.get(id)).filter(Boolean).map(p => applyMega(p, megaB));
     const emptyEl = $('#party-battle-empty');
     const arenaEl = $('#party-battle-arena');
 
@@ -2153,63 +2227,108 @@
     if (noteEl) noteEl.textContent = `${profA.name}’s Party vs ${profB.name}’s Party`;
 
     const res = window.DEX_PARTY_BATTLE.simulatePartyBattle(teamA, teamB, profA, profB);
+    const activeId = profileMgr.activeId;
+    const isRevealed = isPairRevealed(profA.id, profB.id);
+    const showA = isRevealed || profA.id === activeId;
+    const showB = isRevealed || profB.id === activeId;
 
-    const renderTeamBox = (prof, teamState, bst, isWinner, isUpdated) => `
-      <div class="pb-team-card${isWinner ? ' is-winner' : ''}" style="--p-accent:${prof.accent}">
-        <div class="pb-team-head">
-          <img src="${artworkUrl(prof.avatarId)}" alt="${escapeHtml(prof.avatarName)}" />
-          <div style="flex:1; min-width:0;">
-            <h3>${escapeHtml(prof.name)}’s Party</h3>
-            <div class="pb-meta">${teamState.length} Pokémon · ${bst.toLocaleString()} Total BST</div>
+    const renderTeamBox = (prof, teamState, bst, isWinner, isUpdated, showRoster) => {
+      const metaText = showRoster
+        ? (isRevealed ? `${teamState.length} Pokémon · ${bst.toLocaleString()} Total BST` : `${teamState.length} Pokémon · Ready for battle`)
+        : `${teamState.length} Pokémon · Hidden until battle`;
+
+      const rosterHtml = showRoster
+        ? teamState.map(u => {
+            const imgSrc = u.p.isMega ? artworkUrl(u.p.artId) : miniSpriteUrl(u.p.id);
+            const statusText = isRevealed
+              ? `${u.fainted ? 'Fainted' : `${Math.round(u.hp)}% HP`}${u.kos ? ` · ${u.kos} KO` : ''}`
+              : (u.p.isMega ? '✦ Mega Ready' : 'Ready');
+            return `
+              <div class="pb-mon${isRevealed && u.fainted ? ' is-fainted' : ''}${u.p.isMega ? ' is-mega' : ''}">
+                <img src="${imgSrc}" alt="${escapeHtml(u.p.n)}" />
+                <strong>${escapeHtml(u.p.n)}</strong>
+                <span>${escapeHtml(statusText)}</span>
+              </div>`;
+          }).join('')
+        : teamState.map((_, idx) => `
+            <div class="pb-mon is-hidden">
+              <div class="pb-mystery-orb" aria-hidden="true">?</div>
+              <strong>Slot ${idx + 1}</strong>
+              <span>Hidden</span>
+            </div>`).join('');
+
+      return `
+        <div class="pb-team-card${isRevealed && isWinner ? ' is-winner' : ''}" style="--p-accent:${prof.accent}">
+          <div class="pb-team-head">
+            <img src="${artworkUrl(prof.avatarId)}" alt="${escapeHtml(prof.avatarName)}" />
+            <div style="flex:1; min-width:0;">
+              <h3>${escapeHtml(prof.name)}’s Party</h3>
+              <div class="pb-meta">${escapeHtml(metaText)}</div>
+            </div>
+            <div style="display:flex; flex-direction:column; align-items:flex-end; gap:5px;">
+              ${isRevealed && isWinner ? `<span class="winner-ribbon" style="display:inline-flex;">Winner</span>` : ''}
+              ${isUpdated ? rematchBadgeHtml('Updated — Rematch!') : ''}
+            </div>
           </div>
-          <div style="display:flex; flex-direction:column; align-items:flex-end; gap:5px;">
-            ${isWinner ? `<span class="winner-ribbon" style="display:inline-flex;">Winner</span>` : ''}
-            ${isUpdated ? rematchBadgeHtml('Updated — Rematch!') : ''}
-          </div>
-        </div>
-        <div class="pb-roster">
-          ${teamState.map(u => `
-            <div class="pb-mon${u.fainted ? ' is-fainted' : ''}">
-              <img src="${miniSpriteUrl(u.p.id)}" alt="${escapeHtml(u.p.n)}" />
-              <strong>${escapeHtml(u.p.n)}</strong>
-              <span>${u.fainted ? 'Fainted' : `${Math.round(u.hp)}% HP`}${u.kos ? ` · ${u.kos} KO` : ''}</span>
-            </div>`).join('')}
-        </div>
-      </div>`;
+          <div class="pb-roster">${rosterHtml}</div>
+        </div>`;
+    };
 
     $('#party-versus-grid').innerHTML = `
-      ${renderTeamBox(profA, res.teamA, res.bstA, res.winnerSide === 'left', pairRematch.aUpdated)}
+      ${renderTeamBox(profA, res.teamA, res.bstA, res.winnerSide === 'left', pairRematch.aUpdated, showA)}
       <div class="versus-center"><div class="vs-emblem" aria-hidden="true">VS</div></div>
-      ${renderTeamBox(profB, res.teamB, res.bstB, res.winnerSide === 'right', pairRematch.bUpdated)}
+      ${renderTeamBox(profB, res.teamB, res.bstB, res.winnerSide === 'right', pairRematch.bUpdated, showB)}
     `;
 
-    $('#pb-verdict').innerHTML = `<span>${escapeHtml(res.winnerProfile.name)}</span> wins the party battle!`;
-    $('#pb-confidence').textContent = `${res.winnerAlive}/${res.winnerTotal} Surviving · ${res.winnerSide === 'left' ? res.probA : res.probB}% Win Odds`;
+    if (isRevealed) {
+      $('#pb-verdict').innerHTML = `<span>${escapeHtml(res.winnerProfile.name)}</span> wins the party battle!`;
+      $('#pb-confidence').textContent = `${res.winnerAlive}/${res.winnerTotal} Surviving · ${res.winnerSide === 'left' ? res.probA : res.probB}% Win Odds`;
 
-    $('#pb-prob-left').innerHTML = `${escapeHtml(profA.name)} <span class="pct" style="color:${profA.accent}">${res.probA}%</span>`;
-    $('#pb-prob-right').innerHTML = `<span class="pct" style="color:${profB.accent}">${res.probB}%</span> ${escapeHtml(profB.name)}`;
-    $('#pb-seg-left').style.width = `${res.probA}%`;
-    $('#pb-seg-left').style.background = profA.accent;
-    $('#pb-seg-right').style.width = `${res.probB}%`;
-    $('#pb-seg-right').style.background = profB.accent;
+      $('#pb-prob-left').innerHTML = `${escapeHtml(profA.name)} <span class="pct" style="color:${profA.accent}">${res.probA}%</span>`;
+      $('#pb-prob-right').innerHTML = `<span class="pct" style="color:${profB.accent}">${res.probB}%</span> ${escapeHtml(profB.name)}`;
+      $('#pb-seg-left').style.width = `${res.probA}%`;
+      $('#pb-seg-left').style.background = profA.accent;
+      $('#pb-seg-right').style.width = `${res.probB}%`;
+      $('#pb-seg-right').style.background = profB.accent;
 
-    $('#pb-reasons-list').innerHTML = res.reasons.map(r => `
-      <li class="reason-item">
-        <span class="reason-icon" aria-hidden="true">${r.icon}</span>
-        <div>
-          <strong>${escapeHtml(r.title)}</strong>
-          <p>${escapeHtml(r.text)}</p>
-        </div>
-      </li>`).join('');
+      $('#pb-reasons-list').innerHTML = res.reasons.map(r => `
+        <li class="reason-item">
+          <span class="reason-icon" aria-hidden="true">${r.icon}</span>
+          <div>
+            <strong>${escapeHtml(r.title)}</strong>
+            <p>${escapeHtml(r.text)}</p>
+          </div>
+        </li>`).join('');
 
-    $('#pb-round-log').innerHTML = res.events.map(ev => `
-      <div class="log-step">
-        <span class="lt">${ev.start.toFixed(1)}s – ${ev.end.toFixed(1)}s</span>
-        <strong>${escapeHtml(ev.atkOwner)}’s ${escapeHtml(ev.atkName)} · ${escapeHtml(ev.moveName)}</strong>
-        <span style="color:var(--ink-muted);">${ev.isKO ? `K.O. ${escapeHtml(ev.defName)}` : `-${ev.damageNum} HP`}</span>
-      </div>`).join('');
+      $('#pb-round-log').innerHTML = res.events.map(ev => `
+        <div class="log-step">
+          <span class="lt">${ev.start.toFixed(1)}s – ${ev.end.toFixed(1)}s</span>
+          <strong>${escapeHtml(ev.atkOwner)}’s ${escapeHtml(ev.atkName)} · ${escapeHtml(ev.moveName)}</strong>
+          <span style="color:var(--ink-muted);">${ev.isKO ? `K.O. ${escapeHtml(ev.defName)}` : `-${ev.damageNum} HP`}</span>
+        </div>`).join('');
+    } else {
+      $('#pb-verdict').textContent = 'Lineups & Results Hidden';
+      $('#pb-confidence').textContent = 'Ready to Battle';
+      $('#pb-prob-left').innerHTML = `${escapeHtml(profA.name)} <span class="pct" style="color:var(--ink-muted)">??%</span>`;
+      $('#pb-prob-right').innerHTML = `<span class="pct" style="color:var(--ink-muted)">??%</span> ${escapeHtml(profB.name)}`;
+      $('#pb-seg-left').style.width = '50%';
+      $('#pb-seg-left').style.background = profA.accent;
+      $('#pb-seg-right').style.width = '50%';
+      $('#pb-seg-right').style.background = profB.accent;
+      $('#pb-reasons-list').innerHTML = `
+        <li class="reason-item pb-hidden-banner">
+          <span class="reason-icon" aria-hidden="true">🔒</span>
+          <div>
+            <strong>No Peeking Before Battle!</strong>
+            <p>Opposing Pokémon, Mega Evolutions, win odds, and the breakdown unlock automatically once you watch the battle simulation below.</p>
+          </div>
+        </li>`;
+      $('#pb-round-log').innerHTML = `<div class="pb-log-locked">Play-by-play log unlocks once the battle simulation finishes.</div>`;
+    }
 
-    if (partyRenderer) partyRenderer.setBattle(res);
+    if (partyRenderer && !opts.preserveRenderer) {
+      partyRenderer.setBattle(res, { hideLeft: !showA, hideRight: !showB });
+    }
   }
 
   function initBattleModeTabs() {
@@ -2235,8 +2354,8 @@
 
     if (window.DEX_FIREBASE && window.DEX_FIREBASE.FirestoreSync) {
       cloudSync = new window.DEX_FIREBASE.FirestoreSync(window.DEX_FIREBASE_CONFIG, {
-        onRemoteParty: (profileId, pokemonIds) => {
-          profileMgr.applyRemoteParty(profileId, pokemonIds);
+        onRemoteParty: (profileId, pokemonIds, _updatedAt, megaFormId) => {
+          profileMgr.applyRemoteParty(profileId, pokemonIds, megaFormId);
           renderProfileGate();
         },
         onStatus: (code, message) => {

@@ -8,6 +8,36 @@
   const { TYPE_COLORS, getBST, artworkUrl, capitalize } = window.DEX_CONST;
   const { chooseBestMove } = window.DEX_BATTLE;
 
+  function applyMegaForm(p, megaFormId) {
+    if (!p) return null;
+    const megaMap = (window.SPECIAL_FORMS && window.SPECIAL_FORMS.mega) || {};
+    const forms = megaMap[String(p.id)] || [];
+    const match = megaFormId ? forms.find(f => Number(f.id) === Number(megaFormId)) : null;
+    if (!match) {
+      return {
+        ...p,
+        baseId: p.id,
+        baseName: p.n,
+        artId: p.id,
+        isMega: false,
+        megaFormId: null
+      };
+    }
+    return {
+      ...p,
+      baseId: p.id,
+      baseName: p.n,
+      artId: match.id,
+      n: match.n,
+      t: match.t.slice(),
+      s: match.s.slice(),
+      h: match.h,
+      w: match.w,
+      isMega: true,
+      megaFormId: match.id
+    };
+  }
+
   function calcMoveDamagePct(attacker, defender, moveObj) {
     const level = 100;
     const defHp = Math.floor((2 * defender.s[0] + 31) * level / 100) + level + 10;
@@ -310,6 +340,19 @@
       }
     ];
 
+    const megaA = teamA.find(p => p.isMega);
+    const megaB = teamB.find(p => p.isMega);
+    if (megaA || megaB) {
+      const parts = [];
+      if (megaA) parts.push(`${profileA.name}: ${megaA.n} (${getBST(megaA)} BST)`);
+      if (megaB) parts.push(`${profileB.name}: ${megaB.n} (${getBST(megaB)} BST)`);
+      reasons.push({
+        icon: '✦',
+        title: 'Mega Evolution Active',
+        text: `${parts.join(' · ')} — Mega stats and types are factored into win odds and battle moves.`
+      });
+    }
+
     return {
       duration: 40.0,
       profileA,
@@ -421,6 +464,8 @@
 
       this.result = null;
       this.imgCache = new Map();
+      this.hideLeft = false;
+      this.hideRight = false;
       this.time = 0;
       this.playing = false;
       this.rafId = null;
@@ -456,19 +501,27 @@
       return entry;
     }
 
-    setBattle(result) {
+    setBattle(result, opts = {}) {
       this.stop();
       this.result = result;
+      this.hideLeft = !!opts.hideLeft;
+      this.hideRight = !!opts.hideRight;
       this.time = 0;
       this.triggeredSfx.clear();
-      // Preload all team artworks + trainer avatars
+      // Preload all team artworks (using Mega form artwork when selected) + trainer avatars
       this.getImg(result.profileA.avatarId);
       this.getImg(result.profileB.avatarId);
-      result.teamA.forEach(u => this.getImg(u.p.id));
-      result.teamB.forEach(u => this.getImg(u.p.id));
+      result.teamA.forEach(u => this.getImg(u.p.artId || u.p.id));
+      result.teamB.forEach(u => this.getImg(u.p.artId || u.p.id));
       this.render();
       if (this.cb.onTime) this.cb.onTime(0, this.DURATION);
       if (this.cb.onState) this.cb.onState('idle');
+    }
+
+    revealAll() {
+      this.hideLeft = false;
+      this.hideRight = false;
+      this.render();
     }
 
     play(fromStart = false) {
@@ -741,13 +794,17 @@
         else { lAlpha = 0.1; ry -= bounce; rScale = 1.08; }
       }
 
-      // Pedestals
-      this.drawPedestal(ctx, 315, 578, 175, cL, lAlpha);
-      this.drawPedestal(ctx, 965, 578, 175, cR, rAlpha);
+      // Mask unrevealed opponent lead Pokémon on the pre-battle idle frame
+      const hideL = this.hideLeft && t < 0.05;
+      const hideR = this.hideRight && t < 0.05;
 
-      // Fighters
-      this.drawFighter(ctx, this.getImg(unitL.p.id), lx, ly, 255 * lScale, true, lAlpha, lRot, flashL, unitL.p.n);
-      this.drawFighter(ctx, this.getImg(unitR.p.id), rx, ry, 255 * rScale, false, rAlpha, rRot, flashR, unitR.p.n);
+      // Pedestals
+      this.drawPedestal(ctx, 315, 578, 175, hideL ? '#64748b' : cL, lAlpha);
+      this.drawPedestal(ctx, 965, 578, 175, hideR ? '#64748b' : cR, rAlpha);
+
+      // Fighters (draw Mega Evolution official artwork when selected)
+      this.drawFighter(ctx, hideL ? null : this.getImg(unitL.p.artId || unitL.p.id), lx, ly, 255 * lScale, true, lAlpha, lRot, flashL, unitL.p.n, hideL);
+      this.drawFighter(ctx, hideR ? null : this.getImg(unitR.p.artId || unitR.p.id), rx, ry, 255 * rScale, false, rAlpha, rRot, flashR, unitR.p.n, hideR);
 
       // Elemental VFX
       if (activeEv) this.drawVFX(ctx, activeEv, lx, ly, rx, ry, t);
@@ -786,8 +843,8 @@
       ctx.restore(); // end shake
 
       // 3. Team Battle HUD (Trainer Name + 6 Pokéball slots + Active Pokémon HP)
-      this.drawTrainerHUD(ctx, 32, 22, 476, profileA, unitL.p, hpL, teamA.length, faintedL, accentA, false);
-      this.drawTrainerHUD(ctx, W - 508, 22, 476, profileB, unitR.p, hpR, teamB.length, faintedR, accentB, true);
+      this.drawTrainerHUD(ctx, 32, 22, 476, profileA, unitL.p, hpL, teamA.length, faintedL, accentA, false, hideL);
+      this.drawTrainerHUD(ctx, W - 508, 22, 476, profileB, unitR.p, hpR, teamB.length, faintedR, accentB, true, hideR);
 
       // Center Timer
       ctx.save();
@@ -876,7 +933,7 @@
       }
     }
 
-    drawTrainerHUD(ctx, x, y, w, profile, activePoke, hp, total, fainted, accent, alignRight) {
+    drawTrainerHUD(ctx, x, y, w, profile, activePoke, hp, total, fainted, accent, alignRight, isHidden = false) {
       ctx.save();
       ctx.fillStyle = 'rgba(10,13,20,0.8)';
       this.roundRect(ctx, x, y, w, 108, 18);
@@ -906,33 +963,42 @@
         ctx.stroke();
       }
 
-      // Active Pokémon name & HP
+      // Active Pokémon name & HP (or masked pre-battle)
+      const displayName = isHidden ? 'Hidden Lead' : activePoke.n;
       ctx.textAlign = alignRight ? 'right' : 'left';
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = isHidden ? 'rgba(255,255,255,0.62)' : '#ffffff';
       ctx.font = '700 22px "Space Grotesk", sans-serif';
-      ctx.fillText(activePoke.n, tx, y + 58);
+      ctx.fillText(displayName, tx, y + 58);
 
       ctx.textAlign = alignRight ? 'left' : 'right';
       ctx.fillStyle = 'rgba(255,255,255,0.72)';
       ctx.font = '600 15px "JetBrains Mono", monospace';
-      ctx.fillText(`${Math.round(Math.max(0, hp))}% HP`, oppX, y + 57);
+      ctx.fillText(isHidden ? '??? HP' : `${Math.round(Math.max(0, hp))}% HP`, oppX, y + 57);
 
       // HP Bar
       const bx = x + 20, bw = w - 40, by = y + 70;
       ctx.fillStyle = 'rgba(255,255,255,0.12)';
       this.roundRect(ctx, bx, by, bw, 11, 6);
       ctx.fill();
-      const fillW = Math.max(0, (bw * Math.max(0, hp)) / 100);
-      if (fillW > 0) {
-        ctx.fillStyle = hp > 50 ? '#34d399' : (hp > 22 ? '#fbbf24' : '#f87171');
-        this.roundRect(ctx, alignRight ? bx + bw - fillW : bx, by, fillW, 11, 6);
-        ctx.fill();
+      if (!isHidden) {
+        const fillW = Math.max(0, (bw * Math.max(0, hp)) / 100);
+        if (fillW > 0) {
+          ctx.fillStyle = hp > 50 ? '#34d399' : (hp > 22 ? '#fbbf24' : '#f87171');
+          this.roundRect(ctx, alignRight ? bx + bw - fillW : bx, by, fillW, 11, 6);
+          ctx.fill();
+        }
       }
 
       ctx.textAlign = alignRight ? 'right' : 'left';
-      ctx.fillStyle = 'rgba(255,255,255,0.5)';
-      ctx.font = '600 11px "JetBrains Mono", monospace';
-      ctx.fillText(`${activePoke.t.map(capitalize).join(' / ').toUpperCase()}  ·  ${total - fainted}/${total} LEFT`, tx, y + 98);
+      if (!isHidden && activePoke.isMega) {
+        ctx.fillStyle = '#c4b5fd';
+        ctx.font = '700 11px "JetBrains Mono", monospace';
+        ctx.fillText(`✦ MEGA  ·  ${activePoke.t.map(capitalize).join(' / ').toUpperCase()}  ·  ${total - fainted}/${total} LEFT`, tx, y + 98);
+      } else {
+        ctx.fillStyle = 'rgba(255,255,255,0.5)';
+        ctx.font = '600 11px "JetBrains Mono", monospace';
+        ctx.fillText(isHidden ? `REVEALED ON BATTLE  ·  ${total} READY` : `${activePoke.t.map(capitalize).join(' / ').toUpperCase()}  ·  ${total - fainted}/${total} LEFT`, tx, y + 98);
+      }
       ctx.restore();
     }
 
@@ -949,12 +1015,26 @@
       ctx.restore();
     }
 
-    drawFighter(ctx, entry, cx, cy, size, flipX, alpha, rot, flash, name) {
+    drawFighter(ctx, entry, cx, cy, size, flipX, alpha, rot, flash, name, isHidden = false) {
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.translate(cx, cy);
       ctx.rotate(rot);
-      if (entry && entry.loaded) {
+      if (isHidden) {
+        ctx.fillStyle = 'rgba(148,163,184,0.14)';
+        ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath(); ctx.arc(0, 0, 84, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(255,255,255,0.82)';
+        ctx.font = '800 58px "Space Grotesk", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('?', 0, 14);
+        ctx.font = '700 13px "JetBrains Mono", monospace';
+        ctx.fillStyle = 'rgba(255,255,255,0.58)';
+        ctx.fillText('HIDDEN TEAM', 0, 44);
+      } else if (entry && entry.loaded) {
         ctx.save();
         if (flipX) ctx.scale(-1, 1);
         ctx.shadowColor = flash > 0.1 ? 'rgba(255,255,255,0.9)' : 'rgba(0,0,0,0.45)';
@@ -1036,6 +1116,7 @@
   }
 
   window.DEX_PARTY_BATTLE = {
+    applyMegaForm,
     simulatePartyBattle,
     PartyBattleRenderer
   };

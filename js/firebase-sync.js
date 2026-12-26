@@ -71,6 +71,7 @@
           this.fs = fs;
           this.ready = true;
 
+          this.megaSyncSupported = null; // null=unknown, true=allowed, false=rules only allow pokemonIds/updatedAt
           for (const profileId of ALLOWED_PROFILES) {
             const ref = fs.doc(this.db, 'parties', profileId);
             const unsub = fs.onSnapshot(
@@ -81,7 +82,8 @@
                 if (snap.exists()) {
                   const data = snap.data();
                   if (Array.isArray(data.pokemonIds)) {
-                    this.onRemoteParty(profileId, data.pokemonIds, data.updatedAt || null);
+                    const megaFormId = ('megaFormId' in data) ? (data.megaFormId || null) : undefined;
+                    this.onRemoteParty(profileId, data.pokemonIds, data.updatedAt || null, megaFormId);
                   }
                 }
                 this.refreshStatus();
@@ -110,19 +112,45 @@
       return this.initPromise;
     }
 
-    async saveParty(profileId, pokemonIds) {
+    async saveParty(profileId, pokemonIds, megaFormId = null) {
       if (!ALLOWED_PROFILES.includes(profileId)) return false;
       if (!this.configured) return false;
       if (!this.ready) await this.init();
       if (!this.ready || !this.db || !this.fs) return false;
 
+      const cleanIds = pokemonIds
+        .map(Number)
+        .filter(id => Number.isInteger(id) && id >= 1 && id <= 1025)
+        .slice(0, 6);
+      const cleanMega = (Number.isInteger(megaFormId) && megaFormId >= 10000 && megaFormId <= 11000)
+        ? megaFormId
+        : null;
+      const ref = this.fs.doc(this.db, 'parties', profileId);
+
       try {
         this.setStatus('syncing', 'Saving to cloud…');
-        const cleanIds = pokemonIds
-          .map(Number)
-          .filter(id => Number.isInteger(id) && id >= 1 && id <= 1025)
-          .slice(0, 6);
-        const ref = this.fs.doc(this.db, 'parties', profileId);
+        if (this.megaSyncSupported !== false) {
+          try {
+            await this.fs.setDoc(ref, {
+              pokemonIds: cleanIds,
+              megaFormId: cleanMega,
+              updatedAt: this.fs.serverTimestamp()
+            });
+            this.megaSyncSupported = true;
+            this.deniedProfiles.delete(profileId);
+            this.syncedProfiles.add(profileId);
+            this.refreshStatus();
+            return true;
+          } catch (megaErr) {
+            if (megaErr && megaErr.code === 'permission-denied') {
+              // Older published Firestore rules don't allow megaFormId yet — fall back silently
+              this.megaSyncSupported = false;
+            } else {
+              throw megaErr;
+            }
+          }
+        }
+
         await this.fs.setDoc(ref, {
           pokemonIds: cleanIds,
           updatedAt: this.fs.serverTimestamp()
