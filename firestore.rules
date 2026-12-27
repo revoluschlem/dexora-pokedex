@@ -30,6 +30,26 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    function validTriviaEntry(entry) {
+      return entry == null || (
+        entry is map
+        && entry.keys().hasAll(['score', 'profileId', 'name', 'avatarId', 'at'])
+        && entry.score is int && entry.score >= 0 && entry.score <= 10
+        && entry.profileId in ['link', 'rylo', 'daddy', 'mommy', 'bigfella']
+      );
+    }
+
+    // Shared Pokémon Trivia high scores (easy, medium, hard)
+    match /trivia/highscores {
+      allow read: if true;
+      allow create, update: if request.resource.data.keys().hasOnly(['easy', 'medium', 'hard', 'updatedAt'])
+        && (!('easy' in request.resource.data) || validTriviaEntry(request.resource.data.easy))
+        && (!('medium' in request.resource.data) || validTriviaEntry(request.resource.data.medium))
+        && (!('hard' in request.resource.data) || validTriviaEntry(request.resource.data.hard))
+        && request.resource.data.updatedAt is timestamp;
+      allow delete: if false;
+    }
+
     // Block all other collections
     match /{document=**} {
       allow read, write: if false;

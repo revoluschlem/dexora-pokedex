@@ -59,11 +59,23 @@
     battleMode: '1v1',
     pbLeftId: 'link',
     pbRightId: 'rylo',
-    pendingAddId: null
+    pendingAddId: null,
+    trivia: {
+      screen: 'menu',
+      mode: null,
+      questions: [],
+      index: 0,
+      score: 0,
+      answers: [],
+      answered: false,
+      lastOutcome: null,
+      sfx: true
+    }
   };
 
   const { PROFILES, PROFILE_ORDER, MAX_PARTY, ProfileManager, verifyPin } = window.DEX_PROFILES;
   const profileMgr = new ProfileManager(DATA);
+  const triviaScores = window.DEX_TRIVIA ? new window.DEX_TRIVIA.TriviaScoreManager() : null;
   let cloudSync = null;
   let cloudStatus = { code: 'unconfigured', message: 'Cloud sync pending Firebase setup — saved locally.' };
 
@@ -145,6 +157,9 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
     if (view === 'party') {
       renderPartyView();
+    }
+    if (view === 'trivia') {
+      renderTriviaView();
     }
     if (view === 'battle') {
       ensureBattleInit();
@@ -1435,6 +1450,11 @@
     hideProfileGate();
     if (state.view === 'party') renderPartyView();
     if (state.view === 'battle' && state.battleMode === 'party') renderPartyBattleView();
+    state.trivia.screen = 'menu';
+    state.trivia.questions = [];
+    state.trivia.answers = [];
+    state.trivia.lastOutcome = null;
+    if (state.view === 'trivia') renderTriviaView();
     showToast(`Welcome, ${profileMgr.getProfile().name}!`);
   }
 
@@ -2336,6 +2356,528 @@
     $('#battle-mode-party').addEventListener('click', () => setBattleMode('party'));
   }
 
+  // ==========================================================================
+  // Pokémon Trivia Controller (Easy / Medium / Hard + Family High Scores)
+  // ==========================================================================
+  let triviaAudioCtx = null;
+
+  function playTriviaSfx(kind) {
+    if (!state.trivia.sfx) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!triviaAudioCtx) triviaAudioCtx = new AC();
+      const ctx = triviaAudioCtx;
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      const now = ctx.currentTime;
+      const tone = (freq, start, dur, type = 'sine', gain = 0.08) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now + start);
+        g.gain.setValueAtTime(0.0001, now + start);
+        g.gain.exponentialRampToValueAtTime(gain, now + start + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + start + dur);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now + start);
+        osc.stop(now + start + dur + 0.02);
+      };
+      if (kind === 'correct') {
+        tone(523.25, 0, 0.14, 'triangle', 0.09);
+        tone(659.25, 0.08, 0.2, 'triangle', 0.09);
+      } else if (kind === 'wrong') {
+        tone(220, 0, 0.16, 'sawtooth', 0.045);
+        tone(174.61, 0.1, 0.24, 'sawtooth', 0.04);
+      } else if (kind === 'record') {
+        tone(523.25, 0, 0.14, 'triangle', 0.09);
+        tone(659.25, 0.1, 0.14, 'triangle', 0.09);
+        tone(783.99, 0.2, 0.16, 'triangle', 0.09);
+        tone(1046.5, 0.31, 0.38, 'triangle', 0.11);
+      } else if (kind === 'fanfare') {
+        tone(440, 0, 0.14, 'triangle', 0.075);
+        tone(554.37, 0.1, 0.14, 'triangle', 0.075);
+        tone(659.25, 0.2, 0.28, 'triangle', 0.085);
+      }
+    } catch {}
+  }
+
+  function triviaProfileAvatar(entry) {
+    if (!entry) return miniSpriteUrl(25);
+    const known = PROFILES[entry.profileId];
+    return miniSpriteUrl(known ? known.avatarId : (entry.avatarId || 25));
+  }
+
+  function triviaProfileAccent(entry) {
+    const known = entry && PROFILES[entry.profileId];
+    return known ? known.accent : 'var(--accent)';
+  }
+
+  function renderTriviaView() {
+    const root = $('#trivia-container');
+    if (!root) return;
+    if (!window.DEX_TRIVIA || !triviaScores) {
+      root.innerHTML = `<div class="empty-state"><h3>Trivia unavailable</h3><p>Could not load the trivia engine. Please refresh the page.</p></div>`;
+      return;
+    }
+    if (state.trivia.screen === 'quiz') {
+      renderTriviaQuestion(root);
+    } else if (state.trivia.screen === 'results') {
+      renderTriviaResults(root);
+    } else {
+      renderTriviaMenu(root);
+    }
+  }
+
+  function startTriviaRound(mode) {
+    if (!window.DEX_TRIVIA) return;
+    const questions = window.DEX_TRIVIA.generateQuiz(mode, DATA, window.DEX_TRIVIA.QUESTIONS_PER_ROUND);
+    state.trivia = {
+      ...state.trivia,
+      screen: 'quiz',
+      mode,
+      questions,
+      index: 0,
+      score: 0,
+      answers: [],
+      answered: false,
+      lastOutcome: null
+    };
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    renderTriviaView();
+  }
+
+  function renderTriviaMenu(root) {
+    const { MODES, MODE_META, QUESTIONS_PER_ROUND } = window.DEX_TRIVIA;
+    const active = profileMgr.getProfile();
+    const scores = triviaScores.getAll();
+    const cloudReady = !!(cloudSync && cloudSync.triviaSyncSupported === true);
+
+    const cardsHtml = MODES.map(modeId => {
+      const meta = MODE_META[modeId];
+      const hs = scores[modeId];
+      const isOwner = hs && hs.profileId === active.id;
+      const hsHtml = hs
+        ? `
+          <div class="trivia-hs-pill${isOwner ? ' is-mine' : ''}" style="--hs-accent:${triviaProfileAccent(hs)}">
+            <img class="trivia-hs-avatar" src="${triviaProfileAvatar(hs)}" alt="" />
+            <div class="trivia-hs-info">
+              <span class="trivia-hs-label">${isOwner ? 'Your High Score' : 'High Score'}</span>
+              <strong class="trivia-hs-holder">${escapeHtml(hs.name)}</strong>
+            </div>
+            <span class="trivia-hs-score">${hs.score}/${QUESTIONS_PER_ROUND}</span>
+          </div>`
+        : `
+          <div class="trivia-hs-pill is-empty">
+            <span class="trivia-hs-empty-icon" aria-hidden="true">🏆</span>
+            <div class="trivia-hs-info">
+              <span class="trivia-hs-label">High Score</span>
+              <strong class="trivia-hs-holder">No record yet</strong>
+            </div>
+            <span class="trivia-hs-score">—/${QUESTIONS_PER_ROUND}</span>
+          </div>`;
+
+      const stars = modeId === 'easy' ? '★☆☆' : modeId === 'medium' ? '★★☆' : '★★★';
+      return `
+        <article class="trivia-mode-card" style="--mode-accent:${meta.accent}">
+          <div class="trivia-mode-top">
+            <span class="trivia-mode-badge">${escapeHtml(meta.badge)}</span>
+            <span class="trivia-mode-stars" aria-label="Difficulty">${stars}</span>
+          </div>
+          <h3 class="trivia-mode-title">${escapeHtml(meta.label)}</h3>
+          <p class="trivia-mode-sub">${escapeHtml(meta.subtitle)}</p>
+          <p class="trivia-mode-meta">${QUESTIONS_PER_ROUND} randomized questions · Multiple choice</p>
+          ${hsHtml}
+          <button class="btn btn-primary trivia-start-btn" type="button" data-trivia-start="${modeId}">
+            Play ${escapeHtml(meta.label)} →
+          </button>
+        </article>`;
+    }).join('');
+
+    root.innerHTML = `
+      <div class="trivia-hero">
+        <div class="trivia-eyebrow">
+          <span class="trivia-eyebrow-pill">Pokémon Challenge</span>
+          <span class="trivia-player-chip" style="--p-accent:${active.accent}">
+            <img src="${miniSpriteUrl(active.avatarId)}" alt="" />
+            Playing as <strong>${escapeHtml(active.name)}</strong>
+          </span>
+        </div>
+        <h1 class="trivia-title">Pokémon Trivia</h1>
+        <p class="trivia-subtitle">Choose your difficulty and answer ${QUESTIONS_PER_ROUND} randomized questions drawn from all 1,025 Pokémon, Mega Evolutions, Gigantamax forms, and Pokédex entries. Beat the family high score to claim the crown!</p>
+      </div>
+
+      <div class="trivia-mode-grid">
+        ${cardsHtml}
+      </div>
+
+      <div class="trivia-sync-note${cloudReady ? ' is-cloud' : ''}">
+        <span class="trivia-sync-dot" aria-hidden="true"></span>
+        <span>${cloudReady
+          ? 'Trivia high scores are synced live across all family devices.'
+          : 'Trivia high scores save immediately on this device. To share high scores across devices, publish the updated Firestore rules.'}</span>
+      </div>
+    `;
+
+    root.querySelectorAll('[data-trivia-start]').forEach(btn => {
+      btn.addEventListener('click', () => startTriviaRound(btn.dataset.triviaStart));
+    });
+  }
+
+  function renderTriviaQuestion(root) {
+    const { MODE_META } = window.DEX_TRIVIA;
+    const t = state.trivia;
+    const q = t.questions[t.index];
+    const total = t.questions.length;
+    const meta = MODE_META[t.mode] || MODE_META.easy;
+    if (!q) {
+      state.trivia.screen = 'menu';
+      renderTriviaView();
+      return;
+    }
+
+    const lastAns = t.answered ? t.answers[t.answers.length - 1] : null;
+    const isCorrect = !!(lastAns && lastAns.correct);
+    const pct = Math.round(((t.index + (t.answered ? 1 : 0)) / total) * 100);
+    const letters = ['A', 'B', 'C', 'D'];
+
+    let visualHtml = '';
+    if (q.artId) {
+      const revealClass = t.answered ? 'is-revealed' : '';
+      const silClass = q.silhouette ? 'is-silhouette' : '';
+      const altText = (q.silhouette && !t.answered) ? 'Mystery Pokémon silhouette' : q.artAlt;
+      visualHtml = `
+        <div class="trivia-stage${q.silhouette ? ' is-mystery' : ''}">
+          <div class="trivia-stage-glow" aria-hidden="true"></div>
+          <img class="trivia-art ${silClass} ${revealClass}" src="${artworkUrl(q.artId, false)}" alt="${escapeHtml(altText)}" loading="eager" decoding="async" />
+        </div>`;
+    } else if (q.quote) {
+      visualHtml = `
+        <blockquote class="trivia-quote">
+          <span class="trivia-quote-mark" aria-hidden="true">“</span>
+          <p>${escapeHtml(q.quote)}</p>
+        </blockquote>`;
+    }
+
+    const optionsHtml = q.options.map((opt, idx) => {
+      let cls = 'trivia-opt';
+      if (t.answered) {
+        if (opt === q.answer) cls += ' is-correct';
+        else if (lastAns && opt === lastAns.chosen) cls += ' is-wrong';
+        else cls += ' is-dim';
+      }
+      const marker = t.answered && opt === q.answer
+        ? '✓'
+        : (t.answered && lastAns && opt === lastAns.chosen && !isCorrect ? '✕' : letters[idx]);
+      return `
+        <button class="${cls}" type="button" data-trivia-opt="${idx}" ${t.answered ? 'disabled' : ''}>
+          <span class="trivia-opt-key">${marker}</span>
+          <span class="trivia-opt-text">${escapeHtml(opt)}</span>
+        </button>`;
+    }).join('');
+
+    const feedbackHtml = t.answered ? `
+      <div class="trivia-feedback ${isCorrect ? 'is-correct' : 'is-wrong'}" role="status" aria-live="polite">
+        <div class="trivia-feedback-copy">
+          <strong>${isCorrect ? 'Correct!' : `Not quite — it’s ${escapeHtml(q.answer)}!`}</strong>
+          <p>${escapeHtml(q.explanation)}</p>
+        </div>
+        <button class="btn btn-primary trivia-next-btn" id="trivia-next-btn" type="button">
+          ${t.index + 1 >= total ? 'See My Score →' : 'Next Question →'}
+        </button>
+      </div>` : `
+      <p class="trivia-kbd-hint">Tip: Press <kbd>1</kbd>–<kbd>4</kbd> to answer${q.silhouette ? ' · Reveal the silhouette!' : ''}</p>`;
+
+    root.innerHTML = `
+      <div class="trivia-quiz-shell" style="--mode-accent:${meta.accent}">
+        <div class="trivia-topbar">
+          <div class="trivia-topbar-left">
+            <span class="trivia-mode-pill">${escapeHtml(meta.label)}</span>
+            <span class="trivia-counter">Question <strong>${t.index + 1}</strong> of ${total}</span>
+          </div>
+          <div class="trivia-topbar-right">
+            <span class="trivia-live-score">Score: <strong>${t.score}</strong></span>
+            <button class="btn btn-ghost btn-sm trivia-sfx-btn" id="trivia-sfx-toggle" type="button" aria-pressed="${t.sfx}" title="Toggle sound effects">
+              ${t.sfx ? '🔊' : '🔇'}
+            </button>
+            <button class="btn btn-ghost btn-sm" id="trivia-quit-btn" type="button">Quit</button>
+          </div>
+        </div>
+
+        <div class="trivia-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${t.index + (t.answered ? 1 : 0)}">
+          <div class="trivia-progress-fill" style="width:${pct}%"></div>
+        </div>
+
+        <article class="trivia-card">
+          <div class="trivia-card-head">
+            <span class="trivia-cat-pill">${escapeHtml(q.category)}</span>
+          </div>
+          ${visualHtml}
+          <h2 class="trivia-prompt">${escapeHtml(q.prompt)}</h2>
+          <div class="trivia-options">
+            ${optionsHtml}
+          </div>
+          ${feedbackHtml}
+        </article>
+      </div>
+    `;
+
+    const artImg = root.querySelector('.trivia-art');
+    if (artImg) {
+      artImg.addEventListener('error', () => {
+        const stage = artImg.closest('.trivia-stage');
+        if (stage) stage.style.display = 'none';
+      });
+    }
+
+    root.querySelectorAll('[data-trivia-opt]').forEach(btn => {
+      btn.addEventListener('click', () => selectTriviaAnswer(Number(btn.dataset.triviaOpt)));
+    });
+
+    const nextBtn = $('#trivia-next-btn');
+    if (nextBtn) nextBtn.addEventListener('click', advanceTrivia);
+
+    const sfxBtn = $('#trivia-sfx-toggle');
+    if (sfxBtn) {
+      sfxBtn.addEventListener('click', () => {
+        state.trivia.sfx = !state.trivia.sfx;
+        sfxBtn.textContent = state.trivia.sfx ? '🔊' : '🔇';
+        sfxBtn.setAttribute('aria-pressed', String(state.trivia.sfx));
+      });
+    }
+
+    const quitBtn = $('#trivia-quit-btn');
+    if (quitBtn) {
+      quitBtn.addEventListener('click', () => {
+        state.trivia.screen = 'menu';
+        state.trivia.questions = [];
+        state.trivia.answers = [];
+        state.trivia.answered = false;
+        renderTriviaView();
+      });
+    }
+  }
+
+  function selectTriviaAnswer(optionIdx) {
+    const t = state.trivia;
+    if (t.screen !== 'quiz' || t.answered) return;
+    const q = t.questions[t.index];
+    if (!q || optionIdx < 0 || optionIdx >= q.options.length) return;
+    const chosen = q.options[optionIdx];
+    const correct = chosen === q.answer;
+    t.answered = true;
+    if (correct) t.score += 1;
+    t.answers.push({ question: q, chosen, correct });
+    playTriviaSfx(correct ? 'correct' : 'wrong');
+    renderTriviaView();
+  }
+
+  function advanceTrivia() {
+    const t = state.trivia;
+    if (t.screen !== 'quiz' || !t.answered) return;
+    if (t.index + 1 >= t.questions.length) {
+      const profile = profileMgr.getProfile();
+      t.lastOutcome = triviaScores.recordResult(t.mode, t.score, profile);
+      t.screen = 'results';
+      t.answered = false;
+      const oc = t.lastOutcome && t.lastOutcome.outcome;
+      if (oc === 'first' || oc === 'beat_other' || oc === 'beat_self' || t.score === t.questions.length) {
+        playTriviaSfx('record');
+      } else {
+        playTriviaSfx('fanfare');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      renderTriviaView();
+      return;
+    }
+    t.index += 1;
+    t.answered = false;
+    renderTriviaView();
+  }
+
+  function renderTriviaResults(root) {
+    const { MODES, MODE_META, QUESTIONS_PER_ROUND } = window.DEX_TRIVIA;
+    const t = state.trivia;
+    const meta = MODE_META[t.mode] || MODE_META.easy;
+    const total = t.questions.length || QUESTIONS_PER_ROUND;
+    const pct = Math.round((t.score / total) * 100);
+    const active = profileMgr.getProfile();
+    const res = t.lastOutcome || { outcome: 'none', prev: null, current: null };
+    const scores = triviaScores.getAll();
+
+    let headline = 'Keep Training!';
+    if (t.score === total) headline = 'Perfect Score! Pokémon Master!';
+    else if (t.score >= 8) headline = 'Champion-Level Run!';
+    else if (t.score >= 6) headline = 'Solid Trainer Knowledge!';
+    else if (t.score >= 4) headline = 'Nice Effort!';
+
+    let bannerClass = 'is-below';
+    let bannerIcon = '🎯';
+    let bannerTitle = '';
+    let bannerSub = '';
+    let bannerAvatars = '';
+
+    if (res.outcome === 'first') {
+      bannerClass = 'is-record';
+      bannerIcon = '🏆';
+      bannerTitle = `You set the first ${meta.label} High Score!`;
+      bannerSub = `${active.name} claimed the ${meta.label} crown with ${t.score}/${total}.`;
+      bannerAvatars = `<img class="trivia-outcome-avatar" src="${miniSpriteUrl(active.avatarId)}" alt="${escapeHtml(active.name)}" />`;
+    } else if (res.outcome === 'beat_other' && res.prev) {
+      bannerClass = 'is-record';
+      bannerIcon = '👑';
+      bannerTitle = `New High Score! You beat ${res.prev.name}!`;
+      bannerSub = `You scored ${t.score}/${total} to pass ${res.prev.name}’s previous ${meta.label} record of ${res.prev.score}/${total}.`;
+      bannerAvatars = `
+        <img class="trivia-outcome-avatar is-prev" src="${triviaProfileAvatar(res.prev)}" alt="${escapeHtml(res.prev.name)}" />
+        <span class="trivia-outcome-arrow" aria-hidden="true">→</span>
+        <img class="trivia-outcome-avatar is-winner" src="${miniSpriteUrl(active.avatarId)}" alt="${escapeHtml(active.name)}" />`;
+    } else if (res.outcome === 'beat_self' && res.prev) {
+      bannerClass = 'is-record';
+      bannerIcon = '⭐';
+      bannerTitle = `New High Score! You beat your own best!`;
+      bannerSub = `You climbed from ${res.prev.score}/${total} up to ${t.score}/${total} in ${meta.label} mode.`;
+      bannerAvatars = `<img class="trivia-outcome-avatar is-winner" src="${miniSpriteUrl(active.avatarId)}" alt="${escapeHtml(active.name)}" />`;
+    } else if (res.outcome === 'tied' && res.prev) {
+      bannerClass = 'is-tied';
+      bannerIcon = '🤝';
+      const selfTie = res.prev.profileId === active.id;
+      bannerTitle = selfTie
+        ? `Tied your own ${meta.label} High Score!`
+        : `Tied ${res.prev.name}’s ${meta.label} High Score!`;
+      bannerSub = selfTie
+        ? `You matched your record of ${res.prev.score}/${total}. Just 1 more to set a new high score!`
+        : `You matched ${res.prev.name} at ${res.prev.score}/${total} — try again to take the lead!`;
+      bannerAvatars = `<img class="trivia-outcome-avatar" src="${triviaProfileAvatar(res.prev)}" alt="${escapeHtml(res.prev.name)}" />`;
+    } else if (res.prev) {
+      bannerClass = 'is-below';
+      bannerIcon = '🎯';
+      const diff = res.prev.score - t.score;
+      const selfHold = res.prev.profileId === active.id;
+      bannerTitle = selfHold
+        ? `Your ${meta.label} High Score is still ${res.prev.score}/${total}`
+        : `High Score to beat: ${res.prev.score}/${total} by ${res.prev.name}`;
+      bannerSub = `You were just ${diff} point${diff === 1 ? '' : 's'} away from ${selfHold ? 'beating your record' : `passing ${res.prev.name}`}.`;
+      bannerAvatars = `<img class="trivia-outcome-avatar" src="${triviaProfileAvatar(res.prev)}" alt="${escapeHtml(res.prev.name)}" />`;
+    }
+
+    const scoreboardHtml = MODES.map(modeId => {
+      const m = MODE_META[modeId];
+      const hs = scores[modeId];
+      return `
+        <div class="trivia-sb-cell${modeId === t.mode ? ' is-current' : ''}" style="--mode-accent:${m.accent}">
+          <span class="trivia-sb-mode">${escapeHtml(m.label)}</span>
+          ${hs ? `
+            <div class="trivia-sb-holder">
+              <img src="${triviaProfileAvatar(hs)}" alt="" />
+              <span>${escapeHtml(hs.name)}</span>
+            </div>
+            <strong class="trivia-sb-score">${hs.score}/${QUESTIONS_PER_ROUND}</strong>` : `
+            <div class="trivia-sb-holder"><span style="color:var(--ink-muted)">Unclaimed</span></div>
+            <strong class="trivia-sb-score" style="color:var(--ink-muted)">—/${QUESTIONS_PER_ROUND}</strong>`}
+        </div>`;
+    }).join('');
+
+    const reviewHtml = t.answers.map((a, idx) => `
+      <li class="trivia-review-item ${a.correct ? 'is-correct' : 'is-wrong'}">
+        <span class="trivia-review-mark" aria-hidden="true">${a.correct ? '✓' : '✕'}</span>
+        <div class="trivia-review-body">
+          <div class="trivia-review-meta">
+            <span>Q${idx + 1}</span>
+            <span>·</span>
+            <span>${escapeHtml(a.question.category)}</span>
+          </div>
+          <p class="trivia-review-q">${escapeHtml(a.question.prompt)}</p>
+          <p class="trivia-review-a">
+            ${a.correct
+              ? `<strong>${escapeHtml(a.chosen)}</strong>`
+              : `You answered <span class="trivia-rev-wrong">${escapeHtml(a.chosen)}</span> · Correct: <strong>${escapeHtml(a.question.answer)}</strong>`}
+          </p>
+          ${a.question.explanation ? `<p class="trivia-review-exp">${escapeHtml(a.question.explanation)}</p>` : ''}
+        </div>
+      </li>`).join('');
+
+    root.innerHTML = `
+      <div class="trivia-results-shell" style="--mode-accent:${meta.accent}">
+        <div class="trivia-results-hero">
+          <div class="trivia-score-ring" style="--score-pct:${pct}%">
+            <div class="trivia-score-ring-inner">
+              <span class="trivia-score-big">${t.score}</span>
+              <span class="trivia-score-den">/ ${total}</span>
+            </div>
+          </div>
+          <div class="trivia-results-copy">
+            <div class="trivia-results-tags">
+              <span class="trivia-mode-pill">${escapeHtml(meta.label)} Mode</span>
+              <span class="trivia-player-chip" style="--p-accent:${active.accent}">
+                <img src="${miniSpriteUrl(active.avatarId)}" alt="" />
+                <strong>${escapeHtml(active.name)}</strong>
+              </span>
+            </div>
+            <h1 class="trivia-results-title">${headline}</h1>
+            <p class="trivia-results-pct">${pct}% accuracy · ${t.score} right, ${total - t.score} missed</p>
+          </div>
+        </div>
+
+        ${bannerTitle ? `
+          <div class="trivia-outcome-banner ${bannerClass}">
+            <div class="trivia-outcome-icon" aria-hidden="true">${bannerIcon}</div>
+            <div class="trivia-outcome-copy">
+              <strong>${escapeHtml(bannerTitle)}</strong>
+              <p>${escapeHtml(bannerSub)}</p>
+            </div>
+            ${bannerAvatars ? `<div class="trivia-outcome-avatars">${bannerAvatars}</div>` : ''}
+          </div>` : ''}
+
+        <div class="trivia-results-actions">
+          <button class="btn btn-primary" id="trivia-play-again" type="button">Play ${escapeHtml(meta.label)} Again</button>
+          <button class="btn btn-secondary" id="trivia-pick-mode" type="button">Choose Mode</button>
+          <button class="btn btn-ghost" id="trivia-go-explore" type="button">Back to Pokédex</button>
+        </div>
+
+        <section class="trivia-scoreboard-card">
+          <h2>Family High Scores</h2>
+          <div class="trivia-scoreboard-grid">${scoreboardHtml}</div>
+        </section>
+
+        <section class="trivia-review-card">
+          <h2>Question Review</h2>
+          <ol class="trivia-review-list">${reviewHtml}</ol>
+        </section>
+      </div>
+    `;
+
+    $('#trivia-play-again').addEventListener('click', () => startTriviaRound(t.mode));
+    $('#trivia-pick-mode').addEventListener('click', () => {
+      state.trivia.screen = 'menu';
+      renderTriviaView();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    $('#trivia-go-explore').addEventListener('click', () => switchView('explore'));
+  }
+
+  function initTriviaKeyboard() {
+    document.addEventListener('keydown', (e) => {
+      if (state.view !== 'trivia' || state.trivia.screen !== 'quiz') return;
+      if (document.documentElement.classList.contains('site-locked')) return;
+      const tag = e.target && e.target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (!$('#detail-modal').hidden || !$('#pin-modal').hidden || !$('#party-full-modal').hidden) return;
+      const lb = $('#card-lightbox');
+      if (lb && !lb.hidden) return;
+
+      if (!state.trivia.answered && ['1', '2', '3', '4'].includes(e.key)) {
+        e.preventDefault();
+        selectTriviaAnswer(Number(e.key) - 1);
+      } else if (state.trivia.answered && (e.key === 'Enter' || e.key === ' ')) {
+        if (document.activeElement && document.activeElement.id === 'trivia-quit-btn') return;
+        if (document.activeElement && document.activeElement.id === 'trivia-sfx-toggle') return;
+        e.preventDefault();
+        advanceTrivia();
+      }
+    });
+  }
+
   // Boot
   function init() {
     if (!DATA.length) {
@@ -2349,14 +2891,26 @@
     initModal();
     initPartyDialogs();
     initBattleModeTabs();
+    initTriviaKeyboard();
     initProfileGate();
     syncTrainerChrome();
+
+    if (triviaScores) {
+      triviaScores.onChange(() => {
+        if (state.view === 'trivia' && state.trivia.screen !== 'quiz') {
+          renderTriviaView();
+        }
+      });
+    }
 
     if (window.DEX_FIREBASE && window.DEX_FIREBASE.FirestoreSync) {
       cloudSync = new window.DEX_FIREBASE.FirestoreSync(window.DEX_FIREBASE_CONFIG, {
         onRemoteParty: (profileId, pokemonIds, _updatedAt, megaFormId) => {
           profileMgr.applyRemoteParty(profileId, pokemonIds, megaFormId);
           renderProfileGate();
+        },
+        onTriviaScores: (remote) => {
+          if (triviaScores) triviaScores.mergeRemote(remote);
         },
         onStatus: (code, message) => {
           cloudStatus = { code, message };
@@ -2369,6 +2923,7 @@
         }
       });
       profileMgr.attachCloudSync(cloudSync);
+      if (triviaScores) triviaScores.attachCloudSync(cloudSync);
       cloudSync.init();
     }
   }

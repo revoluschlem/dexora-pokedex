@@ -28,7 +28,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/styles.css?v=20261226-mega" />
+  <link rel="stylesheet" href="css/styles.css?v=20261227-trivia" />
 </head>
 <body>
   <!-- Unbranded Full-Site Password Gate -->
@@ -125,6 +125,10 @@
         <button class="nav-btn" id="nav-battle" data-view="battle" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/><path d="M5 14l4 4"/><path d="m7 17-3 3"/><path d="m3 19 2 2"/></svg>
           <span>Battles</span>
+        </button>
+        <button class="nav-btn" id="nav-trivia" data-view="trivia" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+          <span>Trivia</span>
         </button>
       </nav>
 
@@ -525,6 +529,15 @@
         </div>
       </div>
     </section>
+
+    <!-- ====================================================================
+         VIEW 4: POKÉMON TRIVIA (Easy / Medium / Hard + Family High Scores)
+         ==================================================================== -->
+    <section id="view-trivia" class="view-panel">
+      <div class="container trivia-section" id="trivia-container">
+        <!-- Populated dynamically by renderTriviaView() -->
+      </div>
+    </section>
   </main>
 
   <!-- Detailed Pokémon Modal -->
@@ -643,6 +656,12 @@
       </span>
       <span class="mobile-tab-label">Battles</span>
     </button>
+    <button class="nav-btn mobile-tab-btn" data-view="trivia" type="button">
+      <span class="mobile-tab-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+      </span>
+      <span class="mobile-tab-label">Trivia</span>
+    </button>
   </nav>
 
   <!-- Data & Scripts -->
@@ -652,12 +671,13 @@
   <script src="js/constants.js?v=20261224-v2"></script>
   <script src="js/region-maps.js?v=20261224-v2"></script>
   <script src="js/firebase-config.js?v=20261224-v2"></script>
-  <script src="js/firebase-sync.js?v=20261226-mega"></script>
+  <script src="js/firebase-sync.js?v=20261227-trivia"></script>
   <script src="js/profiles.js?v=20261226-mega"></script>
   <script src="js/battle-engine.js?v=20261224-v2"></script>
   <script src="js/move-vfx.js?v=20261224-vfx"></script>
   <script src="js/battle-canvas.js?v=20261224-vfx"></script>
   <script src="js/party-battle.js?v=20261226-mega"></script>
-  <script src="js/app.js?v=20261226-mega"></script>
+  <script src="js/trivia.js?v=20261227-trivia"></script>
+  <script src="js/app.js?v=20261227-trivia"></script>
 </body>
 </html>

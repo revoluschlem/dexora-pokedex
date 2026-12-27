@@ -20,6 +20,7 @@
     constructor(config, callbacks = {}) {
       this.config = config || null;
       this.onRemoteParty = callbacks.onRemoteParty || (() => {});
+      this.onTriviaScores = callbacks.onTriviaScores || (() => {});
       this.onStatus = callbacks.onStatus || (() => {});
       this.configured = hasValidConfig(this.config);
       this.status = this.configured ? 'connecting' : 'unconfigured';
@@ -32,6 +33,7 @@
       this.unsubs = [];
       this.deniedProfiles = new Set();
       this.syncedProfiles = new Set();
+      this.triviaSyncSupported = null;
       this.initPromise = null;
     }
 
@@ -101,6 +103,24 @@
             this.unsubs.push(unsub);
           }
 
+          // Optional silent listener for Trivia high scores (never disrupts party sync if rules block it)
+          const triviaRef = fs.doc(this.db, 'trivia', 'highscores');
+          const triviaUnsub = fs.onSnapshot(
+            triviaRef,
+            (snap) => {
+              this.triviaSyncSupported = true;
+              if (snap.exists()) {
+                this.onTriviaScores(snap.data());
+              }
+            },
+            (err) => {
+              if (err && err.code === 'permission-denied') {
+                this.triviaSyncSupported = false;
+              }
+            }
+          );
+          this.unsubs.push(triviaUnsub);
+
           return true;
         } catch (err) {
           console.warn('Firebase init failed:', err);
@@ -110,6 +130,33 @@
       })();
 
       return this.initPromise;
+    }
+
+    async saveTriviaScores(scores) {
+      if (!this.configured || this.triviaSyncSupported === false) return false;
+      if (!this.ready) await this.init();
+      if (!this.ready || !this.db || !this.fs || this.triviaSyncSupported === false) return false;
+      try {
+        const ref = this.fs.doc(this.db, 'trivia', 'highscores');
+        const payload = { updatedAt: this.fs.serverTimestamp() };
+        for (const m of ['easy', 'medium', 'hard']) {
+          payload[m] = scores && scores[m] ? {
+            score: Number(scores[m].score),
+            profileId: String(scores[m].profileId),
+            name: String(scores[m].name),
+            avatarId: Number(scores[m].avatarId) || 25,
+            at: Number(scores[m].at) || Date.now()
+          } : null;
+        }
+        await this.fs.setDoc(ref, payload);
+        this.triviaSyncSupported = true;
+        return true;
+      } catch (err) {
+        if (err && err.code === 'permission-denied') {
+          this.triviaSyncSupported = false;
+        }
+        return false;
+      }
     }
 
     async saveParty(profileId, pokemonIds, megaFormId = null) {
