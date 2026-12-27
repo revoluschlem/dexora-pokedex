@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="dexora-version" content="20261227-updatebtn" />
   <title>Protected</title>
   <link id="site-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='11' width='16' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E" />
 
@@ -6281,6 +6282,124 @@ html[data-theme='dark'] #pin-modal {
   }
 }
 
+/* ============================================================================
+   Header Update Available Pill (only visible when cached version is outdated)
+   ============================================================================ */
+.update-pill[hidden] {
+  display: none !important;
+}
+
+.update-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px 0 10px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid color-mix(in srgb, #d97706 55%, var(--border));
+  background: color-mix(in srgb, #f59e0b 14%, var(--surface));
+  color: #b45309;
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 2px 10px color-mix(in srgb, #f59e0b 20%, transparent);
+  transition: transform 0.14s var(--ease-spring), background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[data-theme="dark"] .update-pill {
+  color: #fcd34d;
+  border-color: color-mix(in srgb, #fbbf24 55%, var(--border));
+  background: color-mix(in srgb, #f59e0b 20%, var(--surface));
+  box-shadow: 0 2px 12px color-mix(in srgb, #f59e0b 22%, transparent);
+}
+
+.update-pill:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: #d97706;
+  background: color-mix(in srgb, #f59e0b 22%, var(--surface));
+}
+
+.update-pill:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.update-pill:disabled {
+  opacity: 0.78;
+  cursor: wait;
+}
+
+.update-pill-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #d97706;
+  flex-shrink: 0;
+  animation: updatePulse 1.8s ease-in-out infinite;
+}
+
+[data-theme="dark"] .update-pill-dot {
+  background: #fbbf24;
+}
+
+.update-pill-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.update-pill.is-busy .update-pill-icon {
+  animation: updateSpin 0.8s linear infinite;
+}
+
+.update-pill.is-busy .update-pill-dot {
+  animation: none;
+  opacity: 0.5;
+}
+
+@keyframes updatePulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.78); }
+}
+
+@keyframes updateSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 680px) {
+  .update-pill {
+    height: 34px;
+    padding: 0 10px 0 8px;
+    font-size: 0.74rem;
+    gap: 5px;
+  }
+}
+
+@media (max-width: 390px) {
+  .update-pill {
+    padding: 0;
+    width: 36px;
+    justify-content: center;
+    position: relative;
+  }
+  .update-pill-label {
+    display: none;
+  }
+  .update-pill-dot {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 7px;
+    height: 7px;
+    border: 1.5px solid var(--surface);
+  }
+}
+
 
 
 
@@ -6564,6 +6683,11 @@ html[data-theme='dark'] #pin-modal {
       </nav>
 
       <div class="header-actions">
+        <button class="update-pill" id="btn-app-update" type="button" hidden title="A newer version of Dexora is available — tap to clear cache and reload" aria-label="Update available — clear cache and reload">
+          <span class="update-pill-dot" aria-hidden="true"></span>
+          <svg class="update-pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+          <span class="update-pill-label">Update</span>
+        </button>
         <button class="trainer-pill" id="btn-switch-profile" type="button" title="Switch trainer profile">
           <img id="active-avatar-img" alt="" />
           <span id="active-trainer-name">Link</span>
@@ -12793,6 +12917,287 @@ window.DEX_FIREBASE_CONFIG = {
     generateQuiz,
     TriviaScoreManager
   };
+})();
+
+</script>
+  <script>/* js/updater.js */
+/* ============================================================================
+   DEXORA — Live Version Checker & Cache-Busting Updater
+   Checks version.json (no-store) against <meta name="dexora-version">.
+   Shows #btn-app-update ONLY when the cached build is older than the live build.
+   Tapping clears Cache Storage, unregisters any Service Workers, refreshes the
+   bare HTML HTTP cache entry, and reloads Dexora with the latest version.
+   ============================================================================ */
+
+(function () {
+  const CHECK_THROTTLE_MS = 60 * 1000;
+  const POLL_INTERVAL_MS = 5 * 60 * 1000;
+  const RELOAD_TIMEOUT_MS = 2500;
+  const QUERY_PARAM = 'dv';
+
+  const metaEl = document.querySelector('meta[name="dexora-version"]');
+  const CURRENT_VERSION = (metaEl && metaEl.getAttribute('content') || '').trim();
+
+  let latestVersion = CURRENT_VERSION;
+  let lastCheckAt = 0;
+  let checking = false;
+  let updating = false;
+  let hasCheckedOnce = false;
+  let observer = null;
+
+  function getButton() {
+    return document.getElementById('btn-app-update');
+  }
+
+  function isLocked() {
+    return document.documentElement.classList.contains('site-locked');
+  }
+
+  function isCheckableProtocol() {
+    const p = window.location && window.location.protocol;
+    return p === 'http:' || p === 'https:';
+  }
+
+  function setButtonVisible(visible, remoteVer) {
+    const btn = getButton();
+    if (!btn) return;
+    if (visible) {
+      btn.hidden = false;
+      btn.classList.add('is-available');
+      const tip = remoteVer
+        ? `A newer version of Dexora (${remoteVer}) is ready — tap to clear cache and reload.`
+        : 'A newer version of Dexora is ready — tap to clear cache and reload.';
+      btn.title = tip;
+      btn.setAttribute('aria-label', tip);
+    } else {
+      btn.hidden = true;
+      btn.classList.remove('is-available', 'is-busy');
+      btn.disabled = false;
+      const lbl = btn.querySelector('.update-pill-label');
+      if (lbl) lbl.textContent = 'Update';
+    }
+  }
+
+  function cleanBustParamIfCurrent() {
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has(QUERY_PARAM)) {
+        const dv = url.searchParams.get(QUERY_PARAM);
+        if (!CURRENT_VERSION || dv === CURRENT_VERSION) {
+          url.searchParams.delete(QUERY_PARAM);
+          const clean = url.pathname + (url.search || '') + (url.hash || '');
+          window.history.replaceState(null, '', clean);
+        }
+      }
+    } catch {}
+  }
+
+  function parseMetaVersionFromHtml(html) {
+    const m = html && html.match(/<meta\s+name=["']dexora-version["']\s+content=["']([^"']+)["']/i);
+    return m ? m[1].trim() : '';
+  }
+
+  async function fetchRemoteVersion() {
+    const stamp = Date.now();
+    // Primary: lightweight version.json bypassing HTTP cache
+    try {
+      const res = await fetch(`version.json?t=${stamp}`, {
+        cache: 'no-store',
+        credentials: 'same-origin'
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && typeof data.version === 'string' && data.version.trim()) {
+          return data.version.trim();
+        }
+      }
+    } catch {}
+
+    // Fallback: parse <meta name="dexora-version"> from live index HTML
+    try {
+      const basePath = window.location.pathname.endsWith('/')
+        ? window.location.pathname
+        : window.location.pathname.replace(/[^/]*$/, '');
+      const res = await fetch(`${basePath}?t=${stamp}`, {
+        cache: 'no-store',
+        credentials: 'same-origin'
+      });
+      if (res.ok) {
+        const html = await res.text();
+        const ver = parseMetaVersionFromHtml(html);
+        if (ver) return ver;
+      }
+    } catch {}
+
+    return null;
+  }
+
+  async function checkForUpdate(force = false) {
+    if (!CURRENT_VERSION || !isCheckableProtocol() || isLocked()) return false;
+    if (checking || updating) return false;
+
+    const now = Date.now();
+    if (!force && hasCheckedOnce && now - lastCheckAt < CHECK_THROTTLE_MS) {
+      return latestVersion !== CURRENT_VERSION;
+    }
+
+    checking = true;
+    lastCheckAt = now;
+    try {
+      const remote = await fetchRemoteVersion();
+      if (!remote) return false;
+      hasCheckedOnce = true;
+      latestVersion = remote;
+      const outdated = remote !== CURRENT_VERSION;
+      setButtonVisible(outdated, remote);
+      return outdated;
+    } finally {
+      checking = false;
+    }
+  }
+
+  async function clearSiteCachesAndWarmFresh() {
+    const tasks = [];
+
+    // 1. Clear Cache Storage API entries for this origin
+    if (typeof window.caches !== 'undefined' && window.caches.keys) {
+      tasks.push(
+        window.caches.keys()
+          .then(keys => Promise.all(keys.map(k => window.caches.delete(k))))
+          .catch(() => {})
+      );
+    }
+
+    // 2. Unregister any Service Workers on this origin
+    if (typeof navigator !== 'undefined' && navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+      tasks.push(
+        navigator.serviceWorker.getRegistrations()
+          .then(regs => Promise.all(regs.map(r => r.unregister())))
+          .catch(() => {})
+      );
+    }
+
+    // 3. Force-refresh the bare HTML HTTP cache entry for this path
+    try {
+      const path = window.location.pathname || './';
+      tasks.push(fetch(path, { cache: 'reload', credentials: 'same-origin' }).catch(() => {}));
+      if (!path.endsWith('index.html')) {
+        const dir = path.endsWith('/') ? path : path.replace(/[^/]*$/, '');
+        tasks.push(fetch(`${dir}index.html`, { cache: 'reload', credentials: 'same-origin' }).catch(() => {}));
+      }
+    } catch {}
+
+    // 4. Force-refresh currently referenced local CSS/JS URLs in the HTTP cache
+    try {
+      const refs = [];
+      document.querySelectorAll('link[rel="stylesheet"][href], script[src]').forEach(el => {
+        const raw = el.getAttribute('href') || el.getAttribute('src') || '';
+        if (!raw || /^https?:\/\//i.test(raw) || /^data:/i.test(raw)) return;
+        refs.push(raw);
+      });
+      for (const ref of refs) {
+        tasks.push(fetch(ref, { cache: 'reload', credentials: 'same-origin' }).catch(() => {}));
+      }
+    } catch {}
+
+    // Cap wait time so slow connections never stall the reload
+    await Promise.race([
+      Promise.all(tasks),
+      new Promise(resolve => setTimeout(resolve, RELOAD_TIMEOUT_MS))
+    ]);
+  }
+
+  async function applyUpdate() {
+    if (updating) return;
+    updating = true;
+
+    const btn = getButton();
+    if (btn) {
+      btn.disabled = true;
+      btn.classList.add('is-busy');
+      const lbl = btn.querySelector('.update-pill-label');
+      if (lbl) lbl.textContent = 'Updating…';
+    }
+
+    await clearSiteCachesAndWarmFresh();
+
+    // Navigate with a cache-busting query string matching the new version
+    try {
+      const url = new URL(window.location.href);
+      const token = (latestVersion && latestVersion !== CURRENT_VERSION)
+        ? latestVersion
+        : String(Date.now());
+      url.searchParams.set(QUERY_PARAM, token);
+      window.location.replace(url.toString());
+    } catch {
+      window.location.reload();
+    }
+  }
+
+  function watchForUnlock() {
+    if (!isLocked() || typeof MutationObserver === 'undefined') return;
+    observer = new MutationObserver(() => {
+      if (!isLocked()) {
+        if (observer) {
+          observer.disconnect();
+          observer = null;
+        }
+        setTimeout(() => checkForUpdate(true), 600);
+      }
+    });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  }
+
+  function init() {
+    cleanBustParamIfCurrent();
+    setButtonVisible(false);
+
+    const btn = getButton();
+    if (btn) {
+      btn.addEventListener('click', () => {
+        applyUpdate();
+      });
+    }
+
+    if (!CURRENT_VERSION || !isCheckableProtocol()) return;
+
+    if (isLocked()) {
+      watchForUnlock();
+    } else {
+      setTimeout(() => checkForUpdate(true), 1200);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && !isLocked()) {
+        checkForUpdate(false);
+      }
+    });
+
+    window.addEventListener('focus', () => {
+      if (!isLocked()) checkForUpdate(false);
+    });
+
+    window.addEventListener('online', () => {
+      if (!isLocked()) checkForUpdate(true);
+    });
+
+    setInterval(() => {
+      if (!document.hidden && !isLocked()) checkForUpdate(false);
+    }, POLL_INTERVAL_MS);
+  }
+
+  window.DEX_UPDATER = {
+    currentVersion: CURRENT_VERSION,
+    getLatestVersion: () => latestVersion,
+    checkForUpdate,
+    applyUpdate
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
 })();
 
 </script>

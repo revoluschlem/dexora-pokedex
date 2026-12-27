@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="dexora-version" content="20261227-updatebtn" />
   <title>Protected</title>
   <link id="site-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='11' width='16' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E" />
 
@@ -28,7 +29,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/styles.css?v=20261227-extreme" />
+  <link rel="stylesheet" href="css/styles.css?v=20261227-updatebtn" />
 </head>
 <body>
   <!-- Unbranded Full-Site Password Gate -->
@@ -133,6 +134,11 @@
       </nav>
 
       <div class="header-actions">
+        <button class="update-pill" id="btn-app-update" type="button" hidden title="A newer version of Dexora is available — tap to clear cache and reload" aria-label="Update available — clear cache and reload">
+          <span class="update-pill-dot" aria-hidden="true"></span>
+          <svg class="update-pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+          <span class="update-pill-label">Update</span>
+        </button>
         <button class="trainer-pill" id="btn-switch-profile" type="button" title="Switch trainer profile">
           <img id="active-avatar-img" alt="" />
           <span id="active-trainer-name">Link</span>
@@ -678,6 +684,7 @@
   <script src="js/battle-canvas.js?v=20261224-vfx"></script>
   <script src="js/party-battle.js?v=20261226-mega"></script>
   <script src="js/trivia.js?v=20261227-extreme"></script>
+  <script src="js/updater.js?v=20261227-updatebtn"></script>
   <script src="js/app.js?v=20261227-extreme"></script>
 </body>
 </html>
