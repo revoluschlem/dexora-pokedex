@@ -136,10 +136,10 @@
       if (!this.configured || this.triviaSyncSupported === false) return false;
       if (!this.ready) await this.init();
       if (!this.ready || !this.db || !this.fs || this.triviaSyncSupported === false) return false;
-      try {
-        const ref = this.fs.doc(this.db, 'trivia', 'highscores');
+      const ref = this.fs.doc(this.db, 'trivia', 'highscores');
+      const buildPayload = (modes) => {
         const payload = { updatedAt: this.fs.serverTimestamp() };
-        for (const m of ['easy', 'medium', 'hard']) {
+        for (const m of modes) {
           payload[m] = scores && scores[m] ? {
             score: Number(scores[m].score),
             profileId: String(scores[m].profileId),
@@ -148,7 +148,25 @@
             at: Number(scores[m].at) || Date.now()
           } : null;
         }
-        await this.fs.setDoc(ref, payload);
+        return payload;
+      };
+      try {
+        if (this.extremeTriviaSyncSupported !== false) {
+          try {
+            await this.fs.setDoc(ref, buildPayload(['easy', 'medium', 'hard', 'extreme']));
+            this.triviaSyncSupported = true;
+            this.extremeTriviaSyncSupported = true;
+            return true;
+          } catch (extErr) {
+            if (extErr && extErr.code === 'permission-denied') {
+              // Older published Firestore rules may only allow easy/medium/hard — fall back silently
+              this.extremeTriviaSyncSupported = false;
+            } else {
+              throw extErr;
+            }
+          }
+        }
+        await this.fs.setDoc(ref, buildPayload(['easy', 'medium', 'hard']));
         this.triviaSyncSupported = true;
         return true;
       } catch (err) {

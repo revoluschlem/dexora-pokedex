@@ -5267,9 +5267,9 @@ html[data-theme='dark'] #pin-modal {
 
 .trivia-mode-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
-  max-width: 1020px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  max-width: 1200px;
   margin: 0 auto;
 }
 
@@ -6030,7 +6030,7 @@ html[data-theme='dark'] #pin-modal {
 
 .trivia-scoreboard-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
 }
 
@@ -6174,9 +6174,36 @@ html[data-theme='dark'] #pin-modal {
   line-height: 1.42;
 }
 
+.trivia-mode-card.is-extreme {
+  border-color: color-mix(in srgb, #7c3aed 42%, var(--border));
+  background:
+    radial-gradient(circle at 88% 10%, color-mix(in srgb, #9333ea 13%, transparent), transparent 52%),
+    var(--surface);
+}
+
+.trivia-mode-card.is-extreme::before {
+  background: linear-gradient(90deg, #7c3aed, #db2777);
+}
+
+.trivia-mode-card.is-extreme .trivia-start-btn {
+  background: linear-gradient(135deg, #7c3aed, #db2777);
+}
+
+@media (max-width: 1080px) {
+  .trivia-mode-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 780px;
+  }
+}
+
 @media (max-width: 820px) {
-  .trivia-mode-grid,
   .trivia-scoreboard-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .trivia-mode-grid {
     grid-template-columns: 1fr;
   }
 }

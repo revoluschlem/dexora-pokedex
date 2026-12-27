@@ -2477,9 +2477,9 @@
             <span class="trivia-hs-score">—/${QUESTIONS_PER_ROUND}</span>
           </div>`;
 
-      const stars = modeId === 'easy' ? '★☆☆' : modeId === 'medium' ? '★★☆' : '★★★';
+      const stars = modeId === 'easy' ? '★☆☆☆' : modeId === 'medium' ? '★★☆☆' : modeId === 'hard' ? '★★★☆' : '★★★★';
       return `
-        <article class="trivia-mode-card" style="--mode-accent:${meta.accent}">
+        <article class="trivia-mode-card${modeId === 'extreme' ? ' is-extreme' : ''}" data-mode="${modeId}" style="--mode-accent:${meta.accent}">
           <div class="trivia-mode-top">
             <span class="trivia-mode-badge">${escapeHtml(meta.badge)}</span>
             <span class="trivia-mode-stars" aria-label="Difficulty">${stars}</span>
@@ -2493,6 +2493,13 @@
           </button>
         </article>`;
     }).join('');
+
+    const extremeNeedsRules = cloudReady && cloudSync.extremeTriviaSyncSupported === false;
+    const syncNoteText = !cloudReady
+      ? 'Trivia high scores save immediately on this device. To share high scores across devices, publish the updated Firestore rules.'
+      : extremeNeedsRules
+        ? 'Easy, Medium & Hard high scores sync live across devices. Publish the updated Firestore rules to sync Extreme high scores too.'
+        : 'Trivia high scores are synced live across all family devices.';
 
     root.innerHTML = `
       <div class="trivia-hero">
@@ -2511,11 +2518,9 @@
         ${cardsHtml}
       </div>
 
-      <div class="trivia-sync-note${cloudReady ? ' is-cloud' : ''}">
+      <div class="trivia-sync-note${cloudReady && !extremeNeedsRules ? ' is-cloud' : ''}">
         <span class="trivia-sync-dot" aria-hidden="true"></span>
-        <span>${cloudReady
-          ? 'Trivia high scores are synced live across all family devices.'
-          : 'Trivia high scores save immediately on this device. To share high scores across devices, publish the updated Firestore rules.'}</span>
+        <span>${syncNoteText}</span>
       </div>
     `;
 

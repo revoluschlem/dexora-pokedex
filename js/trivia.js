@@ -10,7 +10,7 @@
     getDefensiveProfile, getBST, formatDex, formatSlug, capitalize
   } = window.DEX_CONST;
 
-  const MODES = ['easy', 'medium', 'hard'];
+  const MODES = ['easy', 'medium', 'hard', 'extreme'];
   const QUESTIONS_PER_ROUND = 10;
   const SCORES_KEY = 'dexora-trivia-scores-v1';
 
@@ -35,6 +35,13 @@
       subtitle: 'Base stats, abilities, Pokédex numbers & entry clues',
       accent: '#dc2626',
       badge: 'Champion'
+    },
+    extreme: {
+      id: 'extreme',
+      label: 'Extreme',
+      subtitle: 'Exact stats, Dex #±5, evo levels, weights, Hidden Abilities & growth rates',
+      accent: '#7c3aed',
+      badge: 'Grandmaster'
     }
   };
 
@@ -127,11 +134,66 @@
       if (imms.length) immunePool.push({ p, imms, prof });
     }
 
+    // Rare Hidden Abilities (owned as a Hidden Ability by 1..6 species)
+    const hiddenAbilityCount = new Map();
+    for (const p of data) {
+      for (const [slug, isHidden] of (p.ab || [])) {
+        if (isHidden) hiddenAbilityCount.set(slug, (hiddenAbilityCount.get(slug) || 0) + 1);
+      }
+    }
+    const rareHiddenAbilityPool = [];
+    for (const p of data) {
+      for (const [slug, isHidden] of (p.ab || [])) {
+        if (isHidden && (hiddenAbilityCount.get(slug) || 0) <= 6) {
+          rareHiddenAbilityPool.push({ p, slug });
+        }
+      }
+    }
+
+    // Mega forms that gain a NEW ability not present on the base form
+    const megaNewAbility = [];
+    const allMegaAbilities = new Set();
+    for (const [spId, forms] of Object.entries(megaMap)) {
+      const base = byId.get(Number(spId));
+      if (!base) continue;
+      const baseAbs = new Set((base.ab || []).map(a => a[0]));
+      for (const f of forms) {
+        if (!f.ab || !f.ab[0]) continue;
+        allMegaAbilities.add(f.ab[0]);
+        if (!baseAbs.has(f.ab[0])) {
+          megaNewAbility.push({ base, form: f, slug: f.ab[0] });
+        }
+      }
+    }
+
+    // Exact evolution conditions (pure level-up & specific non-level methods)
+    const lvEvos = evoParents.filter(e => e.child.ed && /^Lv\. \d+$/.test(e.child.ed));
+    const specificEvos = evoParents.filter(e => e.child.ed && !/^Lv\. \d+$/.test(e.child.ed) && e.child.ed !== 'Special');
+    const allSpecificEvoLabels = Array.from(new Set(specificEvos.map(e => e.child.ed)));
+
+    // Growth rate display labels
+    const growthLabels = {
+      'slow-then-very-fast': 'Erratic',
+      'fast': 'Fast',
+      'medium': 'Medium Fast',
+      'medium-slow': 'Medium Slow',
+      'slow': 'Slow',
+      'fast-then-very-slow': 'Fluctuating'
+    };
+
+    // Real capture-rate tiers across all species
+    const capRateTiers = Array.from(new Set(data.map(p => p.cap).filter(v => Number.isFinite(v)))).sort((a, b) => a - b);
+
+    // Real base happiness values across all species
+    const hapValues = Array.from(new Set(data.map(p => p.hap).filter(v => Number.isFinite(v)))).sort((a, b) => a - b);
+
     return {
       data, byId, megaMap, gmaxMap, starterSet, allRegionNames,
       easyPool, iconicPool, evoParents, dualTypes,
       megaList, dualMegaList, gmaxList, typeShiftMegas,
-      uniqueGenusPool, abilityCount, quadWeakPool, immunePool
+      uniqueGenusPool, abilityCount, quadWeakPool, immunePool,
+      rareHiddenAbilityPool, megaNewAbility, allMegaAbilities: Array.from(allMegaAbilities),
+      lvEvos, specificEvos, allSpecificEvoLabels, growthLabels, capRateTiers, hapValues
     };
   }
 
@@ -164,7 +226,9 @@
       data, byId, megaMap, gmaxMap, starterSet, allRegionNames,
       easyPool, iconicPool, evoParents, dualTypes,
       megaList, dualMegaList, gmaxList, typeShiftMegas,
-      uniqueGenusPool, abilityCount, quadWeakPool, immunePool
+      uniqueGenusPool, abilityCount, quadWeakPool, immunePool,
+      rareHiddenAbilityPool, megaNewAbility, allMegaAbilities,
+      lvEvos, specificEvos, allSpecificEvoLabels, growthLabels, capRateTiers, hapValues
     } = idx;
 
     // ------------------------------------------------------------------
@@ -560,7 +624,241 @@
       }
     ];
 
-    return { easy: easyGens, medium: medGens, hard: hardGens };
+    // ------------------------------------------------------------------
+    // EXTREME generators (no artwork, exact numbers & obscure mechanics)
+    // ------------------------------------------------------------------
+    function tightNumericOptions(val, min, max, minStep, maxStep, fmt = v => String(v)) {
+      const vals = new Set([val]);
+      let tries = 0;
+      while (vals.size < 4 && tries < 60) {
+        tries++;
+        const step = minStep + Math.floor(Math.random() * (maxStep - minStep + 1));
+        const sign = Math.random() < 0.5 ? -1 : 1;
+        const cand = val + sign * step;
+        if (cand >= min && cand <= max && cand !== val) vals.add(cand);
+      }
+      if (vals.size < 4) return null;
+      return Array.from(vals).map(fmt);
+    }
+
+    const extremeGens = [
+      // 1. Exact Base Stat value (tight ±2..±12 distractors, no artwork)
+      () => {
+        const p = pick(data);
+        const statIdx = Math.floor(Math.random() * 6);
+        const statName = STAT_LABELS[statIdx];
+        const val = p.s[statIdx];
+        const spread = Math.max(4, Math.min(12, Math.round(val * 0.14)));
+        const opts = tightNumericOptions(val, Math.max(1, val - spread - 6), val + spread + 6, 2, spread);
+        if (!opts) return null;
+        return makeQuestion({
+          category: 'Exact Base Stat',
+          prompt: `What is ${p.n}'s exact Base ${statName} stat?`,
+          options: opts,
+          answer: String(val),
+          explanation: `${p.n} has a Base ${statName} of ${val} (BST: ${getBST(p)}).`
+        });
+      },
+      // 2. Razor-close Base Stat Showdown (gap 1..5 points only, no artwork)
+      () => {
+        const statIdx = Math.floor(Math.random() * 6);
+        const statName = STAT_LABELS[statIdx];
+        for (let attempt = 0; attempt < 10; attempt++) {
+          const anchor = pick(data);
+          const closePool = data.filter(x => x.id !== anchor.id && Math.abs(x.s[statIdx] - anchor.s[statIdx]) <= 12);
+          if (closePool.length < 3) continue;
+          const others = pickDistinct(closePool, 3);
+          const group = [anchor, ...others].sort((a, b) => b.s[statIdx] - a.s[statIdx]);
+          const gap = group[0].s[statIdx] - group[1].s[statIdx];
+          if (gap < 1 || gap > 5) continue;
+          return makeQuestion({
+            category: 'Stat Photo-Finish',
+            prompt: `Which Pokémon has the HIGHEST Base ${statName}? (Top two are within 5 points!)`,
+            options: group.map(x => x.n),
+            answer: group[0].n,
+            explanation: `${group[0].n} wins by just ${gap} point${gap === 1 ? '' : 's'}: ${group[0].s[statIdx]} vs ${group[1].n}'s ${group[1].s[statIdx]}.`
+          });
+        }
+        return null;
+      },
+      // 3. Exact National Pokédex # (±1 to ±5 neighbors, no artwork)
+      () => {
+        const p = pick(data);
+        const ans = formatDex(p.id);
+        const vals = new Set([p.id]);
+        let tries = 0;
+        while (vals.size < 4 && tries < 40) {
+          tries++;
+          const delta = (Math.floor(Math.random() * 5) + 1) * (Math.random() < 0.5 ? -1 : 1);
+          const num = p.id + delta;
+          if (num >= 1 && num <= 1025 && num !== p.id) vals.add(num);
+        }
+        if (vals.size < 4) return null;
+        return makeQuestion({
+          category: 'Dex # ±5',
+          prompt: `What is ${p.n}'s exact National Pokédex number?`,
+          options: Array.from(vals).map(formatDex),
+          answer: ans,
+          explanation: `${p.n} is ${ans} in the National Pokédex (${REGIONS[p.g].name}).`
+        });
+      },
+      // 4. Exact Evolution Level (Lv. N with ±1..±4 distractors, no artwork)
+      () => {
+        if (!lvEvos.length) return null;
+        const { child, parent } = pick(lvEvos);
+        const lv = Number(child.ed.replace('Lv. ', ''));
+        if (!Number.isInteger(lv) || lv < 2) return null;
+        const opts = tightNumericOptions(lv, Math.max(2, lv - 6), Math.min(100, lv + 6), 1, 4, v => `Lv. ${v}`);
+        if (!opts) return null;
+        return makeQuestion({
+          category: 'Exact Evo Level',
+          prompt: `At what exact level does ${parent.n} evolve into ${child.n}?`,
+          options: opts,
+          answer: `Lv. ${lv}`,
+          explanation: `${parent.n} evolves into ${child.n} at Lv. ${lv}.`
+        });
+      },
+      // 5. Exact Non-Level Evolution Condition (items, trade, friendship, time, etc.)
+      () => {
+        if (specificEvos.length < 4) return null;
+        const { child, parent } = pick(specificEvos);
+        const ans = child.ed;
+        const wrong = pickDistinct(allSpecificEvoLabels, 3, lbl => lbl === ans);
+        return makeQuestion({
+          category: 'Evo Condition',
+          prompt: `What exact method evolves ${parent.n} into ${child.n}?`,
+          options: [ans, ...wrong],
+          answer: ans,
+          explanation: `${parent.n} evolves into ${child.n} via: ${ans}.`
+        });
+      },
+      // 6. Obscure Hidden Ability (owned as Hidden by 1..6 species, no artwork)
+      () => {
+        if (!rareHiddenAbilityPool.length) return null;
+        const { p, slug } = pick(rareHiddenAbilityPool);
+        const abLabel = formatSlug(slug);
+        const wrong = pickDistinct(data, 3, x =>
+          x.id === p.id || (x.ab || []).some(([s]) => s === slug)
+        ).map(x => x.n);
+        return makeQuestion({
+          category: 'Hidden Ability',
+          prompt: `Which Pokémon has "${abLabel}" as its Hidden Ability?`,
+          options: [p.n, ...wrong],
+          answer: p.n,
+          explanation: `${p.n} (${formatDex(p.id)}) has ${abLabel} as its Hidden Ability.`
+        });
+      },
+      // 7. Mega Evolution New Ability (72 Megas with brand-new ability, no artwork)
+      () => {
+        if (!megaNewAbility.length) return null;
+        const { base, form, slug } = pick(megaNewAbility);
+        const ans = formatSlug(slug);
+        const baseAbs = new Set((base.ab || []).map(a => a[0]));
+        const wrong = pickDistinct(allMegaAbilities, 3, s => s === slug || baseAbs.has(s)).map(formatSlug);
+        return makeQuestion({
+          category: 'Mega Ability',
+          prompt: `What new Ability does ${form.n} gain when Mega Evolving?`,
+          options: [ans, ...wrong],
+          answer: ans,
+          explanation: `${base.n} gains the Ability ${ans} upon Mega Evolving into ${form.n}.`
+        });
+      },
+      // 8. Exact Weight in kilograms (tightly clustered, no artwork)
+      () => {
+        const p = pick(data.filter(x => x.w >= 5));
+        const kg = p.w; // hectograms (divide by 10 for kg)
+        const minStep = Math.max(1, Math.round(kg * 0.04));
+        const maxStep = Math.max(minStep + 5, Math.round(kg * 0.18));
+        const fmt = hg => `${(hg / 10).toFixed(1)} kg`;
+        const opts = tightNumericOptions(kg, Math.max(1, kg - maxStep - 5), kg + maxStep + 10, minStep, maxStep, fmt);
+        if (!opts) return null;
+        return makeQuestion({
+          category: 'Exact Weight',
+          prompt: `How much does ${p.n} weigh (according to the Pokédex)?`,
+          options: opts,
+          answer: fmt(kg),
+          explanation: `${p.n} weighs ${fmt(kg)} (${(kg * 0.220462).toFixed(1)} lbs).`
+        });
+      },
+      // 9. Exact Height in meters (tightly clustered, no artwork)
+      () => {
+        const p = pick(data.filter(x => x.h >= 3));
+        const dm = p.h; // decimeters (divide by 10 for m)
+        const minStep = Math.max(1, Math.round(dm * 0.08));
+        const maxStep = Math.max(minStep + 2, Math.round(dm * 0.3));
+        const fmt = v => `${(v / 10).toFixed(1)} m`;
+        const opts = tightNumericOptions(dm, Math.max(1, dm - maxStep - 2), dm + maxStep + 4, minStep, maxStep, fmt);
+        if (!opts) return null;
+        return makeQuestion({
+          category: 'Exact Height',
+          prompt: `How tall is ${p.n} (according to the Pokédex)?`,
+          options: opts,
+          answer: fmt(dm),
+          explanation: `${p.n} stands ${fmt(dm)} tall.`
+        });
+      },
+      // 10. Base Experience Yield (bx, tightly clustered, no artwork)
+      () => {
+        const p = pick(data.filter(x => x.bx > 0));
+        const bx = p.bx;
+        const spread = Math.max(8, Math.min(28, Math.round(bx * 0.16)));
+        const opts = tightNumericOptions(bx, Math.max(20, bx - spread - 12), bx + spread + 16, 3, spread);
+        if (!opts) return null;
+        return makeQuestion({
+          category: 'Base Exp Yield',
+          prompt: `What is ${p.n}'s Base Experience yield?`,
+          options: opts,
+          answer: String(bx),
+          explanation: `Defeating ${p.n} yields a base of ${bx} Experience points.`
+        });
+      },
+      // 11. Experience Growth Rate Group (no artwork)
+      () => {
+        const keys = Object.keys(growthLabels);
+        // Prefer rarer growth rates 40% of the time for extra difficulty
+        const rarePool = data.filter(x => ['fast-then-very-slow', 'slow-then-very-fast', 'fast'].includes(x.gr));
+        const p = (Math.random() < 0.4 && rarePool.length) ? pick(rarePool) : pick(data.filter(x => growthLabels[x.gr]));
+        const ans = growthLabels[p.gr];
+        const wrong = pickDistinct(keys, 3, k => k === p.gr).map(k => growthLabels[k]);
+        return makeQuestion({
+          category: 'Growth Rate',
+          prompt: `Which Experience Growth Rate group does ${p.n} belong to?`,
+          options: [ans, ...wrong],
+          answer: ans,
+          explanation: `${p.n} levels up using the ${ans} growth rate group.`
+        });
+      },
+      // 12. Exact Capture Rate / Base Friendship (no artwork)
+      () => {
+        if (Math.random() < 0.6) {
+          const p = pick(data.filter(x => x.cap > 3 && x.cap < 255));
+          const ans = String(p.cap);
+          const idxCap = capRateTiers.indexOf(p.cap);
+          const nearby = capRateTiers.filter((v, i) => v !== p.cap && Math.abs(i - idxCap) <= 5);
+          const wrong = (nearby.length >= 3 ? pickDistinct(nearby, 3) : pickDistinct(capRateTiers, 3, v => v === p.cap)).map(String);
+          return makeQuestion({
+            category: 'Exact Capture Rate',
+            prompt: `What is ${p.n}'s exact Capture Rate (out of 255)?`,
+            options: [ans, ...wrong],
+            answer: ans,
+            explanation: `${p.n} has a Capture Rate of ${ans}/255.`
+          });
+        }
+        const nonDefault = data.filter(x => x.hap !== 70);
+        const p = (Math.random() < 0.65 && nonDefault.length) ? pick(nonDefault) : pick(data);
+        const ans = String(p.hap);
+        const wrong = pickDistinct(hapValues, 3, v => v === p.hap).map(String);
+        return makeQuestion({
+          category: 'Base Friendship',
+          prompt: `What is ${p.n}'s Base Friendship (Happiness) value?`,
+          options: [ans, ...wrong],
+          answer: ans,
+          explanation: `${p.n} starts with a Base Friendship of ${ans}.`
+        });
+      }
+    ];
+
+    return { easy: easyGens, medium: medGens, hard: hardGens, extreme: extremeGens };
   }
 
   function generateQuiz(mode, data, count = QUESTIONS_PER_ROUND) {
@@ -591,7 +889,7 @@
   // High Score Storage (localStorage + optional Firestore sync)
   // ------------------------------------------------------------------
   function emptyScores() {
-    return { easy: null, medium: null, hard: null };
+    return { easy: null, medium: null, hard: null, extreme: null };
   }
 
   function sanitizeScoreEntry(e) {
@@ -653,7 +951,8 @@
       return {
         easy: this.scores.easy ? { ...this.scores.easy } : null,
         medium: this.scores.medium ? { ...this.scores.medium } : null,
-        hard: this.scores.hard ? { ...this.scores.hard } : null
+        hard: this.scores.hard ? { ...this.scores.hard } : null,
+        extreme: this.scores.extreme ? { ...this.scores.extreme } : null
       };
     }
 
