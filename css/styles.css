@@ -4874,7 +4874,7 @@ html[data-theme='dark'] #pin-modal {
   display: none;
 }
 
-@media (max-width: 680px) {
+@media (max-width: 860px) {
   .site-header {
     height: 58px;
   }
@@ -6365,6 +6365,579 @@ html[data-theme='dark'] #pin-modal {
     width: 7px;
     height: 7px;
     border: 1.5px solid var(--surface);
+  }
+}
+
+/* ============================================================================
+   Adaptive Responsive Polish: iPhone, iPhone Duo (Closed & Open) & iPads
+   ============================================================================ */
+html,
+body {
+  overflow-x: clip;
+}
+
+.site-header .header-inner {
+  min-width: 0;
+}
+
+.brand {
+  flex-shrink: 0;
+}
+
+/* Keep top header comfortably spaced on iPad Pro portrait & split-screen (861px–1140px) */
+@media (max-width: 1140px) and (min-width: 861px) {
+  .header-inner {
+    gap: 10px;
+  }
+  .brand-sub {
+    display: none;
+  }
+  .nav-pills {
+    gap: 2px;
+    padding: 3px;
+  }
+  .nav-btn {
+    padding: 7px 12px;
+    font-size: 0.83rem;
+    gap: 6px;
+  }
+  .nav-btn span.nav-label-full {
+    display: none;
+  }
+  .trainer-pill #active-trainer-name {
+    display: none;
+  }
+  .trainer-pill {
+    padding: 0 5px 0 4px;
+  }
+}
+
+/* iPhone Duo Open & iPad Mini / Air Portrait (681px–860px) */
+@media (max-width: 860px) and (min-width: 681px) {
+  .mobile-tab-bar {
+    justify-content: center;
+    gap: 10px;
+  }
+  .mobile-tab-btn {
+    flex: 0 1 136px;
+  }
+  .mobile-tab-icon {
+    width: 52px;
+  }
+  .trainer-pill #active-trainer-name {
+    display: inline;
+  }
+  .party-grid-6 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .party-slot-card {
+    padding: 13px 12px;
+    min-height: 205px;
+  }
+  .party-slot-art {
+    height: 92px;
+  }
+  .party-slot-art img {
+    width: 84px;
+    height: 84px;
+  }
+  .pokemon-grid {
+    grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
+    gap: 14px;
+  }
+  .toolbar-top {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  }
+  .toolbar-top .search-wrap {
+    grid-column: 1 / -1;
+  }
+  .stats-ribbon {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px 16px;
+    padding: 14px 20px;
+  }
+  .stats-ribbon .ribbon-cta {
+    grid-column: 2 / -1;
+    justify-self: end;
+  }
+  .trivia-section {
+    padding-top: 20px;
+    padding-bottom: 42px;
+  }
+  .trivia-hero {
+    margin-bottom: 20px;
+  }
+  .trivia-mode-card {
+    padding: 18px 18px 16px;
+  }
+  .trivia-mode-sub {
+    min-height: 0;
+  }
+  .pb-picker {
+    padding: 14px 16px;
+    gap: 12px;
+  }
+}
+
+/* Keep POTD as a sleek 2-column editorial card on iPhone Duo Open & iPad Portrait (>= 720px) */
+@media (max-width: 1040px) and (min-width: 720px) {
+  .potd-card {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    padding: 26px 28px;
+    gap: 20px;
+  }
+  .potd-visual {
+    order: 0;
+    min-height: 220px;
+  }
+  .potd-stage {
+    width: min(230px, 100%);
+  }
+  .potd-title {
+    font-size: clamp(2rem, 4.2vw, 2.75rem);
+  }
+  .potd-desc {
+    margin: 12px 0 16px;
+    font-size: 0.92rem;
+    line-height: 1.5;
+  }
+  .potd-mini-stats {
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+  .potd-actions {
+    gap: 8px;
+  }
+  .potd-actions .btn {
+    padding: 9px 14px;
+    font-size: 0.82rem;
+  }
+}
+
+/* iPad & Foldables general spacing polish (<= 1040px) */
+@media (max-width: 1040px) {
+  .hero-section {
+    padding-top: 22px;
+    padding-bottom: 18px;
+  }
+  .potd-eyebrow {
+    gap: 6px 12px;
+  }
+  .potd-eyebrow .dot-sep {
+    display: none;
+  }
+  .party-hero {
+    padding: 20px 22px;
+    gap: 16px;
+  }
+  .party-avatar-lg {
+    width: 68px;
+    height: 68px;
+  }
+  .party-avatar-lg img {
+    width: 58px;
+    height: 58px;
+  }
+}
+
+/* Regular iPhones & iPhone Duo Closed (<= 680px) */
+@media (max-width: 680px) {
+  .container {
+    padding: 0 14px;
+  }
+  .hero-section {
+    padding-top: 16px;
+    padding-bottom: 16px;
+  }
+  /* Balanced 2x2 profile gate so all 4 family trainers fit on one phone screen */
+  .profile-gate {
+    padding: max(54px, calc(env(safe-area-inset-top) + 46px)) 16px max(24px, env(safe-area-inset-bottom));
+  }
+  .gate-theme-btn {
+    top: max(12px, env(safe-area-inset-top));
+    right: 12px;
+  }
+  .gate-title {
+    font-size: clamp(1.65rem, 6.8vw, 2.1rem);
+  }
+  .gate-sub {
+    margin: 6px auto 16px;
+    font-size: 0.88rem;
+  }
+  .profile-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .profile-card,
+  .profile-cards:has(.profile-card:nth-child(5)) .profile-card {
+    flex: unset;
+    min-width: 0;
+    padding: 14px 10px 12px;
+    border-radius: var(--radius-lg);
+  }
+  .profile-avatar-ring {
+    width: 72px;
+    height: 72px;
+    margin-bottom: 6px;
+  }
+  .profile-avatar-ring img {
+    width: 62px;
+    height: 62px;
+  }
+  .profile-card-name {
+    font-size: 1.15rem;
+  }
+  .profile-card-sub {
+    font-size: 0.74rem;
+    line-height: 1.3;
+  }
+  .profile-party-preview {
+    margin-top: 8px;
+    min-height: 22px;
+    gap: 3px;
+    flex-wrap: nowrap;
+  }
+  .profile-party-preview img {
+    width: 20px;
+    height: 20px;
+  }
+  .profile-party-pip {
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
+  }
+  .profile-count-label {
+    font-size: 0.68rem;
+  }
+  .gate-note {
+    font-size: 0.76rem;
+    margin-top: 14px;
+  }
+
+  /* Clean mobile POTD card without awkward left-aligned stats or dangling dots */
+  .potd-card {
+    padding: 20px 18px 20px;
+    gap: 12px;
+    text-align: center;
+  }
+  .potd-watermark {
+    font-size: 4.5rem;
+    right: 12px;
+    top: 6px;
+  }
+  .potd-visual {
+    min-height: 190px;
+  }
+  .potd-stage {
+    width: min(200px, 60vw);
+  }
+  .potd-eyebrow {
+    justify-content: center;
+    gap: 6px 10px;
+    font-size: 0.7rem;
+    margin-bottom: 8px;
+  }
+  .potd-eyebrow .dot-sep {
+    display: none;
+  }
+  .potd-title {
+    font-size: clamp(2rem, 9vw, 2.6rem);
+  }
+  .potd-meta-line {
+    justify-content: center;
+    margin-top: 8px;
+    gap: 8px;
+  }
+  .potd-desc {
+    margin: 12px auto 16px;
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+  .potd-mini-stats {
+    max-width: 100%;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 7px;
+    margin-bottom: 18px;
+  }
+  .mini-stat {
+    padding: 8px 6px;
+  }
+  .mini-stat-label {
+    font-size: 0.62rem;
+  }
+  .mini-stat-val {
+    font-size: 0.96rem;
+  }
+  .potd-actions {
+    justify-content: center;
+    gap: 8px;
+  }
+  .potd-actions .btn {
+    padding: 9px 14px;
+    font-size: 0.82rem;
+  }
+
+  /* Clean mobile stats ribbon */
+  .stats-ribbon {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 12px;
+    padding: 12px 14px;
+  }
+  .ribbon-item {
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: baseline;
+  }
+  .ribbon-num {
+    font-size: 1.05rem;
+  }
+  .ribbon-label {
+    font-size: 0.74rem;
+  }
+  .stats-ribbon .ribbon-cta {
+    grid-column: 1 / -1;
+    justify-self: center;
+    padding-top: 6px;
+    border-top: 1px solid var(--border);
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* Clean mobile Party 2x3 grid so full team is scannable without endless scrolling */
+  .party-hero {
+    padding: 16px 16px;
+    gap: 14px;
+  }
+  .party-hero-left {
+    gap: 12px;
+    min-width: 0;
+  }
+  .party-hero-actions {
+    width: 100%;
+  }
+  .party-hero-actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .party-analytics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .pa-card {
+    padding: 10px 12px;
+  }
+  .pa-card .v {
+    font-size: 1.15rem;
+  }
+  .party-grid-6 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .party-slot-card {
+    padding: 11px 10px;
+    min-height: 192px;
+    border-radius: var(--radius-md);
+  }
+  .party-slot-art {
+    height: 78px;
+    margin: 4px 0;
+  }
+  .party-slot-art img {
+    width: 72px;
+    height: 72px;
+  }
+  .party-slot-name {
+    font-size: 0.96rem;
+    text-align: center;
+  }
+  .party-slot-card .type-list {
+    justify-content: center;
+  }
+  .party-slot-actions {
+    padding-top: 8px;
+    gap: 4px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .mini-action-btn {
+    padding: 4px 7px;
+    font-size: 0.7rem;
+  }
+
+  /* Fix Detail Modal Topbar clipping on iPhones & Duo Closed */
+  .modal-overlay {
+    padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom));
+  }
+  .modal-dialog {
+    max-height: calc(100dvh - max(16px, env(safe-area-inset-top) + env(safe-area-inset-bottom)));
+    border-radius: var(--radius-lg);
+  }
+  .modal-topbar {
+    position: relative;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+  .modal-topbar > .modal-nav-group:first-child {
+    justify-content: flex-start;
+    padding-right: 42px;
+  }
+  .modal-topbar > .modal-nav-group:last-child {
+    width: 100%;
+    justify-content: stretch !important;
+    gap: 8px;
+  }
+  #modal-party-btn,
+  #modal-send-battle {
+    flex: 1 1 0;
+    min-width: 0;
+    justify-content: center;
+    padding: 8px 10px;
+    font-size: 0.78rem;
+  }
+  #modal-close {
+    position: absolute;
+    top: 9px;
+    right: 10px;
+    width: 34px;
+    height: 34px;
+  }
+  .modal-hero {
+    padding: 18px 16px;
+    gap: 14px;
+  }
+  .modal-art-stage {
+    width: 180px;
+    height: 180px;
+  }
+  .modal-art-img {
+    width: 168px;
+    height: 168px;
+  }
+  .modal-body {
+    padding: 18px 16px max(24px, env(safe-area-inset-bottom));
+    gap: 22px;
+  }
+  .stat-row {
+    grid-template-columns: 62px 32px minmax(0, 1fr);
+    gap: 8px;
+  }
+  .cmp-row {
+    grid-template-columns: 30px minmax(0, 1fr) 44px minmax(0, 1fr) 30px;
+    gap: 5px;
+    font-size: 0.72rem;
+  }
+
+  /* Battle view mobile polish */
+  .battle-section {
+    padding-top: 20px;
+  }
+  .battle-mode-switch {
+    display: flex;
+    width: 100%;
+  }
+  .battle-mode-btn {
+    flex: 1;
+    text-align: center;
+    padding: 8px 10px;
+    font-size: 0.82rem;
+  }
+  .fighter-slot {
+    padding: 14px;
+  }
+  .fighter-preview {
+    gap: 12px;
+  }
+  .fighter-art-wrap {
+    width: 82px;
+    height: 82px;
+  }
+  .fighter-art-wrap img {
+    width: 74px;
+    height: 74px;
+  }
+  .pb-picker {
+    padding: 12px;
+    gap: 10px;
+  }
+  .pb-trainer-btn {
+    padding: 7px 8px;
+    gap: 7px;
+  }
+  .pb-trainer-btn img {
+    width: 28px;
+    height: 28px;
+  }
+  .pb-team-card {
+    padding: 14px 12px;
+  }
+  .trivia-topbar {
+    gap: 6px 10px;
+  }
+  .trivia-topbar-left,
+  .trivia-topbar-right {
+    gap: 6px;
+  }
+  .trivia-counter,
+  .trivia-live-score {
+    font-size: 0.8rem;
+  }
+}
+
+/* Extra-narrow compact phones / outer cover displays (<= 380px) */
+@media (max-width: 380px) {
+  .potd-mini-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .profile-avatar-ring {
+    width: 62px;
+    height: 62px;
+  }
+  .profile-avatar-ring img {
+    width: 54px;
+    height: 54px;
+  }
+  .pb-pick-pills {
+    grid-template-columns: 1fr;
+  }
+  .toolbar-top {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Short landscape phones (e.g. iPhone rotated sideways) */
+@media (max-height: 500px) and (orientation: landscape) {
+  .site-header {
+    height: 50px;
+  }
+  .profile-gate {
+    padding-top: 16px;
+    padding-bottom: 16px;
+  }
+  .mobile-tab-bar {
+    padding: 4px 12px max(4px, env(safe-area-inset-bottom));
+  }
+  .mobile-tab-btn {
+    min-height: 40px;
+    flex-direction: row;
+    gap: 6px;
+  }
+  .modal-dialog {
+    max-height: 96dvh;
+  }
+  .modal-art-stage {
+    width: 140px;
+    height: 140px;
+  }
+  .modal-art-img {
+    width: 132px;
+    height: 132px;
   }
 }
 
