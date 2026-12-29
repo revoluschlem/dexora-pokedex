@@ -82,7 +82,20 @@
   let currentAudio = null;
   let toastTimer = null;
   let renderer = null;
+  let renderer2d = null;
+  let renderer3d = null;
   let partyRenderer = null;
+  let partyRenderer2d = null;
+  let partyRenderer3d = null;
+  let lastPrediction = null;
+  let lastPartyBattle = null;
+  let battleDim = (() => {
+    try {
+      const saved = localStorage.getItem('dexora-battle-dim-v1');
+      if (saved === '2d' || saved === '3d') return saved;
+    } catch {}
+    return (window.DEX_BATTLE_3D && window.DEX_BATTLE_3D.hasWebGL()) ? '3d' : '2d';
+  })();
 
   // Helpers
   const $ = (sel) => document.querySelector(sel);
@@ -1215,12 +1228,12 @@
     bindCombo('left');
     bindCombo('right');
 
-    renderer = new window.BattleRenderer($('#battle-canvas'), {
+    const oneVoneCallbacks = {
       onTime: (t, dur) => {
         $('#battle-scrubber').value = t.toFixed(2);
         $('#battle-time').textContent = `${t.toFixed(1)}s`;
         // Highlight current timeline log step
-        const events = renderer.prediction ? renderer.prediction.script.events : [];
+        const events = renderer && renderer.prediction ? renderer.prediction.script.events : [];
         $$('#battle-log-strip .log-step').forEach((el, idx) => {
           const ev = events[idx];
           if (!ev) return;
@@ -1247,7 +1260,24 @@
           overlay.classList.remove('is-hidden');
           $('#btn-cinema-start').innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg> View Battle Simulation`;
         }
+      },
+      onFallback: () => {
+        setBattleDim('2d', { silentFallback: true });
       }
+    };
+
+    renderer2d = new window.BattleRenderer($('#battle-canvas'), oneVoneCallbacks);
+    if (window.DEX_BATTLE_3D && $('#battle-3d-host')) {
+      renderer3d = new window.DEX_BATTLE_3D.Battle3DRenderer($('#battle-3d-host'), {
+        mode: '1v1',
+        callbacks: oneVoneCallbacks
+      });
+    }
+    renderer = (battleDim === '3d' && renderer3d) ? renderer3d : renderer2d;
+    syncBattleDimDom();
+
+    $$('[data-battle-dim]').forEach(btn => {
+      btn.addEventListener('click', () => setBattleDim(btn.dataset.battleDim));
     });
 
     $('#btn-swap-fighters').addEventListener('click', () => {
@@ -1365,6 +1395,7 @@
         <span style="color:var(--ink-muted);">${ev.effLabel ? escapeHtml(ev.effLabel) : `-${ev.damageNum} HP`}</span>
       </div>`).join('');
 
+    lastPrediction = pred;
     if (renderer) renderer.setMatchup(pred);
   }
 
@@ -2087,15 +2118,62 @@
     }
   }
 
+  function syncBattleDimDom() {
+    const is3d = battleDim === '3d' && !!(renderer3d || partyRenderer3d);
+    $$('[data-battle-dim]').forEach(btn => {
+      btn.classList.toggle('is-active', btn.dataset.battleDim === (is3d ? '3d' : '2d'));
+    });
+    const host1 = $('#battle-3d-host');
+    const c1 = $('#battle-canvas');
+    if (host1) host1.hidden = !is3d;
+    if (c1) c1.hidden = is3d;
+    const host2 = $('#pb-3d-host');
+    const c2 = $('#party-battle-canvas');
+    if (host2) host2.hidden = !is3d;
+    if (c2) c2.hidden = is3d;
+  }
+
+  function setBattleDim(dim, opts = {}) {
+    const target = (dim === '3d' && (renderer3d || partyRenderer3d || (window.DEX_BATTLE_3D && window.DEX_BATTLE_3D.hasWebGL()))) ? '3d' : '2d';
+    battleDim = target;
+    try { localStorage.setItem('dexora-battle-dim-v1', target); } catch {}
+    if (renderer2d && renderer2d.playing) renderer2d.pause();
+    if (renderer3d && renderer3d.playing) renderer3d.pause();
+    if (partyRenderer2d && partyRenderer2d.playing) partyRenderer2d.pause();
+    if (partyRenderer3d && partyRenderer3d.playing) partyRenderer3d.pause();
+
+    renderer = (target === '3d' && renderer3d) ? renderer3d : renderer2d;
+    partyRenderer = (target === '3d' && partyRenderer3d) ? partyRenderer3d : partyRenderer2d;
+    syncBattleDimDom();
+
+    if (renderer && lastPrediction) {
+      renderer.setSfx($('#btn-sfx-toggle').classList.contains('is-on'));
+      renderer.setMatchup(lastPrediction);
+    }
+    if (partyRenderer && lastPartyBattle) {
+      partyRenderer.setSfx($('#btn-pb-sfx').classList.contains('is-on'));
+      partyRenderer.setBattle(lastPartyBattle.res, { hideLeft: lastPartyBattle.hideLeft, hideRight: lastPartyBattle.hideRight });
+    }
+    if (target === '3d') {
+      setTimeout(() => {
+        if (renderer3d && renderer3d.resize) renderer3d.resize();
+        if (partyRenderer3d && partyRenderer3d.resize) partyRenderer3d.resize();
+      }, 60);
+    }
+    if (opts.silentFallback) {
+      showToast('Switched to 2D Battle mode (3D WebGL unavailable on this device).');
+    }
+  }
+
   function ensurePartyBattleInit() {
     if (partyBattleInited) return;
     partyBattleInited = true;
 
-    partyRenderer = new window.DEX_PARTY_BATTLE.PartyBattleRenderer($('#party-battle-canvas'), {
+    const partyCallbacks = {
       onTime: (t, dur) => {
         $('#pb-scrubber').value = t.toFixed(2);
         $('#pb-time').textContent = `${t.toFixed(1)}s`;
-        const events = partyRenderer.result ? partyRenderer.result.events : [];
+        const events = partyRenderer && partyRenderer.result ? partyRenderer.result.events : [];
         $$('#pb-round-log .log-step').forEach((el, idx) => {
           const ev = events[idx];
           el.classList.toggle('is-now', !!ev && t >= ev.start && t <= ev.end);
@@ -2115,15 +2193,30 @@
           $('#btn-pb-start').innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg> Watch Again`;
           revealedBattles.set(pairRevealKey(state.pbLeftId, state.pbRightId), pairRevealSig(state.pbLeftId, state.pbRightId));
           profileMgr.recordPartyBattle(state.pbLeftId, state.pbRightId);
-          partyRenderer.revealAll();
+          if (partyRenderer2d) partyRenderer2d.revealAll();
+          if (partyRenderer3d) partyRenderer3d.revealAll();
+          if (lastPartyBattle) { lastPartyBattle.hideLeft = false; lastPartyBattle.hideRight = false; }
           renderPartyBattleView({ preserveRenderer: true });
         } else {
           playBtn.textContent = 'Play';
           overlay.classList.remove('is-hidden');
           $('#btn-pb-start').innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg> View Battle Simulation`;
         }
+      },
+      onFallback: () => {
+        setBattleDim('2d', { silentFallback: true });
       }
-    });
+    };
+
+    partyRenderer2d = new window.DEX_PARTY_BATTLE.PartyBattleRenderer($('#party-battle-canvas'), partyCallbacks);
+    if (window.DEX_BATTLE_3D && $('#pb-3d-host')) {
+      partyRenderer3d = new window.DEX_BATTLE_3D.Battle3DRenderer($('#pb-3d-host'), {
+        mode: 'party',
+        callbacks: partyCallbacks
+      });
+    }
+    partyRenderer = (battleDim === '3d' && partyRenderer3d) ? partyRenderer3d : partyRenderer2d;
+    syncBattleDimDom();
 
     $('#btn-pb-start').addEventListener('click', () => partyRenderer.play(true));
     $('#btn-pb-play-pause').addEventListener('click', () => {
@@ -2346,6 +2439,7 @@
       $('#pb-round-log').innerHTML = `<div class="pb-log-locked">Play-by-play log unlocks once the battle simulation finishes.</div>`;
     }
 
+    lastPartyBattle = { res, hideLeft: !showA, hideRight: !showB };
     if (partyRenderer && !opts.preserveRenderer) {
       partyRenderer.setBattle(res, { hideLeft: !showA, hideRight: !showB });
     }

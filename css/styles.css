@@ -6941,6 +6941,546 @@ body {
   }
 }
 
+/* ============================================================================
+   Real-Time 3D WebGL Battle Simulator (Three.js + Draco GLB Models)
+   ============================================================================ */
+.b3d-dim-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-inset);
+  border: 1px solid var(--border);
+  gap: 2px;
+}
+
+.b3d-dim-btn {
+  border: 0;
+  background: transparent;
+  padding: 4px 11px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.b3d-dim-btn.is-active {
+  background: var(--accent);
+  color: #ffffff;
+  box-shadow: var(--shadow-xs);
+}
+
+#battle-canvas[hidden],
+#party-battle-canvas[hidden],
+.battle-3d-host[hidden] {
+  display: none !important;
+}
+
+.battle-3d-host {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0f172a;
+}
+
+.b3d-canvas-wrap {
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.b3d-canvas-wrap:active {
+  cursor: grabbing;
+}
+
+.b3d-canvas-wrap canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* Frosted Glass Battle HUD Overlay */
+.b3d-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.b3d-top-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  padding: 14px 16px 0;
+}
+
+.b3d-card {
+  max-width: 290px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(14px) saturate(1.4);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+  color: #0f172a;
+}
+
+.b3d-card.is-right {
+  justify-self: end;
+  width: 100%;
+}
+
+.b3d-card.is-left {
+  width: 100%;
+}
+
+.battle-3d-host.is-dark-arena .b3d-card {
+  background: rgba(15, 23, 42, 0.74);
+  border-color: rgba(148, 163, 184, 0.3);
+  color: #f8fafc;
+}
+
+.b3d-card-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.b3d-owner {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.68;
+  white-space: nowrap;
+}
+
+.b3d-owner:empty {
+  display: none;
+}
+
+.b3d-name {
+  font-family: var(--font-display);
+  font-size: 0.94rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.b3d-mega {
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #7c3aed, #2563eb);
+  color: #fff;
+  letter-spacing: 0.05em;
+  flex-shrink: 0;
+}
+
+.b3d-mega[hidden] {
+  display: none;
+}
+
+.b3d-hp-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.b3d-hp-track {
+  flex: 1;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.16);
+  overflow: hidden;
+}
+
+.battle-3d-host.is-dark-arena .b3d-hp-track {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.b3d-hp-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: #22c55e;
+  transition: width 0.2s ease, background-color 0.2s ease;
+}
+
+.b3d-hp-pct {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  min-width: 34px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.b3d-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  min-height: 16px;
+}
+
+.b3d-types {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.b3d-type {
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #fff;
+  padding: 2px 6px;
+  border-radius: 999px;
+  line-height: 1.1;
+}
+
+.b3d-balls {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.b3d-ball {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(15, 23, 42, 0.35);
+  background: #ef4444;
+}
+
+.b3d-ball.is-now {
+  background: #22c55e;
+  transform: scale(1.18);
+  border-color: #fff;
+}
+
+.b3d-ball.is-ko {
+  background: rgba(100, 116, 139, 0.35);
+  border-color: rgba(100, 116, 139, 0.45);
+}
+
+.b3d-clock {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(10px);
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+/* Active move banner */
+.b3d-move-banner {
+  position: absolute;
+  top: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.8);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #f8fafc;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  max-width: calc(100% - 28px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+.b3d-move-banner[hidden] {
+  display: none;
+}
+
+.b3d-move-type {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.6rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.b3d-move-eff {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #fde047;
+}
+
+.b3d-move-eff[hidden] {
+  display: none;
+}
+
+/* Floating 3D-projected damage callouts */
+.b3d-float-dmg {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-family: var(--font-display);
+  font-size: clamp(1.3rem, 3.2vw, 2.2rem);
+  font-weight: 800;
+  color: #ffffff;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.85), 0 6px 18px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+}
+
+.b3d-float-dmg[hidden] {
+  display: none;
+}
+
+.b3d-ko-tag {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #f87171;
+  margin-top: 2px;
+}
+
+/* Victory Overlay Banner */
+.b3d-victory {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 16px 28px;
+  border-radius: 20px;
+  background: rgba(15, 23, 42, 0.84);
+  backdrop-filter: blur(16px);
+  border: 1.5px solid rgba(250, 204, 21, 0.65);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.42);
+  color: #ffffff;
+  text-align: center;
+}
+
+.b3d-victory[hidden] {
+  display: none;
+}
+
+.b3d-victory-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #facc15;
+}
+
+.b3d-victory strong {
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 3vw, 1.85rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.b3d-victory > span:last-child {
+  font-size: 0.78rem;
+  color: #cbd5e1;
+}
+
+/* Bottom Arena & Camera Control Dock */
+.b3d-dock {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 12px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.b3d-dock-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.b3d-select-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #f8fafc;
+  font-size: 0.72rem;
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+}
+
+.b3d-dock-ico {
+  font-size: 0.8rem;
+  line-height: 1;
+}
+
+.b3d-select {
+  border: 0;
+  background: transparent;
+  color: #f8fafc;
+  font-family: var(--font-body);
+  font-size: 0.73rem;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+  padding-right: 2px;
+}
+
+.b3d-select option {
+  background: #0f172a;
+  color: #f8fafc;
+}
+
+.b3d-orbit-hint {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.78);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+  background: rgba(15, 23, 42, 0.42);
+  padding: 4px 9px;
+  border-radius: 999px;
+}
+
+/* Loading pill */
+.b3d-loading {
+  position: absolute;
+  left: 50%;
+  bottom: 58px;
+  transform: translateX(-50%);
+  z-index: 7;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.8);
+  color: #f8fafc;
+  font-size: 0.74rem;
+  font-weight: 600;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  pointer-events: none;
+}
+
+.b3d-loading[hidden] {
+  display: none;
+}
+
+.b3d-spinner {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #38bdf8;
+  animation: updateSpin 0.75s linear infinite;
+}
+
+/* Keep View Battle Simulation overlay nicely centered without covering the dock */
+.cinema-frame .cinema-overlay-start {
+  z-index: 5;
+  padding-bottom: 34px;
+}
+
+/* Mobile / Duo Closed responsive 3D HUD */
+@media (max-width: 640px) {
+  .cinema-frame:has(.battle-3d-host:not([hidden])) {
+    aspect-ratio: 4 / 3;
+  }
+  .b3d-top-row {
+    padding: 8px 8px 0;
+    gap: 6px;
+  }
+  .b3d-card {
+    padding: 7px 8px;
+    border-radius: 11px;
+  }
+  .b3d-name {
+    font-size: 0.78rem;
+  }
+  .b3d-owner {
+    display: none;
+  }
+  .b3d-hp-pct {
+    font-size: 0.64rem;
+    min-width: 28px;
+  }
+  .b3d-clock {
+    padding: 4px 8px;
+    font-size: 0.65rem;
+  }
+  .b3d-move-banner {
+    top: auto;
+    bottom: 46px;
+    padding: 5px 10px;
+    font-size: 0.7rem;
+  }
+  .b3d-move-eff {
+    display: none;
+  }
+  .b3d-orbit-hint {
+    display: none;
+  }
+  .b3d-dock {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    justify-content: center;
+  }
+  .b3d-select-wrap {
+    padding: 4px 8px;
+  }
+  .b3d-select {
+    font-size: 0.68rem;
+  }
+  .cinema-frame .cinema-overlay-start {
+    padding-bottom: 42px;
+  }
+  .play-big-btn {
+    padding: 11px 18px;
+    font-size: 0.88rem;
+  }
+}
+
 
 
 

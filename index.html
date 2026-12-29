@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="dexora-version" content="20261227-responsive" />
+  <meta name="dexora-version" content="20261228-battle3d" />
   <title>Protected</title>
   <link id="site-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='11' width='16' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E" />
 
@@ -24,12 +24,22 @@
     })();
   </script>
 
+  <!-- Three.js Import Map for Real-Time 3D Battle Simulator -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+
   <!-- Refined Editorial Typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/styles.css?v=20261227-responsive" />
+  <link rel="stylesheet" href="css/styles.css?v=20261228-battle3d" />
 </head>
 <body>
   <!-- Unbranded Full-Site Password Gate -->
@@ -431,6 +441,10 @@
               <p>Choreographed in real time from this matchup’s actual moves, speed order, and type effectiveness.</p>
             </div>
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <div class="b3d-dim-switch" role="group" aria-label="Battle visual mode">
+                <button class="b3d-dim-btn is-active" data-battle-dim="3d" type="button">3D</button>
+                <button class="b3d-dim-btn" data-battle-dim="2d" type="button">2D</button>
+              </div>
               <button class="pill-toggle is-on" id="btn-sfx-toggle" type="button">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
                 Battle SFX
@@ -438,8 +452,9 @@
             </div>
           </div>
 
-          <div class="cinema-frame">
-            <canvas id="battle-canvas" width="1280" height="720" aria-label="Animated Pokémon battle"></canvas>
+          <div class="cinema-frame" id="cinema-frame-1v1">
+            <div class="battle-3d-host" id="battle-3d-host" aria-label="Interactive 3D Pokémon battle"></div>
+            <canvas id="battle-canvas" width="1280" height="720" aria-label="Animated Pokémon battle" hidden></canvas>
             <div class="cinema-overlay-start" id="cinema-overlay">
               <button class="play-big-btn" id="btn-cinema-start" type="button">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
@@ -461,7 +476,7 @@
           <div class="battle-log-strip" id="battle-log-strip" aria-label="Battle sequence timeline"></div>
 
           <div class="cinema-disclaimer">
-            <strong>How the battle simulation works:</strong> Dexora renders a real-time animated battle directly in your browser using official artwork, custom type-specific attack effects, hit-stop flashes, and synchronized HP bars—no external API keys required.
+            <strong>How the battle simulation works:</strong> Dexora renders a real-time 3D WebGL battle directly in your browser using 3D Pokémon models, selectable arenas, camera controls, dynamic elemental effects, and synchronized HP bars—with an instant 2D mode toggle anytime.
           </div>
         </div>
         </div>
@@ -502,6 +517,10 @@
                   <p>Full sequential team battle featuring knockouts, switch-ins, and live Pokéball counters.</p>
                 </div>
                 <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <div class="b3d-dim-switch" role="group" aria-label="Party battle visual mode">
+                    <button class="b3d-dim-btn is-active" data-battle-dim="3d" type="button">3D</button>
+                    <button class="b3d-dim-btn" data-battle-dim="2d" type="button">2D</button>
+                  </div>
                   <button class="pill-toggle is-on" id="btn-pb-sfx" type="button">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
                     Battle SFX
@@ -509,8 +528,9 @@
                 </div>
               </div>
 
-              <div class="cinema-frame">
-                <canvas id="party-battle-canvas" width="1280" height="720" aria-label="Animated party battle"></canvas>
+              <div class="cinema-frame" id="cinema-frame-party">
+                <div class="battle-3d-host" id="pb-3d-host" aria-label="Interactive 3D party battle"></div>
+                <canvas id="party-battle-canvas" width="1280" height="720" aria-label="Animated party battle" hidden></canvas>
                 <div class="cinema-overlay-start" id="pb-overlay">
                   <button class="play-big-btn" id="btn-pb-start" type="button">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
@@ -683,8 +703,9 @@
   <script src="js/move-vfx.js?v=20261224-vfx"></script>
   <script src="js/battle-canvas.js?v=20261224-vfx"></script>
   <script src="js/party-battle.js?v=20261226-mega"></script>
+  <script src="js/battle-3d.js?v=20261228-battle3d"></script>
   <script src="js/trivia.js?v=20261227-extreme"></script>
   <script src="js/updater.js?v=20261227-updatebtn"></script>
-  <script src="js/app.js?v=20261227-extreme"></script>
+  <script src="js/app.js?v=20261228-battle3d"></script>
 </body>
 </html>
