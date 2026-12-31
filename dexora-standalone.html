@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="light" class="site-locked">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="dexora-version" content="20261231-envs" />
-  <title>SchlemDex — National Pokédex</title>
-  <link id="site-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Ccircle cx='18' cy='18' r='16' fill='%23fff' stroke='%2314161a' stroke-width='2.5'/%3E%3Cpath d='M2 18a16 16 0 0 1 32 0H2Z' fill='%23c83b2e' stroke='%2314161a' stroke-width='2.5'/%3E%3Ccircle cx='18' cy='18' r='5.5' fill='%23fff' stroke='%2314161a' stroke-width='2.5'/%3E%3C/svg%3E" />
+  <meta name="dexora-version" content="20261231-lock2" />
+  <title>Protected</title>
+  <link id="site-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='11' width='16' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E" />
   <!-- iOS / Android Home Screen App Icon & Standalone Metadata -->
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
@@ -17,13 +17,19 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#0f131a" />
 
-  <!-- Prevent theme flash -->
+  <!-- Prevent theme flash & hide site contents completely until password is verified -->
+  <style>
+    html.site-locked body > *:not(#site-gate) { display: none !important; }
+  </style>
   <script>
     (function () {
       try {
         var saved = localStorage.getItem('dexora-theme');
         var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
         document.documentElement.setAttribute('data-theme', saved || (prefersDark ? 'dark' : 'light'));
+        if (sessionStorage.getItem('site-access-granted-v2') === '1') {
+          document.documentElement.classList.remove('site-locked');
+        }
       } catch (e) {}
     })();
   </script>
@@ -8198,11 +8204,14 @@ html[data-theme='dark'] .adv-node.is-boss .adv-node-disc {
   padding: 22px 24px;
   border-radius: var(--radius-xl);
   background: var(--surface);
+  background-clip: padding-box;
   border: 1px solid var(--border);
   box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
   gap: 16px;
+  overflow: hidden;
+  isolation: isolate;
 }
 
 .adv-enemy-head,
@@ -8248,6 +8257,7 @@ html[data-theme='dark'] .adv-node.is-boss .adv-node-disc {
   display: grid;
   gap: 12px;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
 }
 
 .adv-team-grid.size-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -8261,6 +8271,7 @@ html[data-theme='dark'] .adv-node.is-boss .adv-node-disc {
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
   background: linear-gradient(180deg, color-mix(in srgb, var(--c-tint, #888) 9%, var(--surface)) 0%, var(--surface-inset) 100%);
+  background-clip: padding-box;
   padding: 14px 10px 12px;
   display: flex;
   flex-direction: column;
@@ -8268,6 +8279,9 @@ html[data-theme='dark'] .adv-node.is-boss .adv-node-disc {
   text-align: center;
   gap: 5px;
   min-width: 0;
+  min-height: 256px;
+  box-sizing: border-box;
+  isolation: isolate;
 }
 
 .adv-enemy-slot.is-mega,
@@ -8281,12 +8295,15 @@ html[data-theme='dark'] .adv-node.is-boss .adv-node-disc {
   width: 78px;
   height: 78px;
   object-fit: contain;
+  display: block;
+  flex-shrink: 0;
 }
 
 .adv-enemy-slot strong,
 .adv-player-slot strong {
   font-size: 0.88rem;
   line-height: 1.2;
+  min-height: 1.2em;
 }
 
 .adv-slot-index {
@@ -8315,13 +8332,23 @@ html[data-theme='dark'] .adv-node.is-boss .adv-node-disc {
   font-family: var(--font-mono);
   font-size: 0.7rem;
   color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.adv-slot-mega-wrap {
+  min-height: 28px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .adv-player-slot.is-empty {
   border: 1.5px dashed var(--border-strong);
   background: var(--surface-inset);
+  background-clip: padding-box;
   justify-content: center;
-  min-height: 178px;
+  min-height: 256px;
   color: var(--ink-muted);
   transition: border-color 0.2s ease, background-color 0.2s ease;
 }
@@ -8377,6 +8404,11 @@ html[data-theme='dark'] .adv-node.is-boss .adv-node-disc {
   flex-wrap: wrap;
 }
 
+.adv-builder-tools .btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 .adv-launch-bar {
   display: flex;
   justify-content: space-between;
@@ -8386,6 +8418,7 @@ html[data-theme='dark'] .adv-node.is-boss .adv-node-disc {
   padding: 14px 16px;
   border-radius: var(--radius-md);
   background: var(--surface-inset);
+  background-clip: padding-box;
   border: 1px solid var(--border);
 }
 
@@ -8396,6 +8429,13 @@ html[data-theme='dark'] .adv-node.is-boss .adv-node-disc {
   gap: 12px;
   font-size: 0.84rem;
   color: var(--ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.adv-start-btn {
+  min-width: 222px;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
 }
 
 .adv-launch-stats em {
@@ -8409,6 +8449,7 @@ html[data-theme='dark'] .adv-node.is-boss .adv-node-disc {
 
 .adv-count-chip {
   padding: 3px 10px;
+  font-variant-numeric: tabular-nums;
   border-radius: 999px;
   background: var(--surface);
   border: 1px solid var(--border-strong);
@@ -10424,6 +10465,79 @@ html[data-theme='dark'] .trivia-top3-row.is-first {
   }
 }
 
+/* ============================================================================
+   App-Wide Layout Stability & Crisp Rounded Borders (iOS Safari + Desktop)
+   - Prevents gradient bleed / jagged top outlines on rounded dark-mode cards
+   - Locks uniform slot heights across Party, Battles, and Adventure views
+   - Uses tabular-nums so stat counters never wiggle horizontally
+   ============================================================================ */
+.poke-card,
+.party-hero,
+.party-slot-card,
+.pa-card,
+.rival-row,
+.pb-team-card,
+.pb-mon,
+.pb-picker,
+.adv-hero,
+.adv-enemy-card,
+.adv-builder-card,
+.adv-pick-card,
+.detail-block,
+.trivia-card,
+.modal-card {
+  background-clip: padding-box;
+  box-sizing: border-box;
+}
+
+.party-slot-card {
+  min-height: 296px;
+}
+
+.party-slot-art img,
+.pb-mon img,
+.poke-card img {
+  display: block;
+  flex-shrink: 0;
+}
+
+.pb-mon {
+  min-height: 100px;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.pa-card .v,
+.party-analytics .v,
+.rival-row-count,
+.nav-party-badge,
+.pb-team-head .pb-meta {
+  font-variant-numeric: tabular-nums;
+}
+
+.adv-pick-card {
+  min-height: 62px;
+}
+
+.adv-enemy-slot.is-hidden-slot {
+  min-height: 256px;
+}
+
+@media (max-width: 600px) {
+  .adv-enemy-slot,
+  .adv-player-slot,
+  .adv-player-slot.is-empty,
+  .adv-enemy-slot.is-hidden-slot {
+    min-height: 272px;
+  }
+  .adv-start-btn {
+    min-width: 100%;
+  }
+  .party-slot-card {
+    min-height: 252px;
+  }
+}
+
 
 
 
@@ -10436,6 +10550,215 @@ html[data-theme='dark'] .trivia-top3-row.is-first {
 </style>
 </head>
 <body>
+  <!-- Unbranded Full-Site Password Gate -->
+  <div class="site-gate" id="site-gate" role="dialog" aria-modal="true" aria-labelledby="site-gate-title">
+    <div class="site-gate-card" id="site-gate-card">
+      <div class="site-gate-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="11" width="16" height="10" rx="2" />
+          <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+        </svg>
+      </div>
+      <h1 class="site-gate-title" id="site-gate-title">Enter Password</h1>
+      <p class="site-gate-sub">This page is password protected.</p>
+      <form class="site-gate-form" id="site-gate-form" novalidate>
+        <div class="site-gate-field">
+          <input
+            class="site-gate-input"
+            id="site-gate-input"
+            type="password"
+            placeholder="Password"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="none"
+            spellcheck="false"
+            aria-label="Password"
+          />
+          <button class="site-gate-eye" id="site-gate-toggle" type="button" aria-label="Show password">
+            <svg class="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg class="eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>
+          </button>
+        </div>
+        <p class="site-gate-error" id="site-gate-error" role="alert"></p>
+        <button class="site-gate-submit" id="site-gate-submit" type="submit">Continue</button>
+      </form>
+    </div>
+  </div>
+  <script>
+/* ============================================================================
+   Unbranded Full-Site Password Gate
+   Verifies password client-side via salted SHA-256 (WebCrypto + pure-JS fallback).
+   Keeps the entire site hidden and unbranded until unlocked for this session.
+   ============================================================================ */
+
+(function () {
+  const SESSION_KEY = 'site-access-granted-v2';
+  const GATE_SALT = 'dexora-site-gate-v1:';
+  const GATE_HASH = 'da82820b3da275ac316fecede2d557db6918f56e95533014395330cb45e6e572';
+
+  const UNLOCKED_TITLE = 'SchlemDex — National Pokédex';
+  const UNLOCKED_ICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Ccircle cx='18' cy='18' r='16' fill='%23fff' stroke='%2314161a' stroke-width='2.4'/%3E%3Cpath d='M2 18a16 16 0 0 1 32 0H2Z' fill='%23c83b2e'/%3E%3Cpath d='M2 18h32' stroke='%2314161a' stroke-width='2.4'/%3E%3Ccircle cx='18' cy='18' r='5.5' fill='%23fff' stroke='%2314161a' stroke-width='2.4'/%3E%3Ccircle cx='18' cy='18' r='2.2' fill='%2314161a'/%3E%3C/svg%3E";
+
+  async function sha256Hex(str) {
+    if (typeof crypto !== 'undefined' && crypto.subtle && typeof TextEncoder !== 'undefined') {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    const K = [
+      0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+      0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+      0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+      0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+      0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+      0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+      0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+      0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+    ];
+    const H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+    const bytes = Array.from(unescape(encodeURIComponent(str))).map(c => c.charCodeAt(0));
+    const bitLen = bytes.length * 8;
+    bytes.push(0x80);
+    while ((bytes.length % 64) !== 56) bytes.push(0);
+    const hi = Math.floor(bitLen / 0x100000000), lo = bitLen >>> 0;
+    for (let i = 3; i >= 0; i--) bytes.push((hi >>> (i * 8)) & 255);
+    for (let i = 3; i >= 0; i--) bytes.push((lo >>> (i * 8)) & 255);
+    const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+    for (let off = 0; off < bytes.length; off += 64) {
+      const w = new Array(64);
+      for (let i = 0; i < 16; i++) {
+        w[i] = (bytes[off + i * 4] << 24) | (bytes[off + i * 4 + 1] << 16) | (bytes[off + i * 4 + 2] << 8) | bytes[off + i * 4 + 3];
+      }
+      for (let i = 16; i < 64; i++) {
+        const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+        const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+      }
+      let [a, b, c, d, e, f, g, h] = H;
+      for (let i = 0; i < 64; i++) {
+        const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+        const ch = (e & f) ^ (~e & g);
+        const t1 = (h + S1 + ch + K[i] + w[i]) | 0;
+        const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+        const maj = (a & b) ^ (a & c) ^ (b & c);
+        const t2 = (S0 + maj) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+      H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+    }
+    return H.map(v => (v >>> 0).toString(16).padStart(8, '0')).join('');
+  }
+
+  function applyUnlockedBranding() {
+    document.title = UNLOCKED_TITLE;
+    const icon = document.getElementById('site-favicon');
+    if (icon) icon.setAttribute('href', UNLOCKED_ICON);
+  }
+
+  function unlockSite(immediate) {
+    const gate = document.getElementById('site-gate');
+    document.documentElement.classList.remove('site-locked');
+    applyUnlockedBranding();
+    if (!gate) return;
+    if (immediate) {
+      gate.hidden = true;
+      return;
+    }
+    gate.classList.add('is-leaving');
+    setTimeout(() => {
+      gate.hidden = true;
+    }, 220);
+  }
+
+  function isSessionUnlocked() {
+    try {
+      return sessionStorage.getItem(SESSION_KEY) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  function saveSessionUnlocked() {
+    try {
+      sessionStorage.setItem(SESSION_KEY, '1');
+    } catch {}
+  }
+
+  const gate = document.getElementById('site-gate');
+  if (!gate) return;
+
+  if (isSessionUnlocked()) {
+    unlockSite(true);
+    return;
+  }
+
+  const form = document.getElementById('site-gate-form');
+  const input = document.getElementById('site-gate-input');
+  const error = document.getElementById('site-gate-error');
+  const toggleBtn = document.getElementById('site-gate-toggle');
+  const card = document.getElementById('site-gate-card');
+  const submitBtn = document.getElementById('site-gate-submit');
+
+  if (input) {
+    setTimeout(() => {
+      try { input.focus(); } catch {}
+    }, 60);
+    input.addEventListener('input', () => {
+      if (error && error.textContent) error.textContent = '';
+      if (input.classList.contains('is-error')) input.classList.remove('is-error');
+    });
+  }
+
+  if (toggleBtn && input) {
+    toggleBtn.addEventListener('click', () => {
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      toggleBtn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      toggleBtn.classList.toggle('is-showing', show);
+      input.focus();
+    });
+  }
+
+  let checking = false;
+  if (form && input) {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (checking) return;
+      const val = input.value;
+      if (!val) {
+        if (error) error.textContent = 'Please enter the password.';
+        input.classList.add('is-error');
+        input.focus();
+        return;
+      }
+      checking = true;
+      if (submitBtn) submitBtn.disabled = true;
+      try {
+        const digest = await sha256Hex(GATE_SALT + val);
+        if (digest === GATE_HASH) {
+          saveSessionUnlocked();
+          input.value = '';
+          unlockSite(false);
+        } else {
+          if (error) error.textContent = 'Incorrect password. Please try again.';
+          input.classList.add('is-error');
+          if (card) {
+            card.classList.remove('is-shake');
+            void card.offsetWidth;
+            card.classList.add('is-shake');
+          }
+          input.select();
+        }
+      } finally {
+        checking = false;
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    });
+  }
+})();
+
+</script>
+
   <!-- Profile Selection Gate -->
   <div class="profile-gate" id="profile-gate" role="dialog" aria-modal="true" aria-labelledby="profile-gate-title">
     <button class="icon-btn theme-toggle gate-theme-btn" id="gate-theme-toggle" type="button" title="Toggle light/dark mode" aria-label="Toggle light and dark theme">
@@ -18884,54 +19207,7 @@ window.DEX_FIREBASE_CONFIG = {
           </div>`;
       }).join('');
 
-      const playerSlotsHtml = Array.from({ length: stage.size }, (_, i) => {
-        const baseId = draft.ids[i];
-        if (!baseId) {
-          return `
-            <button class="adv-player-slot is-empty" type="button" data-focus-picker="1">
-              <span class="adv-empty-plus">+</span>
-              <span class="adv-empty-label">Slot ${i + 1}</span>
-              <span class="adv-empty-sub">Tap to pick</span>
-            </button>`;
-        }
-        const p = playerTeam[i];
-        const baseP = byId.get(baseId);
-        const megaOpts = advMgr.getMegaOptionsFor(baseId);
-        const activeMegaId = p.isMega ? p.megaFormId : null;
-        const bstDelta = p.isMega ? (getBST(p) - getBST(baseP)) : 0;
-
-        let megaControlHtml = '';
-        if (megaOpts.length === 1) {
-          const f = megaOpts[0];
-          megaControlHtml = `<button class="party-mega-btn${activeMegaId === f.id ? ' is-active' : ''}" type="button" data-adv-mega="${f.id}">✦ ${activeMegaId === f.id ? 'Mega Active' : 'Mega Evolve'}</button>`;
-        } else if (megaOpts.length > 1) {
-          megaControlHtml = `
-            <div class="party-mega-multi">
-              ${megaOpts.map(f => {
-                const shortLbl = f.n.replace(/^Mega\s+/i, '').replace(new RegExp(`^${baseP.n}\\s*`, 'i'), '').trim() || 'Mega';
-                return `<button class="party-mega-btn is-sm${activeMegaId === f.id ? ' is-active' : ''}" type="button" data-adv-mega="${f.id}">✦ ${escapeHtml(shortLbl)}</button>`;
-              }).join('')}
-            </div>`;
-        }
-
-        return `
-          <div class="adv-player-slot is-filled${p.isMega ? ' is-mega' : ''}" style="--c-tint:${TYPE_COLORS[p.t[0]] || '#888'}">
-            <span class="adv-slot-index">${i === 0 ? 'LEAD' : `#${i + 1}`}</span>
-            ${p.isMega ? `<span class="adv-mega-badge">✦ MEGA</span>` : ''}
-            <img src="${artworkUrl(p.artId || p.id)}" alt="${escapeHtml(p.n)}" loading="lazy" />
-            <strong>${escapeHtml(p.n)}</strong>
-            <div class="type-list">${typeBadgesHtml(p.t)}</div>
-            <span class="adv-slot-stats">BST ${getBST(p)}${bstDelta > 0 ? ` <em class="mega-delta">(+${bstDelta})</em>` : ''} · SPE ${p.s[5]}</span>
-            ${megaControlHtml}
-            <div class="adv-slot-actions">
-              <div class="mini-icon-group">
-                ${i > 0 ? `<button class="mini-action-btn" data-adv-move="${i},-1" type="button" title="Move left">←</button>` : ''}
-                ${i < draft.ids.length - 1 ? `<button class="mini-action-btn" data-adv-move="${i},1" type="button" title="Move right">→</button>` : ''}
-              </div>
-              <button class="mini-action-btn is-danger" data-adv-remove="${i}" type="button">×</button>
-            </div>
-          </div>`;
-      }).join('');
+      const playerSlotsHtml = buildPlayerSlotsMarkup(stage, draft, playerTeam);
 
       const fullList = getFilteredPickerList(stage, visibleEnemyTeam);
       const shownList = fullList.slice(0, ui.pickerLimit);
@@ -19016,14 +19292,14 @@ window.DEX_FIREBASE_CONFIG = {
             </div>
             <div class="adv-builder-tools">
               <button class="btn btn-secondary btn-sm" id="adv-import-party" type="button">Import My Party</button>
-              ${draft.ids.length ? `<button class="btn btn-ghost btn-sm" id="adv-clear-team" type="button">Clear</button>` : ''}
+              <button class="btn btn-ghost btn-sm" id="adv-clear-team" type="button"${draft.ids.length ? '' : ' disabled'}>Clear</button>
             </div>
           </div>
 
-          <div class="adv-team-grid size-${stage.size}">${playerSlotsHtml}</div>
+          <div class="adv-team-grid size-${stage.size}" id="adv-player-slots-grid">${playerSlotsHtml}</div>
 
           <div class="adv-launch-bar">
-            <div class="adv-launch-stats">
+            <div class="adv-launch-stats" id="adv-launch-stats">
               <span class="adv-count-chip${isFull ? ' is-ready' : ''}">${draft.ids.length} / ${stage.size} Pokémon</span>
               <span>Your BST: <strong>${playerBst.toLocaleString()}</strong>${bstCompareText}</span>
               <span>Coverage: <strong>${playerCov} types</strong></span>
@@ -19047,8 +19323,8 @@ window.DEX_FIREBASE_CONFIG = {
                 <option value="id-asc"${ui.pickerSort === 'id-asc' ? ' selected' : ''}>Sort: Pokédex #</option>
               </select>
             </div>
-            <div class="adv-picker-grid">${pickerCardsHtml}</div>
-            ${fullList.length > shownList.length ? `<div class="adv-picker-more"><button class="btn btn-ghost btn-sm" id="adv-picker-more-btn" type="button">Show more (${fullList.length - shownList.length} remaining)</button></div>` : ''}
+            <div class="adv-picker-grid" id="adv-picker-grid">${pickerCardsHtml}</div>
+            <div class="adv-picker-more" id="adv-picker-more-wrap"${fullList.length > shownList.length ? '' : ' hidden'}>${fullList.length > shownList.length ? `<button class="btn btn-ghost btn-sm" id="adv-picker-more-btn" type="button">Show more (${fullList.length - shownList.length} remaining)</button>` : ''}</div>
           </div>
         </section>
       `;
@@ -19154,7 +19430,160 @@ window.DEX_FIREBASE_CONFIG = {
       host.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
-    function bindStageEvents(stage, draft) {
+    function buildPlayerSlotsMarkup(stage, curDraft, curPlayerTeam) {
+      return Array.from({ length: stage.size }, (_, i) => {
+        const baseId = curDraft.ids[i];
+        if (!baseId) {
+          return `
+            <button class="adv-player-slot is-empty" type="button" data-focus-picker="1">
+              <span class="adv-empty-plus">+</span>
+              <span class="adv-empty-label">Slot ${i + 1}</span>
+              <span class="adv-empty-sub">Tap to pick</span>
+            </button>`;
+        }
+        const p = curPlayerTeam[i];
+        const baseP = byId.get(baseId);
+        const megaOpts = advMgr.getMegaOptionsFor(baseId);
+        const activeMegaId = p.isMega ? p.megaFormId : null;
+        const bstDelta = p.isMega ? (getBST(p) - getBST(baseP)) : 0;
+
+        let megaControlHtml = '';
+        if (megaOpts.length === 1) {
+          const f = megaOpts[0];
+          megaControlHtml = `<button class="party-mega-btn${activeMegaId === f.id ? ' is-active' : ''}" type="button" data-adv-mega="${f.id}">✦ ${activeMegaId === f.id ? 'Mega Active' : 'Mega Evolve'}</button>`;
+        } else if (megaOpts.length > 1) {
+          megaControlHtml = `
+            <div class="party-mega-multi">
+              ${megaOpts.map(f => {
+                const shortLbl = f.n.replace(/^Mega\s+/i, '').replace(new RegExp(`^${baseP.n}\\s*`, 'i'), '').trim() || 'Mega';
+                return `<button class="party-mega-btn is-sm${activeMegaId === f.id ? ' is-active' : ''}" type="button" data-adv-mega="${f.id}">✦ ${escapeHtml(shortLbl)}</button>`;
+              }).join('')}
+            </div>`;
+        }
+
+        return `
+          <div class="adv-player-slot is-filled${p.isMega ? ' is-mega' : ''}" style="--c-tint:${TYPE_COLORS[p.t[0]] || '#888'}">
+            <span class="adv-slot-index">${i === 0 ? 'LEAD' : `#${i + 1}`}</span>
+            ${p.isMega ? `<span class="adv-mega-badge">✦ MEGA</span>` : ''}
+            <img src="${artworkUrl(p.artId || p.id)}" alt="${escapeHtml(p.n)}" />
+            <strong>${escapeHtml(p.n)}</strong>
+            <div class="type-list">${typeBadgesHtml(p.t)}</div>
+            <span class="adv-slot-stats">BST ${getBST(p)}${bstDelta > 0 ? ` <em class="mega-delta">(+${bstDelta})</em>` : ''} · SPE ${p.s[5]}</span>
+            <div class="adv-slot-mega-wrap">${megaControlHtml}</div>
+            <div class="adv-slot-actions">
+              <div class="mini-icon-group">
+                ${i > 0 ? `<button class="mini-action-btn" data-adv-move="${i},-1" type="button" title="Move left">←</button>` : ''}
+                ${i < curDraft.ids.length - 1 ? `<button class="mini-action-btn" data-adv-move="${i},1" type="button" title="Move right">→</button>` : ''}
+              </div>
+              <button class="mini-action-btn is-danger" data-adv-remove="${i}" type="button">×</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function bindPlayerSlotButtons(stage) {
+      const root = getRoot();
+      if (!root) return;
+      const prof = profileMgr.getProfile();
+      const mode = ui.mode;
+      const grid = root.querySelector('#adv-player-slots-grid');
+      if (!grid) return;
+
+      grid.querySelectorAll('[data-focus-picker]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const inp = root.querySelector('#adv-picker-search');
+          if (inp) { inp.focus(); inp.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+        });
+      });
+
+      grid.querySelectorAll('[data-adv-remove]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const cur = advMgr.getStageTeam(prof.id, stage.stage, mode);
+          const next = cur.ids.slice();
+          next.splice(Number(btn.dataset.advRemove), 1);
+          advMgr.setStageTeam(prof.id, stage.stage, next, cur.megaFormId, mode);
+          patchStageTeamUI(stage);
+        });
+      });
+
+      grid.querySelectorAll('[data-adv-move]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const cur = advMgr.getStageTeam(prof.id, stage.stage, mode);
+          const [iStr, dStr] = btn.dataset.advMove.split(',');
+          const i = Number(iStr), j = i + Number(dStr);
+          const next = cur.ids.slice();
+          if (j < 0 || j >= next.length) return;
+          [next[i], next[j]] = [next[j], next[i]];
+          advMgr.setStageTeam(prof.id, stage.stage, next, cur.megaFormId, mode);
+          patchStageTeamUI(stage);
+        });
+      });
+
+      grid.querySelectorAll('[data-adv-mega]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const cur = advMgr.getStageTeam(prof.id, stage.stage, mode);
+          const fid = Number(btn.dataset.advMega);
+          const nextMega = cur.megaFormId === fid ? null : fid;
+          advMgr.setStageTeam(prof.id, stage.stage, cur.ids, nextMega, mode);
+          patchStageTeamUI(stage);
+        });
+      });
+    }
+
+    function patchStageTeamUI(stage) {
+      const root = getRoot();
+      if (!root) return;
+      const prof = profileMgr.getProfile();
+      const mode = ui.mode;
+      const modeIsExt = mode === 'extreme';
+      const curDraft = advMgr.getStageTeam(prof.id, stage.stage, mode);
+      const curPlayerTeam = advMgr.buildPlayerTeam(prof.id, stage.stage, mode);
+      const enemyTeam = advMgr.buildEnemyTeam(stage.stage, mode);
+      const hasHidden = Math.min(enemyTeam.length, stage.hiddenCount || 0) > 0;
+      const isFull = curDraft.ids.length === stage.size;
+      const playerBst = curPlayerTeam.reduce((s, p) => s + getBST(p), 0);
+      const enemyBst = enemyTeam.reduce((s, p) => s + getBST(p), 0);
+      const playerCov = new Set(curPlayerTeam.flatMap(p => p.t)).size;
+      const bstCompareText = hasHidden
+        ? ''
+        : ` <em class="${playerBst >= enemyBst ? 'is-pos' : 'is-neg'}">(${playerBst >= enemyBst ? '+' : ''}${(playerBst - enemyBst).toLocaleString()} vs enemy)</em>`;
+
+      const grid = root.querySelector('#adv-player-slots-grid');
+      if (grid) {
+        grid.innerHTML = buildPlayerSlotsMarkup(stage, curDraft, curPlayerTeam);
+        bindPlayerSlotButtons(stage);
+      }
+
+      const clearBtn = root.querySelector('#adv-clear-team');
+      if (clearBtn) clearBtn.disabled = curDraft.ids.length === 0;
+
+      const statsEl = root.querySelector('#adv-launch-stats');
+      if (statsEl) {
+        statsEl.innerHTML = `
+          <span class="adv-count-chip${isFull ? ' is-ready' : ''}">${curDraft.ids.length} / ${stage.size} Pokémon</span>
+          <span>Your BST: <strong>${playerBst.toLocaleString()}</strong>${bstCompareText}</span>
+          <span>Coverage: <strong>${playerCov} types</strong></span>`;
+      }
+
+      const startBtn = root.querySelector('#adv-start-battle');
+      if (startBtn) {
+        startBtn.disabled = !isFull;
+        startBtn.textContent = isFull
+          ? `⚔ Battle ${modeIsExt ? 'E' : 'Stage '}${stage.stage}!`
+          : `Pick ${stage.size - curDraft.ids.length} More Pokémon`;
+      }
+
+      // Update checkmarks in picker grid in-place without reloading images or scrolling
+      root.querySelectorAll('[data-adv-add]').forEach(btn => {
+        const id = Number(btn.dataset.advAdd);
+        const added = curDraft.ids.includes(id);
+        btn.classList.toggle('is-added', added);
+        const flag = btn.querySelector('.adv-pick-flag');
+        if (flag) flag.textContent = added ? '✓' : '+';
+      });
+    }
+
+    function bindStageEvents(stage) {
       const root = getRoot();
       const prof = profileMgr.getProfile();
       const mode = ui.mode;
@@ -19163,12 +19592,7 @@ window.DEX_FIREBASE_CONFIG = {
       root.querySelector('#adv-prev-stage')?.addEventListener('click', () => openStage(stage.stage - 1));
       root.querySelector('#adv-next-stage-top')?.addEventListener('click', () => openStage(stage.stage + 1));
 
-      root.querySelectorAll('[data-focus-picker]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const inp = root.querySelector('#adv-picker-search');
-          if (inp) { inp.focus(); inp.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
-        });
-      });
+      bindPlayerSlotButtons(stage);
 
       root.querySelector('#adv-import-party')?.addEventListener('click', () => {
         const myIds = profileMgr.getParty(prof.id).slice(0, stage.size);
@@ -19178,54 +19602,68 @@ window.DEX_FIREBASE_CONFIG = {
         }
         const myMega = profileMgr.getMegaFormId(prof.id);
         advMgr.setStageTeam(prof.id, stage.stage, myIds, myMega, mode);
-        renderStage();
+        patchStageTeamUI(stage);
         showToast(`Imported ${myIds.length} Pokémon from ${prof.name}’s party.`);
       });
 
       root.querySelector('#adv-clear-team')?.addEventListener('click', () => {
         advMgr.setStageTeam(prof.id, stage.stage, [], null, mode);
-        renderStage();
+        patchStageTeamUI(stage);
       });
 
-      root.querySelectorAll('[data-adv-remove]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const next = draft.ids.slice();
-          next.splice(Number(btn.dataset.advRemove), 1);
-          advMgr.setStageTeam(prof.id, stage.stage, next, draft.megaFormId, mode);
-          renderStage();
+      function bindPickerAddButtons(scope) {
+        scope.querySelectorAll('[data-adv-add]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const cur = advMgr.getStageTeam(prof.id, stage.stage, mode);
+            const id = Number(btn.dataset.advAdd);
+            if (cur.ids.includes(id)) { showToast('Already in your stage party.'); return; }
+            if (cur.ids.length >= stage.size) { showToast(`Stage ${stage.stage} allows ${stage.size} Pokémon — remove one first.`); return; }
+            advMgr.setStageTeam(prof.id, stage.stage, [...cur.ids, id], cur.megaFormId, mode);
+            patchStageTeamUI(stage);
+          });
         });
-      });
+      }
 
-      root.querySelectorAll('[data-adv-move]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const [iStr, dStr] = btn.dataset.advMove.split(',');
-          const i = Number(iStr), j = i + Number(dStr);
-          const next = draft.ids.slice();
-          if (j < 0 || j >= next.length) return;
-          [next[i], next[j]] = [next[j], next[i]];
-          advMgr.setStageTeam(prof.id, stage.stage, next, draft.megaFormId, mode);
-          renderStage();
-        });
-      });
+      function patchPickerGrid() {
+        const pickerGrid = root.querySelector('#adv-picker-grid');
+        const moreWrap = root.querySelector('#adv-picker-more-wrap');
+        if (!pickerGrid) return;
+        const curDraft = advMgr.getStageTeam(prof.id, stage.stage, mode);
+        const enemyTeam = advMgr.buildEnemyTeam(stage.stage, mode);
+        const hiddenCount = Math.min(enemyTeam.length, stage.hiddenCount || 0);
+        const visibleEnemyTeam = hiddenCount > 0 ? enemyTeam.slice(0, enemyTeam.length - hiddenCount) : enemyTeam;
+        const fullList = getFilteredPickerList(stage, visibleEnemyTeam);
+        const shownList = fullList.slice(0, ui.pickerLimit);
+        pickerGrid.innerHTML = shownList.length
+          ? shownList.map(p => {
+              const inTeam = curDraft.ids.includes(p.id);
+              const hasMega = advMgr.getMegaOptionsFor(p.id).length > 0;
+              return `
+                <button class="adv-pick-card${inTeam ? ' is-added' : ''}" type="button" data-adv-add="${p.id}" style="--c-tint:${TYPE_COLORS[p.t[0]] || '#888'}">
+                  <img src="${miniSpriteUrl(p.id)}" alt="${escapeHtml(p.n)}" loading="lazy" />
+                  <div class="adv-pick-copy">
+                    <span class="adv-pick-name">${escapeHtml(p.n)}${hasMega ? ' <em class="adv-pick-mega">✦</em>' : ''}</span>
+                    <span class="adv-pick-meta">${p.t.map(capitalize).join('/')} · BST ${getBST(p)} · SPE ${p.s[5]}</span>
+                  </div>
+                  <span class="adv-pick-flag">${inTeam ? '✓' : '+'}</span>
+                </button>`;
+            }).join('')
+          : `<div class="adv-picker-empty">No Pokémon match your search.</div>`;
+        bindPickerAddButtons(pickerGrid);
+        if (moreWrap) {
+          const remaining = fullList.length - shownList.length;
+          if (remaining > 0) {
+            moreWrap.hidden = false;
+            moreWrap.innerHTML = `<button class="btn btn-ghost btn-sm" id="adv-picker-more-btn" type="button">Show more (${remaining} remaining)</button>`;
+            moreWrap.querySelector('#adv-picker-more-btn')?.addEventListener('click', () => { ui.pickerLimit += 40; patchPickerGrid(); });
+          } else {
+            moreWrap.hidden = true;
+            moreWrap.innerHTML = '';
+          }
+        }
+      }
 
-      root.querySelectorAll('[data-adv-mega]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const fid = Number(btn.dataset.advMega);
-          const nextMega = draft.megaFormId === fid ? null : fid;
-          advMgr.setStageTeam(prof.id, stage.stage, draft.ids, nextMega, mode);
-          renderStage();
-        });
-      });
-
-      root.querySelectorAll('[data-adv-add]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const id = Number(btn.dataset.advAdd);
-          if (draft.ids.includes(id)) { showToast('Already in your stage party.'); return; }
-          if (draft.ids.length >= stage.size) { showToast(`Stage ${stage.stage} allows ${stage.size} Pokémon — remove one first.`); return; }
-          advMgr.setStageTeam(prof.id, stage.stage, [...draft.ids, id], draft.megaFormId, mode);
-          renderStage();
-        });
-      });
+      bindPickerAddButtons(root);
 
       const searchInput = root.querySelector('#adv-picker-search');
       if (searchInput) {
@@ -19235,16 +19673,13 @@ window.DEX_FIREBASE_CONFIG = {
           ui.pickerLimit = 32;
           clearTimeout(timer);
           timer = setTimeout(() => {
-            const pos = searchInput.selectionStart;
-            renderStage();
-            const again = document.getElementById('adv-picker-search');
-            if (again) { again.focus(); try { again.setSelectionRange(pos, pos); } catch {} }
-          }, 120);
+            patchPickerGrid();
+          }, 100);
         });
       }
-      root.querySelector('#adv-picker-type')?.addEventListener('change', (e) => { ui.pickerType = e.target.value; ui.pickerLimit = 32; renderStage(); });
-      root.querySelector('#adv-picker-sort')?.addEventListener('change', (e) => { ui.pickerSort = e.target.value; ui.pickerLimit = 32; renderStage(); });
-      root.querySelector('#adv-picker-more-btn')?.addEventListener('click', () => { ui.pickerLimit += 40; renderStage(); });
+      root.querySelector('#adv-picker-type')?.addEventListener('change', (e) => { ui.pickerType = e.target.value; ui.pickerLimit = 32; patchPickerGrid(); });
+      root.querySelector('#adv-picker-sort')?.addEventListener('change', (e) => { ui.pickerSort = e.target.value; ui.pickerLimit = 32; patchPickerGrid(); });
+      root.querySelector('#adv-picker-more-btn')?.addEventListener('click', () => { ui.pickerLimit += 40; patchPickerGrid(); });
       root.querySelector('#adv-start-battle')?.addEventListener('click', () => launchInteractiveBattle(stage));
     }
 
@@ -21442,7 +21877,7 @@ window.DEX_FIREBASE_CONFIG = {
         </div>
         <div class="party-hero-actions">
           <button class="btn btn-primary btn-sm" id="party-launch-battle" type="button">⚔ Party Battle</button>
-          ${party.length ? `<button class="btn btn-ghost btn-sm" id="party-clear-btn" type="button">Clear Party</button>` : ''}
+          <button class="btn btn-ghost btn-sm" id="party-clear-btn" type="button"${party.length ? '' : ' disabled'}>Clear Party</button>
         </div>
       </div>
 

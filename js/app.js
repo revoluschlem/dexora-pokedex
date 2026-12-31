@@ -1879,7 +1879,7 @@
         </div>
         <div class="party-hero-actions">
           <button class="btn btn-primary btn-sm" id="party-launch-battle" type="button">⚔ Party Battle</button>
-          ${party.length ? `<button class="btn btn-ghost btn-sm" id="party-clear-btn" type="button">Clear Party</button>` : ''}
+          <button class="btn btn-ghost btn-sm" id="party-clear-btn" type="button"${party.length ? '' : ' disabled'}>Clear Party</button>
         </div>
       </div>
 

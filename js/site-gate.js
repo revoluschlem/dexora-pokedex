@@ -5,11 +5,11 @@
    ============================================================================ */
 
 (function () {
-  const SESSION_KEY = 'site-access-granted-v1';
+  const SESSION_KEY = 'site-access-granted-v2';
   const GATE_SALT = 'dexora-site-gate-v1:';
-  const GATE_HASH = 'b50bd4b9f7cfc3d63a20d2da3542a40dbfcc1489baee309ae394fc13162e4418';
+  const GATE_HASH = 'da82820b3da275ac316fecede2d557db6918f56e95533014395330cb45e6e572';
 
-  const UNLOCKED_TITLE = 'Dexora — Interactive National Pokédex (All 1,025 Pokémon)';
+  const UNLOCKED_TITLE = 'SchlemDex — National Pokédex';
   const UNLOCKED_ICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Ccircle cx='18' cy='18' r='16' fill='%23fff' stroke='%2314161a' stroke-width='2.4'/%3E%3Cpath d='M2 18a16 16 0 0 1 32 0H2Z' fill='%23c83b2e'/%3E%3Cpath d='M2 18h32' stroke='%2314161a' stroke-width='2.4'/%3E%3Ccircle cx='18' cy='18' r='5.5' fill='%23fff' stroke='%2314161a' stroke-width='2.4'/%3E%3Ccircle cx='18' cy='18' r='2.2' fill='%2314161a'/%3E%3C/svg%3E";
 
   async function sha256Hex(str) {

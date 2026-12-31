@@ -1066,54 +1066,7 @@
           </div>`;
       }).join('');
 
-      const playerSlotsHtml = Array.from({ length: stage.size }, (_, i) => {
-        const baseId = draft.ids[i];
-        if (!baseId) {
-          return `
-            <button class="adv-player-slot is-empty" type="button" data-focus-picker="1">
-              <span class="adv-empty-plus">+</span>
-              <span class="adv-empty-label">Slot ${i + 1}</span>
-              <span class="adv-empty-sub">Tap to pick</span>
-            </button>`;
-        }
-        const p = playerTeam[i];
-        const baseP = byId.get(baseId);
-        const megaOpts = advMgr.getMegaOptionsFor(baseId);
-        const activeMegaId = p.isMega ? p.megaFormId : null;
-        const bstDelta = p.isMega ? (getBST(p) - getBST(baseP)) : 0;
-
-        let megaControlHtml = '';
-        if (megaOpts.length === 1) {
-          const f = megaOpts[0];
-          megaControlHtml = `<button class="party-mega-btn${activeMegaId === f.id ? ' is-active' : ''}" type="button" data-adv-mega="${f.id}">✦ ${activeMegaId === f.id ? 'Mega Active' : 'Mega Evolve'}</button>`;
-        } else if (megaOpts.length > 1) {
-          megaControlHtml = `
-            <div class="party-mega-multi">
-              ${megaOpts.map(f => {
-                const shortLbl = f.n.replace(/^Mega\s+/i, '').replace(new RegExp(`^${baseP.n}\\s*`, 'i'), '').trim() || 'Mega';
-                return `<button class="party-mega-btn is-sm${activeMegaId === f.id ? ' is-active' : ''}" type="button" data-adv-mega="${f.id}">✦ ${escapeHtml(shortLbl)}</button>`;
-              }).join('')}
-            </div>`;
-        }
-
-        return `
-          <div class="adv-player-slot is-filled${p.isMega ? ' is-mega' : ''}" style="--c-tint:${TYPE_COLORS[p.t[0]] || '#888'}">
-            <span class="adv-slot-index">${i === 0 ? 'LEAD' : `#${i + 1}`}</span>
-            ${p.isMega ? `<span class="adv-mega-badge">✦ MEGA</span>` : ''}
-            <img src="${artworkUrl(p.artId || p.id)}" alt="${escapeHtml(p.n)}" loading="lazy" />
-            <strong>${escapeHtml(p.n)}</strong>
-            <div class="type-list">${typeBadgesHtml(p.t)}</div>
-            <span class="adv-slot-stats">BST ${getBST(p)}${bstDelta > 0 ? ` <em class="mega-delta">(+${bstDelta})</em>` : ''} · SPE ${p.s[5]}</span>
-            ${megaControlHtml}
-            <div class="adv-slot-actions">
-              <div class="mini-icon-group">
-                ${i > 0 ? `<button class="mini-action-btn" data-adv-move="${i},-1" type="button" title="Move left">←</button>` : ''}
-                ${i < draft.ids.length - 1 ? `<button class="mini-action-btn" data-adv-move="${i},1" type="button" title="Move right">→</button>` : ''}
-              </div>
-              <button class="mini-action-btn is-danger" data-adv-remove="${i}" type="button">×</button>
-            </div>
-          </div>`;
-      }).join('');
+      const playerSlotsHtml = buildPlayerSlotsMarkup(stage, draft, playerTeam);
 
       const fullList = getFilteredPickerList(stage, visibleEnemyTeam);
       const shownList = fullList.slice(0, ui.pickerLimit);
@@ -1198,14 +1151,14 @@
             </div>
             <div class="adv-builder-tools">
               <button class="btn btn-secondary btn-sm" id="adv-import-party" type="button">Import My Party</button>
-              ${draft.ids.length ? `<button class="btn btn-ghost btn-sm" id="adv-clear-team" type="button">Clear</button>` : ''}
+              <button class="btn btn-ghost btn-sm" id="adv-clear-team" type="button"${draft.ids.length ? '' : ' disabled'}>Clear</button>
             </div>
           </div>
 
-          <div class="adv-team-grid size-${stage.size}">${playerSlotsHtml}</div>
+          <div class="adv-team-grid size-${stage.size}" id="adv-player-slots-grid">${playerSlotsHtml}</div>
 
           <div class="adv-launch-bar">
-            <div class="adv-launch-stats">
+            <div class="adv-launch-stats" id="adv-launch-stats">
               <span class="adv-count-chip${isFull ? ' is-ready' : ''}">${draft.ids.length} / ${stage.size} Pokémon</span>
               <span>Your BST: <strong>${playerBst.toLocaleString()}</strong>${bstCompareText}</span>
               <span>Coverage: <strong>${playerCov} types</strong></span>
@@ -1229,8 +1182,8 @@
                 <option value="id-asc"${ui.pickerSort === 'id-asc' ? ' selected' : ''}>Sort: Pokédex #</option>
               </select>
             </div>
-            <div class="adv-picker-grid">${pickerCardsHtml}</div>
-            ${fullList.length > shownList.length ? `<div class="adv-picker-more"><button class="btn btn-ghost btn-sm" id="adv-picker-more-btn" type="button">Show more (${fullList.length - shownList.length} remaining)</button></div>` : ''}
+            <div class="adv-picker-grid" id="adv-picker-grid">${pickerCardsHtml}</div>
+            <div class="adv-picker-more" id="adv-picker-more-wrap"${fullList.length > shownList.length ? '' : ' hidden'}>${fullList.length > shownList.length ? `<button class="btn btn-ghost btn-sm" id="adv-picker-more-btn" type="button">Show more (${fullList.length - shownList.length} remaining)</button>` : ''}</div>
           </div>
         </section>
       `;
@@ -1336,7 +1289,160 @@
       host.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
-    function bindStageEvents(stage, draft) {
+    function buildPlayerSlotsMarkup(stage, curDraft, curPlayerTeam) {
+      return Array.from({ length: stage.size }, (_, i) => {
+        const baseId = curDraft.ids[i];
+        if (!baseId) {
+          return `
+            <button class="adv-player-slot is-empty" type="button" data-focus-picker="1">
+              <span class="adv-empty-plus">+</span>
+              <span class="adv-empty-label">Slot ${i + 1}</span>
+              <span class="adv-empty-sub">Tap to pick</span>
+            </button>`;
+        }
+        const p = curPlayerTeam[i];
+        const baseP = byId.get(baseId);
+        const megaOpts = advMgr.getMegaOptionsFor(baseId);
+        const activeMegaId = p.isMega ? p.megaFormId : null;
+        const bstDelta = p.isMega ? (getBST(p) - getBST(baseP)) : 0;
+
+        let megaControlHtml = '';
+        if (megaOpts.length === 1) {
+          const f = megaOpts[0];
+          megaControlHtml = `<button class="party-mega-btn${activeMegaId === f.id ? ' is-active' : ''}" type="button" data-adv-mega="${f.id}">✦ ${activeMegaId === f.id ? 'Mega Active' : 'Mega Evolve'}</button>`;
+        } else if (megaOpts.length > 1) {
+          megaControlHtml = `
+            <div class="party-mega-multi">
+              ${megaOpts.map(f => {
+                const shortLbl = f.n.replace(/^Mega\s+/i, '').replace(new RegExp(`^${baseP.n}\\s*`, 'i'), '').trim() || 'Mega';
+                return `<button class="party-mega-btn is-sm${activeMegaId === f.id ? ' is-active' : ''}" type="button" data-adv-mega="${f.id}">✦ ${escapeHtml(shortLbl)}</button>`;
+              }).join('')}
+            </div>`;
+        }
+
+        return `
+          <div class="adv-player-slot is-filled${p.isMega ? ' is-mega' : ''}" style="--c-tint:${TYPE_COLORS[p.t[0]] || '#888'}">
+            <span class="adv-slot-index">${i === 0 ? 'LEAD' : `#${i + 1}`}</span>
+            ${p.isMega ? `<span class="adv-mega-badge">✦ MEGA</span>` : ''}
+            <img src="${artworkUrl(p.artId || p.id)}" alt="${escapeHtml(p.n)}" />
+            <strong>${escapeHtml(p.n)}</strong>
+            <div class="type-list">${typeBadgesHtml(p.t)}</div>
+            <span class="adv-slot-stats">BST ${getBST(p)}${bstDelta > 0 ? ` <em class="mega-delta">(+${bstDelta})</em>` : ''} · SPE ${p.s[5]}</span>
+            <div class="adv-slot-mega-wrap">${megaControlHtml}</div>
+            <div class="adv-slot-actions">
+              <div class="mini-icon-group">
+                ${i > 0 ? `<button class="mini-action-btn" data-adv-move="${i},-1" type="button" title="Move left">←</button>` : ''}
+                ${i < curDraft.ids.length - 1 ? `<button class="mini-action-btn" data-adv-move="${i},1" type="button" title="Move right">→</button>` : ''}
+              </div>
+              <button class="mini-action-btn is-danger" data-adv-remove="${i}" type="button">×</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function bindPlayerSlotButtons(stage) {
+      const root = getRoot();
+      if (!root) return;
+      const prof = profileMgr.getProfile();
+      const mode = ui.mode;
+      const grid = root.querySelector('#adv-player-slots-grid');
+      if (!grid) return;
+
+      grid.querySelectorAll('[data-focus-picker]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const inp = root.querySelector('#adv-picker-search');
+          if (inp) { inp.focus(); inp.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+        });
+      });
+
+      grid.querySelectorAll('[data-adv-remove]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const cur = advMgr.getStageTeam(prof.id, stage.stage, mode);
+          const next = cur.ids.slice();
+          next.splice(Number(btn.dataset.advRemove), 1);
+          advMgr.setStageTeam(prof.id, stage.stage, next, cur.megaFormId, mode);
+          patchStageTeamUI(stage);
+        });
+      });
+
+      grid.querySelectorAll('[data-adv-move]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const cur = advMgr.getStageTeam(prof.id, stage.stage, mode);
+          const [iStr, dStr] = btn.dataset.advMove.split(',');
+          const i = Number(iStr), j = i + Number(dStr);
+          const next = cur.ids.slice();
+          if (j < 0 || j >= next.length) return;
+          [next[i], next[j]] = [next[j], next[i]];
+          advMgr.setStageTeam(prof.id, stage.stage, next, cur.megaFormId, mode);
+          patchStageTeamUI(stage);
+        });
+      });
+
+      grid.querySelectorAll('[data-adv-mega]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const cur = advMgr.getStageTeam(prof.id, stage.stage, mode);
+          const fid = Number(btn.dataset.advMega);
+          const nextMega = cur.megaFormId === fid ? null : fid;
+          advMgr.setStageTeam(prof.id, stage.stage, cur.ids, nextMega, mode);
+          patchStageTeamUI(stage);
+        });
+      });
+    }
+
+    function patchStageTeamUI(stage) {
+      const root = getRoot();
+      if (!root) return;
+      const prof = profileMgr.getProfile();
+      const mode = ui.mode;
+      const modeIsExt = mode === 'extreme';
+      const curDraft = advMgr.getStageTeam(prof.id, stage.stage, mode);
+      const curPlayerTeam = advMgr.buildPlayerTeam(prof.id, stage.stage, mode);
+      const enemyTeam = advMgr.buildEnemyTeam(stage.stage, mode);
+      const hasHidden = Math.min(enemyTeam.length, stage.hiddenCount || 0) > 0;
+      const isFull = curDraft.ids.length === stage.size;
+      const playerBst = curPlayerTeam.reduce((s, p) => s + getBST(p), 0);
+      const enemyBst = enemyTeam.reduce((s, p) => s + getBST(p), 0);
+      const playerCov = new Set(curPlayerTeam.flatMap(p => p.t)).size;
+      const bstCompareText = hasHidden
+        ? ''
+        : ` <em class="${playerBst >= enemyBst ? 'is-pos' : 'is-neg'}">(${playerBst >= enemyBst ? '+' : ''}${(playerBst - enemyBst).toLocaleString()} vs enemy)</em>`;
+
+      const grid = root.querySelector('#adv-player-slots-grid');
+      if (grid) {
+        grid.innerHTML = buildPlayerSlotsMarkup(stage, curDraft, curPlayerTeam);
+        bindPlayerSlotButtons(stage);
+      }
+
+      const clearBtn = root.querySelector('#adv-clear-team');
+      if (clearBtn) clearBtn.disabled = curDraft.ids.length === 0;
+
+      const statsEl = root.querySelector('#adv-launch-stats');
+      if (statsEl) {
+        statsEl.innerHTML = `
+          <span class="adv-count-chip${isFull ? ' is-ready' : ''}">${curDraft.ids.length} / ${stage.size} Pokémon</span>
+          <span>Your BST: <strong>${playerBst.toLocaleString()}</strong>${bstCompareText}</span>
+          <span>Coverage: <strong>${playerCov} types</strong></span>`;
+      }
+
+      const startBtn = root.querySelector('#adv-start-battle');
+      if (startBtn) {
+        startBtn.disabled = !isFull;
+        startBtn.textContent = isFull
+          ? `⚔ Battle ${modeIsExt ? 'E' : 'Stage '}${stage.stage}!`
+          : `Pick ${stage.size - curDraft.ids.length} More Pokémon`;
+      }
+
+      // Update checkmarks in picker grid in-place without reloading images or scrolling
+      root.querySelectorAll('[data-adv-add]').forEach(btn => {
+        const id = Number(btn.dataset.advAdd);
+        const added = curDraft.ids.includes(id);
+        btn.classList.toggle('is-added', added);
+        const flag = btn.querySelector('.adv-pick-flag');
+        if (flag) flag.textContent = added ? '✓' : '+';
+      });
+    }
+
+    function bindStageEvents(stage) {
       const root = getRoot();
       const prof = profileMgr.getProfile();
       const mode = ui.mode;
@@ -1345,12 +1451,7 @@
       root.querySelector('#adv-prev-stage')?.addEventListener('click', () => openStage(stage.stage - 1));
       root.querySelector('#adv-next-stage-top')?.addEventListener('click', () => openStage(stage.stage + 1));
 
-      root.querySelectorAll('[data-focus-picker]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const inp = root.querySelector('#adv-picker-search');
-          if (inp) { inp.focus(); inp.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
-        });
-      });
+      bindPlayerSlotButtons(stage);
 
       root.querySelector('#adv-import-party')?.addEventListener('click', () => {
         const myIds = profileMgr.getParty(prof.id).slice(0, stage.size);
@@ -1360,54 +1461,68 @@
         }
         const myMega = profileMgr.getMegaFormId(prof.id);
         advMgr.setStageTeam(prof.id, stage.stage, myIds, myMega, mode);
-        renderStage();
+        patchStageTeamUI(stage);
         showToast(`Imported ${myIds.length} Pokémon from ${prof.name}’s party.`);
       });
 
       root.querySelector('#adv-clear-team')?.addEventListener('click', () => {
         advMgr.setStageTeam(prof.id, stage.stage, [], null, mode);
-        renderStage();
+        patchStageTeamUI(stage);
       });
 
-      root.querySelectorAll('[data-adv-remove]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const next = draft.ids.slice();
-          next.splice(Number(btn.dataset.advRemove), 1);
-          advMgr.setStageTeam(prof.id, stage.stage, next, draft.megaFormId, mode);
-          renderStage();
+      function bindPickerAddButtons(scope) {
+        scope.querySelectorAll('[data-adv-add]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const cur = advMgr.getStageTeam(prof.id, stage.stage, mode);
+            const id = Number(btn.dataset.advAdd);
+            if (cur.ids.includes(id)) { showToast('Already in your stage party.'); return; }
+            if (cur.ids.length >= stage.size) { showToast(`Stage ${stage.stage} allows ${stage.size} Pokémon — remove one first.`); return; }
+            advMgr.setStageTeam(prof.id, stage.stage, [...cur.ids, id], cur.megaFormId, mode);
+            patchStageTeamUI(stage);
+          });
         });
-      });
+      }
 
-      root.querySelectorAll('[data-adv-move]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const [iStr, dStr] = btn.dataset.advMove.split(',');
-          const i = Number(iStr), j = i + Number(dStr);
-          const next = draft.ids.slice();
-          if (j < 0 || j >= next.length) return;
-          [next[i], next[j]] = [next[j], next[i]];
-          advMgr.setStageTeam(prof.id, stage.stage, next, draft.megaFormId, mode);
-          renderStage();
-        });
-      });
+      function patchPickerGrid() {
+        const pickerGrid = root.querySelector('#adv-picker-grid');
+        const moreWrap = root.querySelector('#adv-picker-more-wrap');
+        if (!pickerGrid) return;
+        const curDraft = advMgr.getStageTeam(prof.id, stage.stage, mode);
+        const enemyTeam = advMgr.buildEnemyTeam(stage.stage, mode);
+        const hiddenCount = Math.min(enemyTeam.length, stage.hiddenCount || 0);
+        const visibleEnemyTeam = hiddenCount > 0 ? enemyTeam.slice(0, enemyTeam.length - hiddenCount) : enemyTeam;
+        const fullList = getFilteredPickerList(stage, visibleEnemyTeam);
+        const shownList = fullList.slice(0, ui.pickerLimit);
+        pickerGrid.innerHTML = shownList.length
+          ? shownList.map(p => {
+              const inTeam = curDraft.ids.includes(p.id);
+              const hasMega = advMgr.getMegaOptionsFor(p.id).length > 0;
+              return `
+                <button class="adv-pick-card${inTeam ? ' is-added' : ''}" type="button" data-adv-add="${p.id}" style="--c-tint:${TYPE_COLORS[p.t[0]] || '#888'}">
+                  <img src="${miniSpriteUrl(p.id)}" alt="${escapeHtml(p.n)}" loading="lazy" />
+                  <div class="adv-pick-copy">
+                    <span class="adv-pick-name">${escapeHtml(p.n)}${hasMega ? ' <em class="adv-pick-mega">✦</em>' : ''}</span>
+                    <span class="adv-pick-meta">${p.t.map(capitalize).join('/')} · BST ${getBST(p)} · SPE ${p.s[5]}</span>
+                  </div>
+                  <span class="adv-pick-flag">${inTeam ? '✓' : '+'}</span>
+                </button>`;
+            }).join('')
+          : `<div class="adv-picker-empty">No Pokémon match your search.</div>`;
+        bindPickerAddButtons(pickerGrid);
+        if (moreWrap) {
+          const remaining = fullList.length - shownList.length;
+          if (remaining > 0) {
+            moreWrap.hidden = false;
+            moreWrap.innerHTML = `<button class="btn btn-ghost btn-sm" id="adv-picker-more-btn" type="button">Show more (${remaining} remaining)</button>`;
+            moreWrap.querySelector('#adv-picker-more-btn')?.addEventListener('click', () => { ui.pickerLimit += 40; patchPickerGrid(); });
+          } else {
+            moreWrap.hidden = true;
+            moreWrap.innerHTML = '';
+          }
+        }
+      }
 
-      root.querySelectorAll('[data-adv-mega]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const fid = Number(btn.dataset.advMega);
-          const nextMega = draft.megaFormId === fid ? null : fid;
-          advMgr.setStageTeam(prof.id, stage.stage, draft.ids, nextMega, mode);
-          renderStage();
-        });
-      });
-
-      root.querySelectorAll('[data-adv-add]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const id = Number(btn.dataset.advAdd);
-          if (draft.ids.includes(id)) { showToast('Already in your stage party.'); return; }
-          if (draft.ids.length >= stage.size) { showToast(`Stage ${stage.stage} allows ${stage.size} Pokémon — remove one first.`); return; }
-          advMgr.setStageTeam(prof.id, stage.stage, [...draft.ids, id], draft.megaFormId, mode);
-          renderStage();
-        });
-      });
+      bindPickerAddButtons(root);
 
       const searchInput = root.querySelector('#adv-picker-search');
       if (searchInput) {
@@ -1417,16 +1532,13 @@
           ui.pickerLimit = 32;
           clearTimeout(timer);
           timer = setTimeout(() => {
-            const pos = searchInput.selectionStart;
-            renderStage();
-            const again = document.getElementById('adv-picker-search');
-            if (again) { again.focus(); try { again.setSelectionRange(pos, pos); } catch {} }
-          }, 120);
+            patchPickerGrid();
+          }, 100);
         });
       }
-      root.querySelector('#adv-picker-type')?.addEventListener('change', (e) => { ui.pickerType = e.target.value; ui.pickerLimit = 32; renderStage(); });
-      root.querySelector('#adv-picker-sort')?.addEventListener('change', (e) => { ui.pickerSort = e.target.value; ui.pickerLimit = 32; renderStage(); });
-      root.querySelector('#adv-picker-more-btn')?.addEventListener('click', () => { ui.pickerLimit += 40; renderStage(); });
+      root.querySelector('#adv-picker-type')?.addEventListener('change', (e) => { ui.pickerType = e.target.value; ui.pickerLimit = 32; patchPickerGrid(); });
+      root.querySelector('#adv-picker-sort')?.addEventListener('change', (e) => { ui.pickerSort = e.target.value; ui.pickerLimit = 32; patchPickerGrid(); });
+      root.querySelector('#adv-picker-more-btn')?.addEventListener('click', () => { ui.pickerLimit += 40; patchPickerGrid(); });
       root.querySelector('#adv-start-battle')?.addEventListener('click', () => launchInteractiveBattle(stage));
     }
 
