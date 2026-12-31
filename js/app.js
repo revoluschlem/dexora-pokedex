@@ -76,6 +76,8 @@
   const { PROFILES, PROFILE_ORDER, MAX_PARTY, ProfileManager, verifyPin } = window.DEX_PROFILES;
   const profileMgr = new ProfileManager(DATA);
   const triviaScores = window.DEX_TRIVIA ? new window.DEX_TRIVIA.TriviaScoreManager() : null;
+  const advMgr = window.DEX_ADVENTURE ? new window.DEX_ADVENTURE.AdventureManager(DATA, SPECIAL_FORMS) : null;
+  let advUI = null;
   let cloudSync = null;
   let cloudStatus = { code: 'unconfigured', message: 'Cloud sync pending Firebase setup — saved locally.' };
 
@@ -173,6 +175,11 @@
     }
     if (view === 'trivia') {
       renderTriviaView();
+    }
+    if (view === 'adventure') {
+      if (advUI) advUI.render();
+    } else if (advUI) {
+      advUI.pause();
     }
     if (view === 'battle') {
       ensureBattleInit();
@@ -1406,6 +1413,11 @@
     return `<span class="rematch-badge"><span class="rb-dot" aria-hidden="true"></span>${escapeHtml(text)}</span>`;
   }
 
+  function advCrownHtml(size = 'md') {
+    const svg = window.DEX_ADVENTURE_UI ? window.DEX_ADVENTURE_UI.CROWN_SVG : '★';
+    return `<span class="adv-crown-badge is-${size}" title="Adventure Master — Beat all 100 stages!" aria-label="Adventure Master badge">${svg}</span>`;
+  }
+
   function renderProfileGate() {
     const wrap = $('#profile-cards');
     if (!wrap) return;
@@ -1414,6 +1426,7 @@
       const prof = PROFILES[id];
       const partyIds = profileMgr.getParty(id);
       const isUpdated = !!rematch.updated[id];
+      const advProg = advMgr ? advMgr.getProgress(id) : { highestCleared: 0, completed: false };
       const sprites = Array.from({ length: MAX_PARTY }, (_, i) => {
         const pid = partyIds[i];
         const poke = pid ? BY_ID.get(pid) : null;
@@ -1422,14 +1435,18 @@
           : `<span class="profile-party-pip" aria-hidden="true"></span>`;
       }).join('');
       return `
-        <button class="profile-card${isUpdated ? ' has-update' : ''}" data-profile="${id}" type="button" style="--p-accent:${prof.accent}">
-          <div class="profile-avatar-ring">
+        <button class="profile-card${isUpdated ? ' has-update' : ''}${advProg.completed ? ' is-adv-champion' : ''}" data-profile="${id}" type="button" style="--p-accent:${prof.accent}">
+          <div class="profile-avatar-ring${advProg.completed ? ' is-champion' : ''}">
             <img src="${artworkUrl(prof.avatarId)}" alt="${escapeHtml(prof.avatarName)}" />
+            ${advProg.completed ? advCrownHtml('lg') : ''}
           </div>
           <h2 class="profile-card-name">${escapeHtml(prof.name)}</h2>
           <span class="profile-card-sub">Partner: ${escapeHtml(prof.avatarName)} · ${escapeHtml(prof.tagline)}</span>
           <div class="profile-party-preview">${sprites}</div>
           <span class="profile-count-label">${partyIds.length} / ${MAX_PARTY} Pokémon in party</span>
+          ${advProg.completed
+            ? `<span class="adv-profile-pill is-done">${window.DEX_ADVENTURE_UI ? window.DEX_ADVENTURE_UI.CROWN_SVG : '★'} Adventure Master · 100/100</span>`
+            : (advProg.highestCleared > 0 ? `<span class="adv-profile-pill">Adventure: ${advProg.highestCleared}/100</span>` : '')}
           ${isUpdated ? rematchBadgeHtml('Party updated · Time for a rematch!') : ''}
         </button>`;
     }).join('');
@@ -1450,16 +1467,22 @@
     const prof = profileMgr.getProfile();
     const party = profileMgr.getParty();
     const rematch = profileMgr.getRematchStatus();
+    const advDone = advMgr ? advMgr.isCompleted(prof.id) : false;
     const pill = $('#btn-switch-profile');
     if (pill) {
       pill.style.setProperty('--p-accent', prof.accent);
       pill.classList.toggle('has-update', rematch.anyUpdated);
-      pill.title = rematch.anyUpdated
-        ? 'A party was updated since the last battle — time for a rematch!'
-        : 'Switch trainer profile';
+      pill.classList.toggle('is-adv-champion', advDone);
+      pill.title = advDone
+        ? `${prof.name} · Adventure Master (100/100) — tap to switch profile`
+        : rematch.anyUpdated
+          ? 'A party was updated since the last battle — time for a rematch!'
+          : 'Switch trainer profile';
       $('#active-avatar-img').src = miniSpriteUrl(prof.avatarId);
       $('#active-avatar-img').alt = prof.avatarName;
       $('#active-trainer-name').textContent = prof.name;
+      const advBadge = $('#active-adv-badge');
+      if (advBadge) advBadge.hidden = !advDone;
     }
     $$('.nav-party-badge').forEach(badge => {
       badge.textContent = `${party.length}/${MAX_PARTY}`;
@@ -1486,6 +1509,10 @@
     state.trivia.answers = [];
     state.trivia.lastOutcome = null;
     if (state.view === 'trivia') renderTriviaView();
+    if (advUI) {
+      advUI.resetForProfile();
+      if (state.view === 'adventure') advUI.render();
+    }
     showToast(`Welcome, ${profileMgr.getProfile().name}!`);
   }
 
@@ -1540,6 +1567,8 @@
       els.avatar.src = nextSrc;
     }
     els.avatar.alt = prof.avatarName;
+    const pinAdvBadge = $('#pin-adv-badge');
+    if (pinAdvBadge) pinAdvBadge.hidden = !(advMgr && advMgr.isCompleted(profileId));
     els.title.textContent = `Enter ${prof.name}’s PIN`;
     els.sub.textContent = 'Enter your 4-digit PIN to unlock this profile.';
     clearPinError();
@@ -1902,13 +1931,17 @@
     const rivalsHtml = others.map(r => {
       const rCount = profileMgr.getParty(r.id).length;
       const rUpdated = !!rematch.updated[r.id];
+      const rAdvDone = advMgr ? advMgr.isCompleted(r.id) : false;
       const pips = Array.from({ length: MAX_PARTY }, (_, idx) =>
         `<span class="rival-pip${idx < rCount ? ' is-filled' : ''}" aria-hidden="true"></span>`
       ).join('');
       return `
         <div class="rival-row${rUpdated ? ' has-update' : ''}" style="--p-accent:${r.accent}">
           <div class="rival-row-left">
-            <img class="rival-row-avatar" src="${artworkUrl(r.avatarId)}" alt="${escapeHtml(r.avatarName)}" />
+            <span class="trainer-avatar-wrap">
+              <img class="rival-row-avatar" src="${artworkUrl(r.avatarId)}" alt="${escapeHtml(r.avatarName)}" />
+              ${rAdvDone ? advCrownHtml('mini') : ''}
+            </span>
             <div class="rival-row-info">
               <div class="rival-row-name">
                 <span>${escapeHtml(r.name)}</span>
@@ -1928,11 +1961,13 @@
         </div>`;
     }).join('');
 
+    const selfAdvDone = advMgr ? advMgr.isCompleted(prof.id) : false;
     container.innerHTML = `
       <div class="party-hero" style="--p-accent:${prof.accent}">
         <div class="party-hero-left">
-          <div class="party-avatar-lg">
+          <div class="party-avatar-lg${selfAdvDone ? ' is-champion' : ''}">
             <img src="${artworkUrl(prof.avatarId)}" alt="${escapeHtml(prof.avatarName)}" />
+            ${selfAdvDone ? advCrownHtml('md') : ''}
           </div>
           <div>
             <h1>${escapeHtml(prof.name)}’s Party</h1>
@@ -2246,9 +2281,13 @@
         const isSel = id === selectedId;
         const isDisabled = id === otherId;
         const isUpd = (side === 'left' && isSel && pairRematch.aUpdated) || (side === 'right' && isSel && pairRematch.bUpdated);
+        const pAdvDone = advMgr ? advMgr.isCompleted(id) : false;
         return `
           <button class="pb-trainer-btn${isSel ? ' is-selected' : ''}" data-pb-side="${side}" data-pb-id="${id}" type="button" style="--p-accent:${p.accent}"${isDisabled ? ' disabled' : ''}>
-            <img src="${artworkUrl(p.avatarId)}" alt="${escapeHtml(p.avatarName)}" />
+            <span class="trainer-avatar-wrap">
+              <img src="${artworkUrl(p.avatarId)}" alt="${escapeHtml(p.avatarName)}" />
+              ${pAdvDone ? advCrownHtml('mini') : ''}
+            </span>
             <span class="pb-trainer-btn-text">
               <strong>${escapeHtml(p.name)}</strong>
               <span>${count}/${MAX_PARTY} Pokémon</span>
@@ -3002,6 +3041,26 @@
       });
     }
 
+    if (advMgr && window.DEX_ADVENTURE_UI) {
+      advUI = window.DEX_ADVENTURE_UI.create({
+        data: DATA,
+        byId: BY_ID,
+        specialForms: SPECIAL_FORMS,
+        profileMgr,
+        advMgr,
+        showToast,
+        getBattleDim: () => battleDim,
+        setBattleDim: (dim) => setBattleDim(dim),
+        switchView
+      });
+      advMgr.onChange(() => {
+        syncTrainerChrome();
+        renderProfileGate();
+        if (state.view === 'party') renderPartyView();
+        if (state.view === 'adventure' && advUI && advUI.getScreen() === 'map') advUI.render();
+      });
+    }
+
     if (window.DEX_FIREBASE && window.DEX_FIREBASE.FirestoreSync) {
       cloudSync = new window.DEX_FIREBASE.FirestoreSync(window.DEX_FIREBASE_CONFIG, {
         onRemoteParty: (profileId, pokemonIds, _updatedAt, megaFormId) => {
@@ -3010,6 +3069,9 @@
         },
         onTriviaScores: (remote) => {
           if (triviaScores) triviaScores.mergeRemote(remote);
+        },
+        onAdventureProgress: (profileId, remote) => {
+          if (advMgr) advMgr.applyRemoteProgress(profileId, remote);
         },
         onStatus: (code, message) => {
           cloudStatus = { code, message };
@@ -3023,6 +3085,7 @@
       });
       profileMgr.attachCloudSync(cloudSync);
       if (triviaScores) triviaScores.attachCloudSync(cloudSync);
+      if (advMgr) advMgr.attachCloudSync(cloudSync);
       cloudSync.init();
     }
   }

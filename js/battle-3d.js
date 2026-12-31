@@ -961,6 +961,15 @@
       }
     }
 
+    setArena(arenaId) {
+      if (!arenaId) return;
+      this.arenaChoice = arenaId;
+      if (this.el && this.el.arenaSelect) {
+        this.el.arenaSelect.value = arenaId;
+      }
+      this.applyResolvedArena();
+    }
+
     setLoading(on, text) {
       if (!this.el || !this.el.loading) return;
       if (text && this.el.loadingText) this.el.loadingText.textContent = text;

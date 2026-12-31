@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="dexora-version" content="20261228-battle3d" />
+  <meta name="dexora-version" content="20261231-adventure" />
   <title>Protected</title>
   <link id="site-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='11' width='16' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E" />
 
@@ -39,7 +39,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/styles.css?v=20261228-battle3d" />
+  <link rel="stylesheet" href="css/styles.css?v=20261231-adventure" />
 </head>
 <body>
   <!-- Unbranded Full-Site Password Gate -->
@@ -137,6 +137,10 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/><path d="M5 14l4 4"/><path d="m7 17-3 3"/><path d="m3 19 2 2"/></svg>
           <span>Battles</span>
         </button>
+        <button class="nav-btn" id="nav-adventure" data-view="adventure" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" x2="9" y1="3" y2="18"/><line x1="15" x2="15" y1="6" y2="21"/></svg>
+          <span>Adventure</span>
+        </button>
         <button class="nav-btn" id="nav-trivia" data-view="trivia" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
           <span>Trivia</span>
@@ -150,7 +154,12 @@
           <span class="update-pill-label">Update</span>
         </button>
         <button class="trainer-pill" id="btn-switch-profile" type="button" title="Switch trainer profile">
-          <img id="active-avatar-img" alt="" />
+          <span class="trainer-avatar-wrap">
+            <img id="active-avatar-img" alt="" />
+            <span class="adv-crown-badge is-mini" id="active-adv-badge" hidden title="Adventure Master — Beat all 100 stages!" aria-label="Adventure Master badge">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14v2H5v-2z"/></svg>
+            </span>
+          </span>
           <span id="active-trainer-name">Link</span>
           <span class="trainer-update-dot" aria-hidden="true"></span>
         </button>
@@ -557,7 +566,16 @@
     </section>
 
     <!-- ====================================================================
-         VIEW 4: POKÉMON TRIVIA (Easy / Medium / Hard + Family High Scores)
+         VIEW 4: ADVENTURE MODE (100-Stage Horizontal World Map Campaign)
+         ==================================================================== -->
+    <section id="view-adventure" class="view-panel">
+      <div class="container adventure-section" id="adventure-container">
+        <!-- Populated dynamically by renderAdventureView() -->
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         VIEW 5: POKÉMON TRIVIA (Easy / Medium / Hard / Extreme + High Scores)
          ==================================================================== -->
     <section id="view-trivia" class="view-panel">
       <div class="container trivia-section" id="trivia-container">
@@ -606,6 +624,9 @@
     <div class="modal-dialog compact-dialog pin-dialog" id="pin-dialog">
       <div class="pin-avatar">
         <img id="pin-avatar-img" alt="" decoding="async" />
+        <span class="adv-crown-badge is-md" id="pin-adv-badge" hidden title="Adventure Master — Beat all 100 stages!" aria-label="Adventure Master badge">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14v2H5v-2z"/></svg>
+        </span>
       </div>
       <h3 id="pin-title">Enter PIN</h3>
       <p class="pin-sub" id="pin-sub">Enter your 4-digit PIN to unlock this profile.</p>
@@ -682,6 +703,12 @@
       </span>
       <span class="mobile-tab-label">Battles</span>
     </button>
+    <button class="nav-btn mobile-tab-btn" data-view="adventure" type="button">
+      <span class="mobile-tab-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" x2="9" y1="3" y2="18"/><line x1="15" x2="15" y1="6" y2="21"/></svg>
+      </span>
+      <span class="mobile-tab-label">Adventure</span>
+    </button>
     <button class="nav-btn mobile-tab-btn" data-view="trivia" type="button">
       <span class="mobile-tab-icon">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
@@ -697,15 +724,17 @@
   <script src="js/constants.js?v=20261224-v2"></script>
   <script src="js/region-maps.js?v=20261224-v2"></script>
   <script src="js/firebase-config.js?v=20261224-v2"></script>
-  <script src="js/firebase-sync.js?v=20261227-extreme"></script>
+  <script src="js/firebase-sync.js?v=20261231-adventure"></script>
   <script src="js/profiles.js?v=20261226-mega"></script>
   <script src="js/battle-engine.js?v=20261224-v2"></script>
   <script src="js/move-vfx.js?v=20261224-vfx"></script>
   <script src="js/battle-canvas.js?v=20261224-vfx"></script>
   <script src="js/party-battle.js?v=20261226-mega"></script>
-  <script src="js/battle-3d.js?v=20261228-battle3d"></script>
+  <script src="js/battle-3d.js?v=20261231-adventure"></script>
   <script src="js/trivia.js?v=20261227-extreme"></script>
+  <script src="js/adventure.js?v=20261231-adventure"></script>
+  <script src="js/adventure-ui.js?v=20261231-adventure"></script>
   <script src="js/updater.js?v=20261227-updatebtn"></script>
-  <script src="js/app.js?v=20261228-battle3d"></script>
+  <script src="js/app.js?v=20261231-adventure"></script>
 </body>
 </html>

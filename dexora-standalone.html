@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="dexora-version" content="20261228-battle3d" />
+  <meta name="dexora-version" content="20261231-adventure" />
   <title>Protected</title>
   <link id="site-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='11' width='16' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E" />
 
@@ -39,7 +39,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
 
-  <style>/* css/styles.css */
+  <style>
 /* ============================================================================
    DEXORA — Editorial National Pokédex Design System
    Warm alabaster light mode & deep obsidian dark mode
@@ -7523,6 +7523,1267 @@ body {
   }
 }
 
+/* ============================================================================
+   ADVENTURE MODE — 100-Stage Horizontal World Map, Builder & Crown Badges
+   ============================================================================ */
+
+/* Dark-mode biome sky/mid/ground overrides for SVG gradients */
+html[data-theme='dark'] {
+  --adv-meadow-sky: #132820; --adv-meadow-mid: #1a382a; --adv-meadow-gnd: #214a32;
+  --adv-canyon-sky: #2c1d13; --adv-canyon-mid: #3a2619; --adv-canyon-gnd: #54341e;
+  --adv-coast-sky: #102438; --adv-coast-mid: #163652; --adv-coast-gnd: #1e4d70;
+  --adv-mistwood-sky: #19152e; --adv-mistwood-mid: #241d40; --adv-mistwood-gnd: #342958;
+  --adv-frostbite-sky: #10242e; --adv-frostbite-mid: #183645; --adv-frostbite-gnd: #254d61;
+  --adv-caldera-sky: #2c1312; --adv-caldera-mid: #401c18; --adv-caldera-gnd: #5a2720;
+  --adv-stormspire-sky: #151e31; --adv-stormspire-mid: #212c46; --adv-stormspire-gnd: #2f3e5f;
+  --adv-astral-sky: #1d122b; --adv-astral-mid: #2c1b41; --adv-astral-gnd: #3f265c;
+  --adv-circuit-sky: #261318; --adv-circuit-mid: #341b21; --adv-circuit-gnd: #48242c;
+  --adv-summit-sky: #1e1a12; --adv-summit-mid: #2c2415; --adv-summit-gnd: #42351d;
+}
+
+/* 5-tab navigation compact fit */
+@media (min-width: 861px) and (max-width: 1180px) {
+  .site-header .nav-btn {
+    padding: 7px 11px;
+    font-size: 0.81rem;
+    gap: 5px;
+  }
+  .site-header .nav-label-full {
+    display: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .mobile-tab-bar {
+    padding: 6px 4px max(8px, env(safe-area-inset-bottom));
+  }
+  .mobile-tab-btn {
+    padding: 4px 2px;
+  }
+  .mobile-tab-label {
+    font-size: 0.64rem;
+    letter-spacing: -0.01em;
+  }
+}
+
+/* Adventure Master Crown Badge (pinned on profile photos everywhere) */
+.trainer-avatar-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.adv-crown-badge[hidden] {
+  display: none !important;
+}
+
+.adv-crown-badge {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fde047 0%, #f59e0b 58%, #b45309 100%);
+  color: #fffdf5;
+  border: 2px solid var(--surface);
+  box-shadow: 0 3px 10px rgba(217, 119, 6, 0.45), 0 0 0 1px rgba(245, 158, 11, 0.35);
+  z-index: 4;
+  pointer-events: none;
+}
+
+.adv-crown-badge svg {
+  width: 62%;
+  height: 62%;
+  filter: drop-shadow(0 1px 1px rgba(120, 53, 15, 0.45));
+}
+
+.adv-crown-badge.is-mini {
+  width: 15px;
+  height: 15px;
+  top: -5px;
+  right: -5px;
+  border-width: 1.5px;
+}
+
+.adv-crown-badge.is-md {
+  width: 26px;
+  height: 26px;
+  top: -6px;
+  right: -6px;
+}
+
+.adv-crown-badge.is-lg {
+  width: 30px;
+  height: 30px;
+  top: -5px;
+  right: -5px;
+}
+
+.profile-avatar-ring,
+.pin-avatar,
+.party-avatar-lg,
+.adv-trainer-avatar {
+  position: relative;
+  overflow: visible !important;
+}
+
+.profile-avatar-ring.is-champion,
+.party-avatar-lg.is-champion,
+.adv-trainer-avatar.is-champion {
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.72), 0 10px 26px rgba(217, 119, 6, 0.25);
+}
+
+.profile-card.is-adv-champion {
+  border-color: rgba(245, 158, 11, 0.48);
+}
+
+.trainer-pill.is-adv-champion {
+  border-color: rgba(245, 158, 11, 0.55);
+}
+
+.adv-profile-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  background: var(--surface-inset);
+  border: 1px solid var(--border);
+}
+
+.adv-profile-pill.is-done {
+  color: #92400e;
+  background: linear-gradient(135deg, rgba(254, 240, 138, 0.55), rgba(251, 191, 36, 0.35));
+  border-color: rgba(217, 119, 6, 0.4);
+}
+
+html[data-theme='dark'] .adv-profile-pill.is-done {
+  color: #fde68a;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.26), rgba(180, 83, 9, 0.3));
+  border-color: rgba(251, 191, 36, 0.45);
+}
+
+.adv-profile-pill svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* Main Adventure Section */
+.adventure-section {
+  padding-top: 26px;
+  padding-bottom: 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.adv-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 24px 26px;
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  position: relative;
+  overflow: hidden;
+}
+
+.adv-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 52% 90% at 0% 0%, color-mix(in srgb, var(--b-accent, var(--accent)) 14%, transparent), transparent 68%);
+}
+
+.adv-hero-left {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-width: 0;
+  flex: 1;
+  position: relative;
+  z-index: 1;
+}
+
+.adv-trainer-avatar {
+  width: 82px;
+  height: 82px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--p-accent, var(--accent)) 12%, var(--surface-inset));
+  border: 2px solid color-mix(in srgb, var(--p-accent, var(--accent)) 45%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.adv-trainer-avatar img {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+}
+
+.adv-hero-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.adv-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+}
+
+.adv-master-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fde047, #f59e0b);
+  color: #451a03;
+  font-size: 0.69rem;
+  font-weight: 800;
+}
+
+.adv-master-tag svg {
+  width: 11px;
+  height: 11px;
+}
+
+.adv-hero h1 {
+  margin: 4px 0 6px;
+  font-family: var(--font-display);
+  font-size: clamp(1.45rem, 2.6vw, 2rem);
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+
+.adv-hero-sub {
+  margin: 0 0 12px;
+  font-size: 0.9rem;
+  color: var(--ink-secondary);
+  max-width: 650px;
+}
+
+.adv-progress-wrap {
+  max-width: 520px;
+}
+
+.adv-progress-track {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--surface-inset);
+  border: 1px solid var(--border);
+  overflow: visible;
+}
+
+.adv-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #22c55e, #10b981 55%, #f59e0b 100%);
+  transition: width 0.55s var(--ease-out);
+}
+
+.adv-tick {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  background: color-mix(in srgb, var(--ink) 28%, transparent);
+  border-radius: 2px;
+}
+
+.adv-progress-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 7px;
+  font-size: 0.78rem;
+  color: var(--ink-secondary);
+}
+
+.adv-hero-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.adv-hero-actions .btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* Biome Quick-Jump Strip */
+.adv-biome-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 2px 6px;
+  scrollbar-width: thin;
+}
+
+.adv-biome-pill {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  transition: transform 0.18s var(--ease-out), border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.adv-biome-pill:hover {
+  transform: translateY(-1px);
+  border-color: var(--b-accent);
+  color: var(--ink);
+}
+
+.adv-biome-pill.is-current {
+  border-color: var(--b-accent);
+  background: color-mix(in srgb, var(--b-accent) 12%, var(--surface));
+  color: var(--ink);
+  box-shadow: var(--shadow-xs);
+}
+
+.adv-biome-pill.is-done .abp-dot {
+  background: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2);
+}
+
+.abp-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--b-accent);
+}
+
+.abp-meta {
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
+  color: var(--ink-muted);
+}
+
+/* Horizontal World Map Shell */
+.adv-map-shell {
+  position: relative;
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+
+.adv-map-viewport {
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  cursor: grab;
+  scroll-behavior: auto;
+  scrollbar-width: thin;
+}
+
+.adv-map-viewport.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.adv-map-track {
+  position: relative;
+}
+
+.adv-map-svg {
+  display: block;
+  pointer-events: none;
+}
+
+.adv-map-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-65%);
+  z-index: 12;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(10px);
+  color: var(--ink);
+  font-size: 1.5rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.18s var(--ease-out), background-color 0.2s ease;
+}
+
+.adv-map-arrow:hover {
+  transform: translateY(-65%) scale(1.06);
+  background: var(--surface);
+}
+
+.adv-map-arrow.is-left { left: 12px; }
+.adv-map-arrow.is-right { right: 12px; }
+
+.adv-world-banner {
+  position: absolute;
+  top: 16px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 84%, transparent);
+  backdrop-filter: blur(10px);
+  border: 1px solid color-mix(in srgb, var(--b-accent) 42%, var(--border));
+  box-shadow: var(--shadow-xs);
+  pointer-events: none;
+}
+
+.adv-wb-tag {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--b-accent);
+}
+
+.adv-wb-name {
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+/* Interactive Stage Nodes */
+.adv-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border: 0;
+  background: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  z-index: 4;
+  transition: transform 0.2s var(--ease-spring);
+}
+
+.adv-node:hover {
+  transform: translate(-50%, -54%) scale(1.08);
+  z-index: 9;
+}
+
+.adv-node.is-locked {
+  opacity: 0.72;
+}
+
+.adv-node.is-locked:hover {
+  transform: translate(-50%, -50%) scale(1.03);
+}
+
+.adv-node-disc {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 3px solid var(--n-accent, var(--accent));
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.16);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  color: var(--ink);
+}
+
+.adv-node.is-cleared .adv-node-disc {
+  background: linear-gradient(145deg, #22c55e, #15803d);
+  border-color: #dcfce7;
+  color: #ffffff;
+}
+
+.adv-node.is-next .adv-node-disc {
+  width: 56px;
+  height: 56px;
+  border-color: var(--n-accent, var(--accent));
+  background: var(--surface);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--n-accent, var(--accent)) 28%, transparent), 0 10px 24px rgba(0, 0, 0, 0.24);
+  animation: advPulse 2s ease-in-out infinite;
+}
+
+@keyframes advPulse {
+  0%, 100% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--n-accent, var(--accent)) 26%, transparent), 0 10px 22px rgba(0, 0, 0, 0.2); }
+  50% { box-shadow: 0 0 0 11px color-mix(in srgb, var(--n-accent, var(--accent)) 10%, transparent), 0 10px 26px rgba(0, 0, 0, 0.26); }
+}
+
+.adv-node.is-boss .adv-node-disc {
+  width: 60px;
+  height: 60px;
+  border-width: 3.5px;
+  border-color: #f59e0b;
+  background: linear-gradient(145deg, #fffbeb, #fef3c7);
+  color: #78350f;
+}
+
+html[data-theme='dark'] .adv-node.is-boss .adv-node-disc {
+  background: linear-gradient(145deg, #422006, #78350f);
+  color: #fef3c7;
+}
+
+.adv-node.is-boss.is-cleared .adv-node-disc {
+  background: linear-gradient(145deg, #f59e0b, #b45309);
+  border-color: #fef08a;
+  color: #fff;
+}
+
+.adv-node.is-finale .adv-node-disc {
+  width: 68px;
+  height: 68px;
+  border-width: 4px;
+  border-color: #fde047;
+  background: linear-gradient(135deg, #fef08a 0%, #f59e0b 55%, #b45309 100%);
+  color: #451a03;
+  box-shadow: 0 0 0 8px rgba(250, 204, 21, 0.25), 0 12px 28px rgba(180, 83, 9, 0.4);
+}
+
+.adv-node.is-locked .adv-node-disc {
+  background: var(--surface-inset);
+  border-color: var(--border-strong);
+  color: var(--ink-muted);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.1);
+}
+
+.adv-node-num {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.adv-node-num.is-big {
+  font-size: 0.98rem;
+}
+
+.adv-node-check svg {
+  width: 14px;
+  height: 14px;
+}
+
+.adv-node-lock svg {
+  width: 13px;
+  height: 13px;
+}
+
+.adv-node-crown svg {
+  width: 16px;
+  height: 16px;
+}
+
+.adv-mega-pip {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #a855f7, #ec4899);
+  color: #fff;
+  font-size: 0.65rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--surface);
+}
+
+.adv-node-caption {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+  border: 1px solid var(--border);
+}
+
+.adv-node-sprite {
+  position: absolute;
+  bottom: calc(100% + 1px);
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.25));
+}
+
+.adv-next-chip {
+  position: absolute;
+  bottom: calc(100% + 36px);
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--n-accent, var(--accent));
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
+}
+
+.adv-format-flag {
+  position: absolute;
+  top: -54px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.adv-map-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 18px;
+  font-size: 0.78rem;
+  color: var(--ink-secondary);
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.adv-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.adv-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.leg-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.leg-dot.is-cleared { background: #22c55e; }
+.leg-dot.is-next { background: var(--p-accent, var(--accent)); }
+.leg-dot.is-boss { background: #f59e0b; }
+.leg-dot.is-locked { background: var(--ink-muted); opacity: 0.55; }
+
+/* Stage View: Topbar, Opponent Showcase, Builder, Outcome */
+.adv-stage-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.adv-stage-title-pills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.adv-pill {
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  border: 1px solid color-mix(in srgb, var(--b-accent, var(--border-strong)) 45%, transparent);
+  background: color-mix(in srgb, var(--b-accent, var(--surface-inset)) 12%, var(--surface));
+  color: var(--ink);
+}
+
+.adv-pill.is-format {
+  font-family: var(--font-mono);
+  background: var(--ink);
+  color: var(--surface);
+  border-color: transparent;
+}
+
+.adv-pill.is-boss {
+  background: linear-gradient(135deg, #fde047, #f59e0b);
+  color: #451a03;
+  border-color: transparent;
+}
+
+.adv-pill.is-cleared {
+  background: var(--success-soft);
+  color: var(--success);
+  border-color: color-mix(in srgb, var(--success) 35%, transparent);
+}
+
+.adv-stage-nav {
+  display: flex;
+  gap: 6px;
+}
+
+.adv-enemy-card,
+.adv-builder-card {
+  padding: 22px 24px;
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.adv-enemy-head,
+.adv-builder-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.adv-enemy-head h2,
+.adv-builder-head h2 {
+  margin: 4px 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.2rem, 2.2vw, 1.55rem);
+}
+
+.adv-enemy-head p,
+.adv-builder-head p {
+  margin: 0;
+  font-size: 0.87rem;
+  color: var(--ink-secondary);
+}
+
+.adv-enemy-stats {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.adv-enemy-stats .pa-card {
+  min-width: 86px;
+  padding: 9px 12px;
+}
+
+.adv-mega-text {
+  color: #a855f7;
+  font-weight: 800;
+}
+
+.adv-team-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.adv-team-grid.size-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.adv-team-grid.size-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.adv-team-grid.size-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.adv-team-grid.size-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+
+.adv-enemy-slot,
+.adv-player-slot {
+  position: relative;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c-tint, #888) 9%, var(--surface)) 0%, var(--surface-inset) 100%);
+  padding: 14px 10px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.adv-enemy-slot.is-mega,
+.adv-player-slot.is-mega {
+  border-color: rgba(168, 85, 247, 0.55);
+  box-shadow: 0 0 0 1px rgba(236, 72, 153, 0.2);
+}
+
+.adv-enemy-slot img,
+.adv-player-slot img {
+  width: 78px;
+  height: 78px;
+  object-fit: contain;
+}
+
+.adv-enemy-slot strong,
+.adv-player-slot strong {
+  font-size: 0.88rem;
+  line-height: 1.2;
+}
+
+.adv-slot-index {
+  position: absolute;
+  top: 7px;
+  left: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.adv-mega-badge {
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #a855f7, #ec4899);
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 800;
+}
+
+.adv-slot-stats {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--ink-muted);
+}
+
+.adv-player-slot.is-empty {
+  border: 1.5px dashed var(--border-strong);
+  background: var(--surface-inset);
+  justify-content: center;
+  min-height: 178px;
+  color: var(--ink-muted);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.adv-player-slot.is-empty:hover {
+  border-color: var(--p-accent, var(--accent));
+  color: var(--ink);
+  background: color-mix(in srgb, var(--p-accent, var(--accent)) 7%, var(--surface-inset));
+}
+
+.adv-empty-plus {
+  font-size: 1.65rem;
+  line-height: 1;
+  font-weight: 300;
+}
+
+.adv-empty-label {
+  font-weight: 700;
+  font-size: 0.84rem;
+}
+
+.adv-empty-sub {
+  font-size: 0.72rem;
+}
+
+.adv-slot-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  margin-top: auto;
+  padding-top: 6px;
+}
+
+.adv-weak-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 0.8rem;
+}
+
+.adv-weak-label {
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.adv-builder-tools {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.adv-launch-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--surface-inset);
+  border: 1px solid var(--border);
+}
+
+.adv-launch-stats {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 0.84rem;
+  color: var(--ink-secondary);
+}
+
+.adv-launch-stats em {
+  font-style: normal;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+}
+
+.adv-launch-stats em.is-pos { color: var(--success); }
+.adv-launch-stats em.is-neg { color: var(--danger); }
+
+.adv-count-chip {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.adv-count-chip.is-ready {
+  background: var(--success-soft);
+  color: var(--success);
+  border-color: color-mix(in srgb, var(--success) 40%, transparent);
+}
+
+/* Integrated Search & Add Picker */
+.adv-picker {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.adv-picker-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.8fr) minmax(0, 1fr);
+  gap: 10px;
+}
+
+.adv-select {
+  height: 44px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.86rem;
+  font-weight: 500;
+}
+
+.adv-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  max-height: 340px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.adv-pick-card {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  text-align: left;
+  transition: border-color 0.16s ease, transform 0.16s var(--ease-out), background-color 0.16s ease;
+  min-width: 0;
+}
+
+.adv-pick-card:hover {
+  border-color: var(--c-tint, var(--accent));
+  background: color-mix(in srgb, var(--c-tint, var(--accent)) 7%, var(--surface));
+  transform: translateY(-1px);
+}
+
+.adv-pick-card.is-added {
+  border-color: color-mix(in srgb, var(--success) 45%, transparent);
+  background: var(--success-soft);
+}
+
+.adv-pick-card img {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.adv-pick-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.adv-pick-name {
+  font-size: 0.83rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.adv-pick-mega {
+  font-style: normal;
+  color: #a855f7;
+}
+
+.adv-pick-meta {
+  font-family: var(--font-mono);
+  font-size: 0.67rem;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.adv-pick-flag {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--ink-muted);
+  flex-shrink: 0;
+}
+
+.adv-pick-card.is-added .adv-pick-flag {
+  color: var(--success);
+}
+
+.adv-picker-more {
+  display: flex;
+  justify-content: center;
+}
+
+.adv-picker-empty {
+  grid-column: 1 / -1;
+  padding: 20px;
+  text-align: center;
+  color: var(--ink-muted);
+  font-size: 0.88rem;
+}
+
+/* Battle Arena & Outcome Banner */
+.adv-arena-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.adv-outcome-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 20px 24px;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
+}
+
+.adv-outcome-banner.is-win {
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.14), rgba(16, 185, 129, 0.08) 60%, var(--surface));
+  border-color: rgba(34, 197, 94, 0.45);
+}
+
+.adv-outcome-banner.is-grand {
+  background: linear-gradient(135deg, rgba(250, 204, 21, 0.34), rgba(245, 158, 11, 0.2) 55%, var(--surface));
+  border-color: rgba(245, 158, 11, 0.72);
+  box-shadow: 0 12px 36px rgba(217, 119, 6, 0.22);
+}
+
+.adv-outcome-banner.is-loss {
+  background: linear-gradient(135deg, rgba(200, 59, 46, 0.12), var(--surface));
+  border-color: rgba(200, 59, 46, 0.35);
+}
+
+.adv-outcome-icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  flex-shrink: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--accent);
+}
+
+.adv-outcome-banner.is-win .adv-outcome-icon { color: #16a34a; }
+.adv-outcome-banner.is-grand .adv-outcome-icon {
+  background: linear-gradient(135deg, #fde047, #f59e0b);
+  color: #451a03;
+  border-color: transparent;
+}
+
+.adv-outcome-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.adv-outcome-copy {
+  flex: 1;
+  min-width: 220px;
+}
+
+.adv-outcome-copy h3 {
+  margin: 0 0 3px;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+}
+
+.adv-outcome-copy p {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--ink-secondary);
+}
+
+.adv-outcome-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Responsive Breakpoints (iPad, iPhone Duo, iPhone) */
+@media (max-width: 1120px) {
+  .adv-team-grid.size-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .adv-team-grid.size-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .adv-picker-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 820px) {
+  .adv-hero {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 20px;
+  }
+  .adv-hero-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .adv-picker-controls {
+    grid-template-columns: 1fr 1fr;
+  }
+  .adv-picker-controls .combo-input {
+    grid-column: 1 / -1;
+  }
+  .adv-picker-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .adv-team-grid.size-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 600px) {
+  .adventure-section {
+    padding-top: 16px;
+    padding-bottom: 88px;
+  }
+  .adv-hero-left {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .adv-trainer-avatar {
+    width: 66px;
+    height: 66px;
+  }
+  .adv-trainer-avatar img {
+    width: 58px;
+    height: 58px;
+  }
+  .adv-team-grid,
+  .adv-team-grid.size-3,
+  .adv-team-grid.size-4,
+  .adv-team-grid.size-5,
+  .adv-team-grid.size-6 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .adv-enemy-card,
+  .adv-builder-card {
+    padding: 16px 14px;
+  }
+  .adv-enemy-slot img,
+  .adv-player-slot img {
+    width: 66px;
+    height: 66px;
+  }
+  .adv-picker-grid {
+    grid-template-columns: 1fr;
+    max-height: 300px;
+  }
+  .adv-map-arrow {
+    width: 34px;
+    height: 34px;
+    font-size: 1.25rem;
+  }
+  .adv-launch-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .adv-start-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+
 
 
 
@@ -7799,6 +9060,10 @@ body {
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/><path d="M5 14l4 4"/><path d="m7 17-3 3"/><path d="m3 19 2 2"/></svg>
           <span>Battles</span>
         </button>
+        <button class="nav-btn" id="nav-adventure" data-view="adventure" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" x2="9" y1="3" y2="18"/><line x1="15" x2="15" y1="6" y2="21"/></svg>
+          <span>Adventure</span>
+        </button>
         <button class="nav-btn" id="nav-trivia" data-view="trivia" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
           <span>Trivia</span>
@@ -7812,7 +9077,12 @@ body {
           <span class="update-pill-label">Update</span>
         </button>
         <button class="trainer-pill" id="btn-switch-profile" type="button" title="Switch trainer profile">
-          <img id="active-avatar-img" alt="" />
+          <span class="trainer-avatar-wrap">
+            <img id="active-avatar-img" alt="" />
+            <span class="adv-crown-badge is-mini" id="active-adv-badge" hidden title="Adventure Master — Beat all 100 stages!" aria-label="Adventure Master badge">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14v2H5v-2z"/></svg>
+            </span>
+          </span>
           <span id="active-trainer-name">Link</span>
           <span class="trainer-update-dot" aria-hidden="true"></span>
         </button>
@@ -8219,7 +9489,16 @@ body {
     </section>
 
     <!-- ====================================================================
-         VIEW 4: POKÉMON TRIVIA (Easy / Medium / Hard + Family High Scores)
+         VIEW 4: ADVENTURE MODE (100-Stage Horizontal World Map Campaign)
+         ==================================================================== -->
+    <section id="view-adventure" class="view-panel">
+      <div class="container adventure-section" id="adventure-container">
+        <!-- Populated dynamically by renderAdventureView() -->
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         VIEW 5: POKÉMON TRIVIA (Easy / Medium / Hard / Extreme + High Scores)
          ==================================================================== -->
     <section id="view-trivia" class="view-panel">
       <div class="container trivia-section" id="trivia-container">
@@ -8268,6 +9547,9 @@ body {
     <div class="modal-dialog compact-dialog pin-dialog" id="pin-dialog">
       <div class="pin-avatar">
         <img id="pin-avatar-img" alt="" decoding="async" />
+        <span class="adv-crown-badge is-md" id="pin-adv-badge" hidden title="Adventure Master — Beat all 100 stages!" aria-label="Adventure Master badge">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14v2H5v-2z"/></svg>
+        </span>
       </div>
       <h3 id="pin-title">Enter PIN</h3>
       <p class="pin-sub" id="pin-sub">Enter your 4-digit PIN to unlock this profile.</p>
@@ -8343,6 +9625,12 @@ body {
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/><path d="M5 14l4 4"/><path d="m7 17-3 3"/><path d="m3 19 2 2"/></svg>
       </span>
       <span class="mobile-tab-label">Battles</span>
+    </button>
+    <button class="nav-btn mobile-tab-btn" data-view="adventure" type="button">
+      <span class="mobile-tab-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" x2="9" y1="3" y2="18"/><line x1="15" x2="15" y1="6" y2="21"/></svg>
+      </span>
+      <span class="mobile-tab-label">Adventure</span>
     </button>
     <button class="nav-btn mobile-tab-btn" data-view="trivia" type="button">
       <span class="mobile-tab-icon">
@@ -9195,6 +10483,7 @@ window.DEX_FIREBASE_CONFIG = {
       this.config = config || null;
       this.onRemoteParty = callbacks.onRemoteParty || (() => {});
       this.onTriviaScores = callbacks.onTriviaScores || (() => {});
+      this.onAdventureProgress = callbacks.onAdventureProgress || (() => {});
       this.onStatus = callbacks.onStatus || (() => {});
       this.configured = hasValidConfig(this.config);
       this.status = this.configured ? 'connecting' : 'unconfigured';
@@ -9208,6 +10497,7 @@ window.DEX_FIREBASE_CONFIG = {
       this.deniedProfiles = new Set();
       this.syncedProfiles = new Set();
       this.triviaSyncSupported = null;
+      this.adventureSyncSupported = null;
       this.initPromise = null;
     }
 
@@ -9294,6 +10584,26 @@ window.DEX_FIREBASE_CONFIG = {
             }
           );
           this.unsubs.push(triviaUnsub);
+
+          // Optional silent listeners for Adventure Mode progress (never disrupts party sync if rules block it)
+          for (const profileId of ALLOWED_PROFILES) {
+            const advRef = fs.doc(this.db, 'adventure', profileId);
+            const advUnsub = fs.onSnapshot(
+              advRef,
+              (snap) => {
+                this.adventureSyncSupported = true;
+                if (snap.exists()) {
+                  this.onAdventureProgress(profileId, snap.data());
+                }
+              },
+              (err) => {
+                if (err && err.code === 'permission-denied') {
+                  this.adventureSyncSupported = false;
+                }
+              }
+            );
+            this.unsubs.push(advUnsub);
+          }
 
           return true;
         } catch (err) {
@@ -9405,6 +10715,31 @@ window.DEX_FIREBASE_CONFIG = {
           this.refreshStatus();
         } else {
           this.setStatus('error', 'Cloud save failed — kept locally.');
+        }
+        return false;
+      }
+    }
+
+    async saveAdventureProgress(profileId, highestCleared, completedAt = null) {
+      if (!ALLOWED_PROFILES.includes(profileId)) return false;
+      if (!this.configured || this.adventureSyncSupported === false) return false;
+      if (!this.ready) await this.init();
+      if (!this.ready || !this.db || !this.fs || this.adventureSyncSupported === false) return false;
+
+      const cleanHC = Math.max(0, Math.min(100, Math.floor(Number(highestCleared) || 0)));
+      const cleanCompletedAt = completedAt ? Number(completedAt) : null;
+      const ref = this.fs.doc(this.db, 'adventure', profileId);
+      try {
+        await this.fs.setDoc(ref, {
+          highestCleared: cleanHC,
+          completedAt: cleanCompletedAt,
+          updatedAt: this.fs.serverTimestamp()
+        });
+        this.adventureSyncSupported = true;
+        return true;
+      } catch (err) {
+        if (err && err.code === 'permission-denied') {
+          this.adventureSyncSupported = false;
         }
         return false;
       }
@@ -13983,6 +15318,15 @@ window.DEX_FIREBASE_CONFIG = {
       }
     }
 
+    setArena(arenaId) {
+      if (!arenaId) return;
+      this.arenaChoice = arenaId;
+      if (this.el && this.el.arenaSelect) {
+        this.el.arenaSelect.value = arenaId;
+      }
+      this.applyResolvedArena();
+    }
+
     setLoading(on, text) {
       if (!this.el || !this.el.loading) return;
       if (text && this.el.loadingText) this.el.loadingText.textContent = text;
@@ -15779,6 +17123,2045 @@ window.DEX_FIREBASE_CONFIG = {
 })();
 
 </script>
+  <script>/* js/adventure.js */
+/* ============================================================================
+   DEXORA — Adventure Mode (100-Stage Horizontal World Map Campaign)
+   Stages 1–10:   3v3 Party Battles
+   Stages 11–20:  4v4 Party Battles
+   Stages 21–30:  5v5 Party Battles
+   Stages 31–100: 6v6 Party Battles
+   Deterministic seeded stages across 10 themed biomes, progressive difficulty
+   scaling, Mega Evolution bosses, local + Cloud Firestore progress sync, and
+   the 100/100 Adventure Master profile badge.
+   ============================================================================ */
+
+(function () {
+  const TOTAL_STAGES = 100;
+  const STORAGE_KEY = 'dexora-adventure-v1';
+  const TEAMS_KEY = 'dexora-adventure-teams-v1';
+  const ALL_PROFILE_IDS = ['link', 'rylo', 'daddy', 'mommy', 'bigfella'];
+
+  const BIOMES = [
+    {
+      id: 'meadow',
+      world: 1,
+      name: 'Emerald Meadow',
+      subtitle: 'Sunlit starter trail',
+      range: [1, 10],
+      size: 3,
+      arena: 'stadium',
+      accent: '#2f9e5b',
+      skyTop: '#d7f2e3',
+      skyBottom: '#f2f9ea',
+      groundTop: '#9be08a',
+      groundBottom: '#6cc067',
+      pathColor: '#e8d7a8',
+      darkSkyTop: '#142a22',
+      darkSkyBottom: '#1c3b2c',
+      darkGroundTop: '#244d33',
+      darkGroundBottom: '#1a3825',
+      preferredTypes: ['grass', 'bug', 'normal', 'flying', 'water', 'electric'],
+      bossName: 'Meadow Captain Fern',
+      bossTitle: 'World 1 Boss',
+      bossAvatarId: 3, // Venusaur
+      trainers: ['Scout Pip', 'Hiker Bram', 'Bug Catcher Leo', 'Camper Nora', 'Lass Mia', 'Ranger Eli', 'Collector Tess', 'Breezer Kai', 'Twins Ivy & Jo', 'Meadow Captain Fern']
+    },
+    {
+      id: 'canyon',
+      world: 2,
+      name: 'Amber Canyon',
+      subtitle: 'Sandstone switchbacks',
+      range: [11, 20],
+      size: 4,
+      arena: 'stadium',
+      accent: '#d97724',
+      skyTop: '#fde8cb',
+      skyBottom: '#f8efe0',
+      groundTop: '#e7b57c',
+      groundBottom: '#c9884c',
+      pathColor: '#f5e4c2',
+      darkSkyTop: '#2d1e15',
+      darkSkyBottom: '#3e291b',
+      darkGroundTop: '#563621',
+      darkGroundBottom: '#3d2516',
+      preferredTypes: ['ground', 'rock', 'fire', 'fighting', 'normal', 'poison'],
+      bossName: 'Canyon Warden Grant',
+      bossTitle: 'World 2 Boss',
+      bossAvatarId: 76, // Golem
+      trainers: ['Digger Gus', 'Runner Zola', 'Hiker Colm', 'Firebreather Jax', 'Backpacker Rue', 'Biker Dax', 'Geologist Bea', 'Blackbelt Oren', 'Nomad Tessa', 'Canyon Warden Grant']
+    },
+    {
+      id: 'coast',
+      world: 3,
+      name: 'Azure Coast',
+      subtitle: 'Island reefs & piers',
+      range: [21, 30],
+      size: 5,
+      arena: 'stadium',
+      accent: '#1f88c9',
+      skyTop: '#cfefff',
+      skyBottom: '#eaf7fb',
+      groundTop: '#7ccbf0',
+      groundBottom: '#439fd4',
+      pathColor: '#f3e5c0',
+      darkSkyTop: '#102438',
+      darkSkyBottom: '#173752',
+      darkGroundTop: '#1d4c70',
+      darkGroundBottom: '#133550',
+      preferredTypes: ['water', 'flying', 'electric', 'ice', 'grass', 'fairy'],
+      bossName: 'Tide Master Marina',
+      bossTitle: 'World 3 Boss',
+      bossAvatarId: 131, // Lapras
+      trainers: ['Swimmer Finn', 'Fisher Sal', 'Surfer Kora', 'Sailor Pete', 'Diver Nia', 'Parasol Faye', 'Breeder Milo', 'Capt. Briggs', 'Pearl Ace Cora', 'Tide Master Marina']
+    },
+    {
+      id: 'mistwood',
+      world: 4,
+      name: 'Mistwood Hollow',
+      subtitle: 'Twilight enchanted forest',
+      range: [31, 40],
+      size: 6,
+      arena: 'night',
+      accent: '#6d5bd0',
+      skyTop: '#e3def7',
+      skyBottom: '#eceaf6',
+      groundTop: '#9c92d3',
+      groundBottom: '#6f66a6',
+      pathColor: '#ddd6ee',
+      darkSkyTop: '#1a1630',
+      darkSkyBottom: '#261f42',
+      darkGroundTop: '#332a57',
+      darkGroundBottom: '#231d3d',
+      preferredTypes: ['ghost', 'poison', 'grass', 'dark', 'fairy', 'psychic'],
+      bossName: 'Hollow Sage Vesper',
+      bossTitle: 'World 4 Boss · Mega',
+      bossAvatarId: 94, // Gengar
+      bossMegaBaseId: 302, // Mega Sableye
+      trainers: ['Hexer Willow', 'Herbalist Wren', 'Shadow Kip', 'Medium Opal', 'Forager Bram', 'Witch Iris', 'Lantern Jude', 'Mystic Sable', 'Nightshade Val', 'Hollow Sage Vesper']
+    },
+    {
+      id: 'frostbite',
+      world: 5,
+      name: 'Frostbite Ridge',
+      subtitle: 'Glacial alpine peaks',
+      range: [41, 50],
+      size: 6,
+      arena: 'glacier',
+      accent: '#2898b5',
+      skyTop: '#dbf4fa',
+      skyBottom: '#f2f9fc',
+      groundTop: '#a8dcee',
+      groundBottom: '#78b8d6',
+      pathColor: '#e8f5fa',
+      darkSkyTop: '#102530',
+      darkSkyBottom: '#1a3847',
+      darkGroundTop: '#264d61',
+      darkGroundBottom: '#1b3847',
+      preferredTypes: ['ice', 'water', 'steel', 'rock', 'flying', 'dragon'],
+      bossName: 'Glacier Marshal Freya',
+      bossTitle: 'World 5 Boss · Mega',
+      bossAvatarId: 460, // Abomasnow
+      bossMegaBaseId: 460, // Mega Abomasnow
+      trainers: ['Skier Arne', 'Mountaineer Liv', 'Rime Scout Tor', 'Climber Soren', 'Ice Guard Astrid', 'Tundra Vet Knut', 'Frost Ace Ylva', 'Summit Scout Rolf', 'Avalanche Sigrid', 'Glacier Marshal Freya']
+    },
+    {
+      id: 'caldera',
+      world: 6,
+      name: 'Obsidian Caldera',
+      subtitle: 'Magma basin & forge',
+      range: [51, 60],
+      size: 6,
+      arena: 'volcano',
+      accent: '#c9402e',
+      skyTop: '#fbe0d6',
+      skyBottom: '#f5d2c1',
+      groundTop: '#d7846c',
+      groundBottom: '#9f4a3c',
+      pathColor: '#e7c9b8',
+      darkSkyTop: '#2d1414',
+      darkSkyBottom: '#421e1a',
+      darkGroundTop: '#592822',
+      darkGroundBottom: '#3b1915',
+      preferredTypes: ['fire', 'ground', 'rock', 'steel', 'dark', 'dragon'],
+      bossName: 'Caldera Baron Vulcan',
+      bossTitle: 'World 6 Boss · Mega',
+      bossAvatarId: 229, // Houndoom
+      bossMegaBaseId: 229, // Mega Houndoom
+      trainers: ['Smith Ignis', 'Ember Scout Cyra', 'Forgehand Tal', 'Basalt Vet Rhea', 'Pyre Ace Zane', 'Ash Tracker Kade', 'Magma Guard Pyra', 'Lava Rider Orin', 'Cinder Lord Blaise', 'Caldera Baron Vulcan']
+    },
+    {
+      id: 'stormspire',
+      world: 7,
+      name: 'Stormspire Peaks',
+      subtitle: 'Skyward thunder citadel',
+      range: [61, 70],
+      size: 6,
+      arena: 'sky',
+      accent: '#d69e18',
+      skyTop: '#f5f0cf',
+      skyBottom: '#e7eff7',
+      groundTop: '#b7c7df',
+      groundBottom: '#8198be',
+      pathColor: '#f6ecc9',
+      darkSkyTop: '#161f33',
+      darkSkyBottom: '#222d47',
+      darkGroundTop: '#2e3c5c',
+      darkGroundBottom: '#202b42',
+      preferredTypes: ['electric', 'flying', 'dragon', 'fighting', 'steel', 'psychic'],
+      bossName: 'Tempest Ace Skylar',
+      bossTitle: 'World 7 Boss · Mega',
+      bossAvatarId: 181, // Ampharos
+      miniBossMegaBaseId: 18, // Mega Pidgeot
+      bossMegaBaseId: 6, // Mega Charizard (Y/X picked deterministically)
+      trainers: ['Volt Cadet Remy', 'Pilot Tessa', 'Storm Chaser Nico', 'Bolt Ace Kira', 'Cloud Guard Dane', 'Zephyr Vet Juno', 'Thunder Tactician Pax', 'Gale Knight Lyra', 'Sky Monarch Zephy', 'Tempest Ace Skylar']
+    },
+    {
+      id: 'astral',
+      world: 8,
+      name: 'Astral Ruins',
+      subtitle: 'Ancient cosmic sanctum',
+      range: [71, 80],
+      size: 6,
+      arena: 'night',
+      accent: '#9c4dca',
+      skyTop: '#f1dff9',
+      skyBottom: '#e6e3f8',
+      groundTop: '#b59cd4',
+      groundBottom: '#8465ad',
+      pathColor: '#e8dff4',
+      darkSkyTop: '#1e132c',
+      darkSkyBottom: '#2d1c42',
+      darkGroundTop: '#3e265a',
+      darkGroundBottom: '#29193c',
+      preferredTypes: ['psychic', 'ghost', 'fairy', 'dragon', 'dark', 'steel'],
+      bossName: 'Oracle Celestine',
+      bossTitle: 'World 8 Boss · Mega',
+      bossAvatarId: 282, // Gardevoir
+      miniBossMegaBaseId: 65, // Mega Alakazam
+      bossMegaBaseId: 282, // Mega Gardevoir
+      trainers: ['Rune Keeper Sol', 'Seer Astrid', 'Relic Hunter Dex', 'Comet Ace Vera', 'Starlight Monk Tao', 'Eclipse Guard Nyx', 'Nebula Scholar Elia', 'Chrono Vet Orion', 'Aegis Master Rhea', 'Oracle Celestine']
+    },
+    {
+      id: 'circuit',
+      world: 9,
+      name: 'Champion Circuit',
+      subtitle: 'Grand League colosseum',
+      range: [81, 90],
+      size: 6,
+      arena: 'stadium',
+      accent: '#c83b2e',
+      skyTop: '#f9e2de',
+      skyBottom: '#f4efe6',
+      groundTop: '#d7a89f',
+      groundBottom: '#b07569',
+      pathColor: '#f6ebd4',
+      darkSkyTop: '#261419',
+      darkSkyBottom: '#351c22',
+      darkGroundTop: '#47252d',
+      darkGroundBottom: '#30181e',
+      preferredTypes: ['dragon', 'steel', 'fire', 'water', 'dark', 'fairy', 'fighting', 'electric'],
+      bossName: 'League Sovereign Marcus',
+      bossTitle: 'World 9 Boss · Mega',
+      bossAvatarId: 376, // Metagross
+      miniBossMegaBaseId: 373, // Mega Salamence
+      bossMegaBaseId: 376, // Mega Metagross
+      trainers: ['Ace Trainer Kenji', 'Elite Rival Maya', 'Veteran Darius', 'Prodigy Elena', 'Strategist Victor', 'Tactician Serena', 'Finalist Leon', 'Vanguard Cynthia', 'Grand Ace Lance', 'League Sovereign Marcus']
+    },
+    {
+      id: 'summit',
+      world: 10,
+      name: 'Summit of Legends',
+      subtitle: 'Mythic apex finale',
+      range: [91, 100],
+      size: 6,
+      arena: 'sky',
+      accent: '#d49a08',
+      skyTop: '#fbf2ce',
+      skyBottom: '#eee9fa',
+      groundTop: '#d7c38a',
+      groundBottom: '#a68d52',
+      pathColor: '#fff3cc',
+      darkSkyTop: '#1f1c14',
+      darkSkyBottom: '#2b2416',
+      darkGroundTop: '#3e331f',
+      darkGroundBottom: '#2a2214',
+      preferredTypes: ['dragon', 'psychic', 'steel', 'ghost', 'dark', 'fairy', 'fire', 'electric'],
+      bossName: 'Grand Champion Aurelia',
+      bossTitle: 'Stage 100 Finale',
+      bossAvatarId: 384, // Rayquaza
+      miniBossMegaBaseId: 445, // Mega Garchomp
+      bossMegaBaseId: 384, // Mega Rayquaza
+      trainers: ['Myth Keeper Alaric', 'Sentinel Iona', 'Sovereign Drakon', 'Warden Celest', 'Apex Rival Kael', 'Archon Lyanna', 'Titan Lord Borin', 'Prime Ace Selene', 'Crown Keeper Theo', 'Grand Champion Aurelia']
+    }
+  ];
+
+  // Deterministic PRNG (Mulberry32)
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0;
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function getStageSize(stage) {
+    if (stage <= 10) return 3;
+    if (stage <= 20) return 4;
+    if (stage <= 30) return 5;
+    return 6;
+  }
+
+  function getBiomeForStage(stage) {
+    const idx = Math.max(0, Math.min(BIOMES.length - 1, Math.floor((stage - 1) / 10)));
+    return BIOMES[idx];
+  }
+
+  function pickWeighted(rng, pool, preferTypes, usedIds) {
+    const avail = pool.filter(p => !usedIds.has(p.id));
+    const list = avail.length ? avail : pool;
+    const weights = list.map(p => {
+      const hasPref = p.t && p.t.some(t => preferTypes.includes(t));
+      return hasPref ? 2.8 : 1.0;
+    });
+    const total = weights.reduce((s, w) => s + w, 0);
+    let roll = rng() * total;
+    for (let i = 0; i < list.length; i++) {
+      roll -= weights[i];
+      if (roll <= 0) return list[i];
+    }
+    return list[list.length - 1];
+  }
+
+  function pickMegaForm(megaMap, baseId, preferHighest = false) {
+    const forms = megaMap[String(baseId)] || [];
+    if (!forms.length) return null;
+    if (forms.length === 1) return forms[0];
+    if (preferHighest) {
+      return forms.slice().sort((a, b) =>
+        b.s.reduce((x, y) => x + y, 0) - a.s.reduce((x, y) => x + y, 0)
+      )[0];
+    }
+    return forms[0];
+  }
+
+  // Smooth target BST range for every stage 1..100
+  function getStageTargetBand(stage) {
+    // Easy curve early (230–360) scaling steadily into Mythic finale (630–720)
+    const t = (stage - 1) / 99;
+    let center;
+    if (stage <= 10) center = 265 + ((stage - 1) / 9) * 105;          // 265 → 370
+    else if (stage <= 20) center = 355 + ((stage - 11) / 9) * 85;     // 355 → 440
+    else if (stage <= 30) center = 415 + ((stage - 21) / 9) * 75;     // 415 → 490
+    else if (stage <= 40) center = 460 + ((stage - 31) / 9) * 55;     // 460 → 515
+    else if (stage <= 50) center = 490 + ((stage - 41) / 9) * 45;     // 490 → 535
+    else if (stage <= 60) center = 515 + ((stage - 51) / 9) * 40;     // 515 → 555
+    else if (stage <= 70) center = 535 + ((stage - 61) / 9) * 45;     // 535 → 580
+    else if (stage <= 80) center = 560 + ((stage - 71) / 9) * 42;     // 560 → 602
+    else if (stage <= 90) center = 585 + ((stage - 81) / 9) * 50;     // 585 → 635
+    else center = 618 + ((stage - 91) / 9) * 74;                      // 618 → 692
+
+    const isBoss = stage % 10 === 0;
+    const isMiniBoss = stage % 5 === 0 && !isBoss;
+    if (isBoss) center += 14;
+    else if (isMiniBoss) center += 7;
+
+    const spread = stage <= 30 ? 48 : stage <= 70 ? 42 : stage <= 90 ? 40 : 48;
+    return {
+      min: Math.round(center - spread),
+      max: Math.round(center + spread),
+      center: Math.round(center),
+      allowLeg: stage >= 76,
+      allowMyth: stage >= 91,
+      progress: t
+    };
+  }
+
+  // Late-game curated Mega bosses so Worlds 9 & 10 feel unforgettable
+  const FIXED_MEGA_BOSSES = {
+    40: 302, // Mega Sableye
+    50: 460, // Mega Abomasnow
+    60: 229, // Mega Houndoom
+    65: 18,  // Mega Pidgeot
+    70: 181, // Mega Ampharos
+    75: 65,  // Mega Alakazam
+    80: 282, // Mega Gardevoir
+    85: 373, // Mega Salamence
+    90: 376, // Mega Metagross
+    95: 445, // Mega Garchomp
+    96: 248, // Mega Tyranitar
+    97: 149, // Mega Dragonite
+    98: 485, // Mega Heatran
+    99: 150, // Mega Mewtwo X
+    100: 384 // Mega Rayquaza (Stage 100 Finale!)
+  };
+
+  // Curated iconic finale teams for the last two stages
+  const CURATED_FINALES = {
+    99: {
+      ids: [150, 484, 487, 382, 383, 791], // Mewtwo(Mega X), Palkia, Giratina, Kyogre, Groudon, Solgaleo
+      megaBaseId: 150,
+      megaFormId: 10043,
+      arena: 'night'
+    },
+    100: {
+      ids: [483, 384, 792, 717, 493, 890], // Dialga, Rayquaza(Mega), Lunala, Yveltal, Arceus, Eternatus
+      megaBaseId: 384,
+      megaFormId: 10079,
+      arena: 'sky'
+    }
+  };
+
+  function buildAdventureStages(data, specialForms) {
+    const getBST = window.DEX_CONST.getBST;
+    const byId = new Map(data.map(p => [p.id, p]));
+    const megaMap = (specialForms && specialForms.mega) || {};
+    const applyMega = window.DEX_PARTY_BATTLE.applyMegaForm;
+
+    const stages = [];
+
+    for (let stage = 1; stage <= TOTAL_STAGES; stage++) {
+      const biome = getBiomeForStage(stage);
+      const localIdx = (stage - 1) % 10;
+      const size = getStageSize(stage);
+      const isBoss = stage % 10 === 0;
+      const isMiniBoss = stage % 5 === 0 && !isBoss;
+      const trainerName = biome.trainers[localIdx] || `Trainer #${stage}`;
+      const band = getStageTargetBand(stage);
+      const rng = mulberry32(0xde04a100 + stage * 7919);
+
+      let enemyIds = [];
+      let enemyMegaFormId = null;
+      let arena = biome.arena;
+
+      if (CURATED_FINALES[stage]) {
+        const c = CURATED_FINALES[stage];
+        enemyIds = c.ids.filter(id => byId.has(id)).slice(0, size);
+        enemyMegaFormId = c.megaFormId || null;
+        if (c.arena) arena = c.arena;
+      } else {
+        // Reserve Mega boss Pokémon if applicable
+        const fixedMegaBase = FIXED_MEGA_BOSSES[stage];
+        let megaBasePoke = null;
+        let megaForm = null;
+        if (fixedMegaBase && byId.has(fixedMegaBase)) {
+          megaBasePoke = byId.get(fixedMegaBase);
+          megaForm = pickMegaForm(megaMap, fixedMegaBase, stage >= 95);
+        }
+
+        // Build candidate pool around target BST band
+        let pool = data.filter(p => {
+          const bst = getBST(p);
+          if (bst < band.min || bst > band.max) return false;
+          if (!band.allowLeg && p.leg) return false;
+          if (!band.allowMyth && p.myth) return false;
+          return true;
+        });
+        if (pool.length < size * 2) {
+          pool = data.filter(p => {
+            const bst = getBST(p);
+            if (!band.allowLeg && p.leg) return false;
+            if (!band.allowMyth && p.myth) return false;
+            return Math.abs(bst - band.center) <= 95;
+          });
+        }
+        if (pool.length < size) {
+          pool = data.slice().sort((a, b) => Math.abs(getBST(a) - band.center) - Math.abs(getBST(b) - band.center)).slice(0, 40);
+        }
+
+        const used = new Set();
+        if (megaBasePoke && megaForm) {
+          used.add(megaBasePoke.id);
+          enemyIds.push(megaBasePoke.id);
+          enemyMegaFormId = megaForm.id;
+        }
+
+        // Avoid repeating same type excessively while keeping biome flavor
+        const usedTypeCount = new Map();
+        while (enemyIds.length < size) {
+          // Prefer diverse species so teams feel interesting
+          let subPool = pool.filter(p => !used.has(p.id));
+          if (stage >= 20) {
+            const diverse = subPool.filter(p => p.t.every(tp => (usedTypeCount.get(tp) || 0) < 2));
+            if (diverse.length >= 3) subPool = diverse;
+          }
+          const picked = pickWeighted(rng, subPool, biome.preferredTypes, used);
+          used.add(picked.id);
+          enemyIds.push(picked.id);
+          for (const tp of picked.t) usedTypeCount.set(tp, (usedTypeCount.get(tp) || 0) + 1);
+        }
+
+        // Sort boss ace to slot 2 or last? Keep Mega near slot 2/3 or end for dramatic pacing
+        if (megaBasePoke && enemyIds.length > 2) {
+          const acePos = isBoss ? enemyIds.length - 1 : Math.floor(enemyIds.length / 2);
+          const idx = enemyIds.indexOf(megaBasePoke.id);
+          if (idx >= 0 && idx !== acePos) {
+            [enemyIds[idx], enemyIds[acePos]] = [enemyIds[acePos], enemyIds[idx]];
+          }
+        }
+      }
+
+      // Compute effective enemy team stats (accounting for Mega)
+      const teamObjs = enemyIds.map(id => {
+        const base = byId.get(id);
+        const isMegaOwner = enemyMegaFormId && megaMap[String(id)] && megaMap[String(id)].some(f => Number(f.id) === Number(enemyMegaFormId));
+        return applyMega(base, isMegaOwner ? enemyMegaFormId : null);
+      }).filter(Boolean);
+
+      const totalBst = teamObjs.reduce((s, p) => s + getBST(p), 0);
+      const avgBst = Math.round(totalBst / Math.max(1, teamObjs.length));
+      const ace = teamObjs.slice().sort((a, b) => getBST(b) - getBST(a))[0] || teamObjs[0];
+
+      // Difficulty tier label
+      let tierLabel = 'Beginner';
+      if (stage >= 91) tierLabel = 'Mythic';
+      else if (stage >= 81) tierLabel = 'Champion';
+      else if (stage >= 66) tierLabel = 'Master';
+      else if (stage >= 51) tierLabel = 'Elite';
+      else if (stage >= 31) tierLabel = 'Veteran';
+      else if (stage >= 16) tierLabel = 'Challenger';
+      else if (stage >= 6) tierLabel = 'Rookie';
+
+      // Alternate arenas on Summit stages for extra drama
+      if (stage === 92 || stage === 96) arena = 'volcano';
+      if (stage === 93 || stage === 97) arena = 'glacier';
+      if (stage === 94 || stage === 98) arena = 'night';
+
+      stages.push({
+        stage,
+        size,
+        world: biome.world,
+        biomeId: biome.id,
+        biomeName: biome.name,
+        biomeAccent: biome.accent,
+        arena,
+        trainerName,
+        badgeLabel: stage === 100 ? 'Grand Finale' : isBoss ? biome.bossTitle : isMiniBoss ? 'Mini-Boss' : `World ${biome.world}`,
+        isBoss,
+        isMiniBoss,
+        tierLabel,
+        enemyIds,
+        enemyMegaFormId,
+        avgBst,
+        totalBst,
+        aceId: ace ? (ace.baseId || ace.id) : enemyIds[0],
+        aceArtId: ace ? (ace.artId || ace.id) : enemyIds[0],
+        aceName: ace ? ace.n : '',
+        hasMega: !!enemyMegaFormId
+      });
+    }
+
+    return stages;
+  }
+
+  function defaultProgressMap() {
+    const out = {};
+    for (const id of ALL_PROFILE_IDS) {
+      out[id] = { highestCleared: 0, completedAt: null, updatedAt: 0 };
+    }
+    return out;
+  }
+
+  class AdventureManager {
+    constructor(data, specialForms) {
+      this.data = data || [];
+      this.byId = new Map(this.data.map(p => [p.id, p]));
+      this.specialForms = specialForms || { mega: {} };
+      this.stages = buildAdventureStages(this.data, this.specialForms);
+      this.progress = this._loadProgress();
+      this.draftTeams = this._loadTeams();
+      this.cloudSync = null;
+      this.listeners = new Set();
+    }
+
+    attachCloudSync(sync) {
+      this.cloudSync = sync;
+    }
+
+    onChange(fn) {
+      this.listeners.add(fn);
+      return () => this.listeners.delete(fn);
+    }
+
+    _emit() {
+      for (const fn of this.listeners) {
+        try { fn(); } catch {}
+      }
+    }
+
+    _loadProgress() {
+      const base = defaultProgressMap();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return base;
+        const parsed = JSON.parse(raw);
+        for (const id of ALL_PROFILE_IDS) {
+          const entry = parsed && parsed[id];
+          if (entry && typeof entry === 'object') {
+            const hc = Math.max(0, Math.min(TOTAL_STAGES, Math.floor(Number(entry.highestCleared) || 0)));
+            base[id] = {
+              highestCleared: hc,
+              completedAt: entry.completedAt ? Number(entry.completedAt) : null,
+              updatedAt: entry.updatedAt ? Number(entry.updatedAt) : 0
+            };
+          }
+        }
+      } catch {}
+      return base;
+    }
+
+    _saveProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(this.progress));
+      } catch {}
+    }
+
+    _loadTeams() {
+      try {
+        const raw = localStorage.getItem(TEAMS_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return parsed && typeof parsed === 'object' ? parsed : {};
+      } catch {
+        return {};
+      }
+    }
+
+    _saveTeams() {
+      try {
+        localStorage.setItem(TEAMS_KEY, JSON.stringify(this.draftTeams));
+      } catch {}
+    }
+
+    getStage(stageNum) {
+      return this.stages[Math.max(0, Math.min(TOTAL_STAGES - 1, Number(stageNum) - 1))] || this.stages[0];
+    }
+
+    getProgress(profileId) {
+      const entry = this.progress[profileId] || { highestCleared: 0, completedAt: null, updatedAt: 0 };
+      const highestCleared = Math.max(0, Math.min(TOTAL_STAGES, entry.highestCleared || 0));
+      return {
+        highestCleared,
+        nextStage: Math.min(TOTAL_STAGES, highestCleared + 1),
+        completed: highestCleared >= TOTAL_STAGES,
+        completedAt: entry.completedAt || null,
+        updatedAt: entry.updatedAt || 0
+      };
+    }
+
+    isCompleted(profileId) {
+      return this.getProgress(profileId).completed;
+    }
+
+    isStageUnlocked(profileId, stageNum) {
+      const prog = this.getProgress(profileId);
+      return Number(stageNum) <= prog.highestCleared + 1;
+    }
+
+    isStageCleared(profileId, stageNum) {
+      const prog = this.getProgress(profileId);
+      return Number(stageNum) <= prog.highestCleared;
+    }
+
+    recordVictory(profileId, stageNum) {
+      if (!ALL_PROFILE_IDS.includes(profileId)) return { isNewClear: false, justCompletedAll: false };
+      const sNum = Math.max(1, Math.min(TOTAL_STAGES, Math.floor(Number(stageNum))));
+      const cur = this.progress[profileId] || { highestCleared: 0, completedAt: null, updatedAt: 0 };
+      const prevHighest = cur.highestCleared || 0;
+      const isNewClear = sNum > prevHighest;
+      const nextHighest = Math.max(prevHighest, sNum);
+      const justCompletedAll = prevHighest < TOTAL_STAGES && nextHighest >= TOTAL_STAGES;
+
+      if (isNewClear || justCompletedAll) {
+        cur.highestCleared = nextHighest;
+        if (justCompletedAll && !cur.completedAt) {
+          cur.completedAt = Date.now();
+        }
+        cur.updatedAt = Date.now();
+        this.progress[profileId] = cur;
+        this._saveProgress();
+        if (this.cloudSync && typeof this.cloudSync.saveAdventureProgress === 'function') {
+          this.cloudSync.saveAdventureProgress(profileId, cur.highestCleared, cur.completedAt);
+        }
+        this._emit();
+      }
+      return { isNewClear, justCompletedAll, highestCleared: cur.highestCleared };
+    }
+
+    applyRemoteProgress(profileId, remote) {
+      if (!ALL_PROFILE_IDS.includes(profileId) || !remote || typeof remote !== 'object') return false;
+      const remoteHC = Math.max(0, Math.min(TOTAL_STAGES, Math.floor(Number(remote.highestCleared) || 0)));
+      const remoteCompletedAt = remote.completedAt ? Number(remote.completedAt) : null;
+      const cur = this.progress[profileId] || { highestCleared: 0, completedAt: null, updatedAt: 0 };
+
+      let changed = false;
+      if (remoteHC > (cur.highestCleared || 0)) {
+        cur.highestCleared = remoteHC;
+        changed = true;
+      }
+      if (remoteCompletedAt && (!cur.completedAt || remoteCompletedAt < cur.completedAt)) {
+        cur.completedAt = remoteCompletedAt;
+        changed = true;
+      }
+      if (changed) {
+        cur.updatedAt = Date.now();
+        this.progress[profileId] = cur;
+        this._saveProgress();
+        this._emit();
+      }
+      return changed;
+    }
+
+    // Per-stage draft team (never alters trainer's main Party)
+    getStageTeam(profileId, stageNum) {
+      const stage = this.getStage(stageNum);
+      const profMap = this.draftTeams[profileId];
+      const saved = profMap && profMap[String(stage.stage)];
+      if (!saved || !Array.isArray(saved.ids)) {
+        return { ids: [], megaFormId: null };
+      }
+      const validIds = saved.ids
+        .map(Number)
+        .filter(id => this.byId.has(id))
+        .slice(0, stage.size);
+      const megaFormId = this._sanitizeMega(validIds, saved.megaFormId);
+      return { ids: validIds, megaFormId };
+    }
+
+    setStageTeam(profileId, stageNum, ids, megaFormId = null) {
+      const stage = this.getStage(stageNum);
+      if (!this.draftTeams[profileId]) this.draftTeams[profileId] = {};
+      const validIds = (ids || [])
+        .map(Number)
+        .filter(id => this.byId.has(id))
+        .slice(0, stage.size);
+      const cleanMega = this._sanitizeMega(validIds, megaFormId);
+      this.draftTeams[profileId][String(stage.stage)] = { ids: validIds, megaFormId: cleanMega };
+      this._saveTeams();
+      return { ids: validIds, megaFormId: cleanMega };
+    }
+
+    _sanitizeMega(ids, formId) {
+      const num = Number(formId);
+      if (!Number.isInteger(num) || num <= 0) return null;
+      const megaMap = this.specialForms.mega || {};
+      for (const spId of ids) {
+        const forms = megaMap[String(spId)] || [];
+        if (forms.some(f => Number(f.id) === num)) return num;
+      }
+      return null;
+    }
+
+    getMegaOptionsFor(speciesId) {
+      const megaMap = this.specialForms.mega || {};
+      return megaMap[String(speciesId)] || [];
+    }
+
+    buildEnemyTeam(stageNum) {
+      const stage = this.getStage(stageNum);
+      const megaMap = this.specialForms.mega || {};
+      const applyMega = window.DEX_PARTY_BATTLE.applyMegaForm;
+      return stage.enemyIds.map(id => {
+        const base = this.byId.get(id);
+        const isMegaOwner = stage.enemyMegaFormId && megaMap[String(id)] && megaMap[String(id)].some(f => Number(f.id) === Number(stage.enemyMegaFormId));
+        return applyMega(base, isMegaOwner ? stage.enemyMegaFormId : null);
+      }).filter(Boolean);
+    }
+
+    buildPlayerTeam(profileId, stageNum) {
+      const { ids, megaFormId } = this.getStageTeam(profileId, stageNum);
+      const megaMap = this.specialForms.mega || {};
+      const applyMega = window.DEX_PARTY_BATTLE.applyMegaForm;
+      return ids.map(id => {
+        const base = this.byId.get(id);
+        const isMegaOwner = megaFormId && megaMap[String(id)] && megaMap[String(id)].some(f => Number(f.id) === Number(megaFormId));
+        return applyMega(base, isMegaOwner ? megaFormId : null);
+      }).filter(Boolean);
+    }
+
+    // Helpful smart counter builder (respects exact stage size + picks 1 Mega on later stages)
+    suggestCounterTeam(stageNum, existingIds = [], existingMega = null) {
+      const stage = this.getStage(stageNum);
+      const enemyTeam = this.buildEnemyTeam(stageNum);
+      const getBST = window.DEX_CONST.getBST;
+      const chooseBestMove = window.DEX_BATTLE.chooseBestMove;
+      const getTypeMultiplier = window.DEX_CONST.getTypeMultiplier;
+      const applyMega = window.DEX_PARTY_BATTLE.applyMegaForm;
+      const megaMap = this.specialForms.mega || {};
+
+      const chosen = existingIds.filter(id => this.byId.has(id)).slice(0, stage.size);
+      const used = new Set(chosen);
+
+      // Score candidate Pokémon against the enemy party using Dexora's STAB logic
+      const allowAutoLeg = stage.stage >= 65;
+      const maxAutoBst = stage.stage <= 15 ? stage.avgBst + 110 : stage.stage <= 35 ? stage.avgBst + 130 : stage.stage <= 60 ? stage.avgBst + 150 : 999;
+      let pool = this.data.filter(p => !used.has(p.id) && (allowAutoLeg || (!p.leg && !p.myth)) && getBST(p) <= maxAutoBst);
+      if (pool.length < stage.size * 3) {
+        pool = this.data.filter(p => !used.has(p.id));
+      }
+      const candidates = pool
+        .map(p => {
+          let edge = 0;
+          for (const e of enemyTeam) {
+            const mA = chooseBestMove(p, e);
+            const mB = chooseBestMove(e, p);
+            edge += (mA.primary.mult - mB.primary.mult) * 28;
+            const atkRatio = mA.atkStat / Math.max(30, mA.defStat);
+            const defRatio = mB.atkStat / Math.max(30, mB.defStat);
+            edge += (atkRatio - defRatio) * 18;
+          }
+          edge /= Math.max(1, enemyTeam.length);
+          const target = Math.min(720, Math.max(360, stage.avgBst + 45));
+          const bstBonus = (getBST(p) - target) * 0.12;
+          return { p, score: edge + bstBonus };
+        })
+        .sort((a, b) => b.score - a.score);
+
+      const usedTypes = new Set(chosen.flatMap(id => (this.byId.get(id)?.t || [])));
+      for (const c of candidates) {
+        if (chosen.length >= stage.size) break;
+        const freshTypeCount = c.p.t.filter(t => !usedTypes.has(t)).length;
+        if (freshTypeCount === 0 && usedTypes.size < 8 && candidates.length > stage.size * 2) continue;
+        chosen.push(c.p.id);
+        used.add(c.p.id);
+        c.p.t.forEach(t => usedTypes.add(t));
+      }
+      // Fallback if type filter skipped too many
+      for (const c of candidates) {
+        if (chosen.length >= stage.size) break;
+        if (used.has(c.p.id)) continue;
+        chosen.push(c.p.id);
+        used.add(c.p.id);
+      }
+
+      // Keep existing Mega if still in party, else pick strongest Mega on stages >= 35
+      let megaFormId = this._sanitizeMega(chosen, existingMega);
+      if (!megaFormId && (stage.hasMega || stage.stage >= 40)) {
+        let best = null;
+        for (const id of chosen) {
+          const forms = megaMap[String(id)] || [];
+          for (const f of forms) {
+            const mObj = applyMega(this.byId.get(id), f.id);
+            const bst = getBST(mObj);
+            if (!best || bst > best.bst) best = { id: f.id, bst };
+          }
+        }
+        if (best) megaFormId = best.id;
+      }
+
+      return { ids: chosen, megaFormId };
+    }
+  }
+
+  window.DEX_ADVENTURE = {
+    TOTAL_STAGES,
+    BIOMES,
+    AdventureManager,
+    getStageSize,
+    getBiomeForStage
+  };
+})();
+
+</script>
+  <script>/* js/adventure-ui.js */
+/* ============================================================================
+   DEXORA — Adventure Mode UI Controller
+   Renders the ongoing 100-stage horizontal SVG world map, Biome quick-jump
+   bar, Stage opponent preview, dedicated per-stage Party Builder (3v3–6v6 +
+   single Mega Evolution), 3D/2D Battle Simulator integration, and Victory /
+   100-Stage Completion celebration.
+   ============================================================================ */
+
+(function () {
+  const {
+    TYPES, TYPE_COLORS, getBST, getDefensiveProfile, artworkUrl,
+    miniSpriteUrl, formatDex, capitalize, escapeHtml
+  } = window.DEX_CONST;
+  const { BIOMES, TOTAL_STAGES } = window.DEX_ADVENTURE;
+  const { applyMegaForm, simulatePartyBattle, PartyBattleRenderer } = window.DEX_PARTY_BATTLE;
+
+  const CROWN_SVG = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14v2H5v2z"/></svg>`;
+  const LOCK_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`;
+  const CHECK_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>`;
+
+  function typeBadgesHtml(types) {
+    return (types || []).map(t =>
+      `<span class="type-badge" style="--t-color:${TYPE_COLORS[t] || '#888'}"><span class="t-dot"></span>${escapeHtml(t)}</span>`
+    ).join('');
+  }
+
+  function playVictoryFanfare(isGrand) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = new AC();
+      const notes = isGrand
+        ? [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98]
+        : [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = isGrand ? 'triangle' : 'sine';
+        osc.frequency.value = freq;
+        const t = ctx.currentTime + i * (isGrand ? 0.095 : 0.085);
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(0.08, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + (isGrand ? 0.52 : 0.36));
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.58);
+      });
+      setTimeout(() => { try { ctx.close(); } catch {} }, 1200);
+    } catch {}
+  }
+
+  function topWeaknesses(enemyTeam) {
+    const counts = new Map();
+    for (const p of enemyTeam) {
+      const prof = getDefensiveProfile(p.t) || {};
+      for (const [atkType, mult] of Object.entries(prof)) {
+        if (mult >= 2) {
+          counts.set(atkType, (counts.get(atkType) || 0) + (mult >= 4 ? 1.5 : 1));
+        }
+      }
+    }
+    return Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .slice(0, 4)
+      .map(([type, score]) => ({ type, count: Math.round(score) }));
+  }
+
+  // Geometric layout of all 100 nodes on the continuous horizontal world map
+  const STEP_X = 104;
+  const MAP_PAD_X = 90;
+  const MAP_HEIGHT = 360;
+  const MAP_WIDTH = MAP_PAD_X * 2 + (TOTAL_STAGES - 1) * STEP_X;
+
+  function nodeCoords(stageNum) {
+    const idx = stageNum - 1;
+    const x = MAP_PAD_X + idx * STEP_X;
+    // Gentle scenic winding road with varied peaks every biome
+    const waveA = Math.sin(idx * 0.42) * 58;
+    const waveB = Math.cos(idx * 0.16) * 26;
+    const y = Math.round(196 + waveA + waveB);
+    return { x, y };
+  }
+
+  function buildRoadPath(fromStage, toStage) {
+    if (toStage < fromStage) return '';
+    const pts = [];
+    for (let s = fromStage; s <= toStage; s++) pts.push(nodeCoords(s));
+    if (pts.length === 1) return `M ${pts[0].x} ${pts[0].y}`;
+    let d = `M ${pts[0].x} ${pts[0].y}`;
+    for (let i = 1; i < pts.length; i++) {
+      const prev = pts[i - 1];
+      const cur = pts[i];
+      const cx = (prev.x + cur.x) / 2;
+      d += ` C ${cx} ${prev.y}, ${cx} ${cur.y}, ${cur.x} ${cur.y}`;
+    }
+    return d;
+  }
+
+  function biomeDecorSvg(biome, startX, width) {
+    const cx = (frac) => Math.round(startX + width * frac);
+    const id = biome.id;
+    let shapes = '';
+    if (id === 'meadow') {
+      for (let i = 0; i < 6; i++) {
+        const tx = cx(0.08 + i * 0.16);
+        const ty = i % 2 === 0 ? 112 : 292;
+        shapes += `<g opacity="0.55"><rect x="${tx - 4}" y="${ty + 18}" width="8" height="18" rx="3" fill="#6d4c3d"/><circle cx="${tx}" cy="${ty + 6}" r="22" fill="#3a9d5d"/><circle cx="${tx - 12}" cy="${ty + 14}" r="14" fill="#4ab86c"/><circle cx="${tx + 12}" cy="${ty + 14}" r="14" fill="#2f854d"/></g>`;
+      }
+    } else if (id === 'canyon') {
+      for (let i = 0; i < 5; i++) {
+        const tx = cx(0.1 + i * 0.2);
+        const h = i % 2 === 0 ? 64 : 46;
+        shapes += `<path d="M ${tx - 58} ${MAP_HEIGHT} L ${tx - 32} ${MAP_HEIGHT - h} L ${tx + 32} ${MAP_HEIGHT - h} L ${tx + 58} ${MAP_HEIGHT} Z" fill="rgba(168,94,42,0.28)"/>`;
+        shapes += `<path d="M ${tx - 42} 145 L ${tx - 18} ${105 - (i % 2) * 16} L ${tx + 26} ${105 - (i % 2) * 16} L ${tx + 48} 145 Z" fill="rgba(186,112,56,0.22)"/>`;
+      }
+    } else if (id === 'coast') {
+      for (let i = 0; i < 4; i++) {
+        const wx = cx(0.12 + i * 0.24);
+        shapes += `<path d="M ${wx - 60} 308 Q ${wx - 30} 294 ${wx} 308 T ${wx + 60} 308" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="5" stroke-linecap="round"/>`;
+        shapes += `<ellipse cx="${wx + 24}" cy="108" rx="34" ry="12" fill="rgba(255,255,255,0.38)"/>`;
+      }
+    } else if (id === 'mistwood') {
+      for (let i = 0; i < 6; i++) {
+        const tx = cx(0.07 + i * 0.17);
+        shapes += `<polygon points="${tx},68 ${tx - 24},138 ${tx + 24},138" fill="rgba(85,68,145,0.28)"/><circle cx="${tx + 12}" cy="${i % 2 ? 286 : 112}" r="4" fill="rgba(214,200,255,0.75)"/>`;
+      }
+    } else if (id === 'frostbite') {
+      for (let i = 0; i < 5; i++) {
+        const tx = cx(0.1 + i * 0.2);
+        shapes += `<polygon points="${tx},64 ${tx - 64},178 ${tx + 64},178" fill="rgba(110,168,200,0.28)"/><polygon points="${tx},64 ${tx - 20},102 ${tx},96 ${tx + 22},104" fill="rgba(255,255,255,0.68)"/>`;
+      }
+    } else if (id === 'caldera') {
+      for (let i = 0; i < 4; i++) {
+        const tx = cx(0.13 + i * 0.25);
+        shapes += `<path d="M ${tx - 68} 190 L ${tx - 22} 84 L ${tx + 22} 84 L ${tx + 68} 190 Z" fill="rgba(115,38,32,0.28)"/><ellipse cx="${tx}" cy="84" rx="22" ry="6" fill="rgba(255,112,48,0.45)"/>`;
+      }
+    } else if (id === 'stormspire') {
+      for (let i = 0; i < 5; i++) {
+        const tx = cx(0.09 + i * 0.2);
+        shapes += `<path d="M ${tx - 34} 98 Q ${tx} 70 ${tx + 34} 98 Z" fill="rgba(255,255,255,0.45)"/><path d="M ${tx} 102 L ${tx - 8} 122 L ${tx + 3} 122 L ${tx - 6} 142" fill="none" stroke="rgba(245,190,42,0.6)" stroke-width="3" stroke-linecap="round"/>`;
+      }
+    } else if (id === 'astral') {
+      for (let i = 0; i < 7; i++) {
+        const tx = cx(0.07 + i * 0.145);
+        const ty = i % 2 === 0 ? 86 : 300;
+        shapes += `<polygon points="${tx},${ty - 14} ${tx + 10},${ty} ${tx},${ty + 14} ${tx - 10},${ty}" fill="rgba(176,130,235,0.42)"/>`;
+      }
+    } else if (id === 'circuit') {
+      for (let i = 0; i < 4; i++) {
+        const tx = cx(0.12 + i * 0.25);
+        shapes += `<path d="M ${tx - 46} 146 A 46 46 0 0 1 ${tx + 46} 146" fill="none" stroke="rgba(200,59,46,0.24)" stroke-width="10"/>`;
+      }
+    } else if (id === 'summit') {
+      const tx = cx(0.9);
+      shapes += `<polygon points="${tx},34 ${tx - 95},220 ${tx + 95},220" fill="rgba(212,154,8,0.24)"/><circle cx="${tx}" cy="92" r="56" fill="rgba(242,188,46,0.18)"/>`;
+      for (let i = 0; i < 6; i++) {
+        const sx = cx(0.08 + i * 0.14);
+        shapes += `<circle cx="${sx}" cy="${82 + (i % 3) * 28}" r="${3 + (i % 2) * 2}" fill="rgba(242,188,46,0.65)"/>`;
+      }
+    }
+    return shapes;
+  }
+
+  function createAdventureUI(ctx) {
+    const {
+      data, byId, specialForms, profileMgr, advMgr, showToast,
+      getBattleDim, setBattleDim, switchView
+    } = ctx;
+
+    const ui = {
+      screen: 'map', // 'map' | 'stage'
+      selectedStage: null,
+      pickerQuery: '',
+      pickerType: 'all',
+      pickerSort: 'match',
+      pickerLimit: 32,
+      result: null,
+      battleOutcome: null, // { won, isNewClear, justCompletedAll, stageNum }
+      battleSfx: true,
+      lastScrollX: null,
+      renderer: null,
+      renderer2d: null,
+      renderer3d: null,
+      battleEnded: false
+    };
+
+    function getRoot() {
+      return document.getElementById('adventure-container');
+    }
+
+    function stopRenderers() {
+      if (ui.renderer2d && ui.renderer2d.playing) ui.renderer2d.pause();
+      if (ui.renderer3d && ui.renderer3d.playing) ui.renderer3d.pause();
+    }
+
+    function dispose3d() {
+      stopRenderers();
+      if (ui.renderer3d && typeof ui.renderer3d.dispose === 'function') {
+        try { ui.renderer3d.dispose(); } catch {}
+      }
+      ui.renderer3d = null;
+      ui.renderer2d = null;
+      ui.renderer = null;
+    }
+
+    function scrollMapToStage(stageNum, behavior = 'smooth') {
+      const vp = document.querySelector('.adv-map-viewport');
+      if (!vp) return;
+      const { x } = nodeCoords(stageNum);
+      const target = Math.max(0, x - vp.clientWidth * 0.45);
+      vp.scrollTo({ left: target, behavior });
+    }
+
+    function openStage(stageNum) {
+      const prof = profileMgr.getProfile();
+      if (!advMgr.isStageUnlocked(prof.id, stageNum)) {
+        const prog = advMgr.getProgress(prof.id);
+        showToast(`Clear Stage ${prog.nextStage} first to unlock Stage ${stageNum}!`);
+        return;
+      }
+      dispose3d();
+      ui.screen = 'stage';
+      ui.selectedStage = stageNum;
+      ui.result = null;
+      ui.battleOutcome = null;
+      ui.battleEnded = false;
+      ui.pickerQuery = '';
+      ui.pickerType = 'all';
+      ui.pickerSort = 'match';
+      ui.pickerLimit = 32;
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function backToMap(focusStage = null) {
+      const vp = document.querySelector('.adv-map-viewport');
+      if (vp) ui.lastScrollX = vp.scrollLeft;
+      dispose3d();
+      ui.screen = 'map';
+      ui.result = null;
+      ui.battleOutcome = null;
+      ui.battleEnded = false;
+      render();
+      requestAnimationFrame(() => {
+        const prof = profileMgr.getProfile();
+        const target = focusStage || advMgr.getProgress(prof.id).nextStage;
+        scrollMapToStage(target, focusStage ? 'smooth' : 'auto');
+      });
+    }
+
+    function renderMap() {
+      const root = getRoot();
+      if (!root) return;
+      const prof = profileMgr.getProfile();
+      const prog = advMgr.getProgress(prof.id);
+      const pct = Math.round((prog.highestCleared / TOTAL_STAGES) * 100);
+      const nextStageObj = advMgr.getStage(prog.nextStage);
+      const nextBiome = BIOMES[nextStageObj.world - 1] || BIOMES[0];
+
+      // World background bands + decor
+      const biomeBandsSvg = BIOMES.map((b, i) => {
+        const sx = i === 0 ? 0 : nodeCoords(b.range[0]).x - STEP_X / 2;
+        const ex = i === BIOMES.length - 1 ? MAP_WIDTH : nodeCoords(b.range[1]).x + STEP_X / 2;
+        const w = Math.max(0, ex - sx);
+        return `
+          <g class="adv-biome-band" data-biome="${b.id}">
+            <rect x="${sx}" y="0" width="${w}" height="${MAP_HEIGHT}" fill="url(#grad-${b.id})" />
+            ${i > 0 ? `<line x1="${sx}" y1="0" x2="${sx}" y2="${MAP_HEIGHT}" stroke="rgba(255,255,255,0.28)" stroke-width="2" stroke-dasharray="6 8" />` : ''}
+            ${biomeDecorSvg(b, sx, w)}
+          </g>`;
+      }).join('');
+
+      const gradientsSvg = BIOMES.map(b => `
+        <linearGradient id="grad-${b.id}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="var(--adv-${b.id}-sky, ${b.skyTop})" />
+          <stop offset="56%" stop-color="var(--adv-${b.id}-mid, ${b.skyBottom})" />
+          <stop offset="100%" stop-color="var(--adv-${b.id}-gnd, ${b.groundTop})" />
+        </linearGradient>`).join('');
+
+      const fullRoadD = buildRoadPath(1, TOTAL_STAGES);
+      const clearedRoadD = prog.highestCleared >= 2 ? buildRoadPath(1, prog.highestCleared) : '';
+      const activeSegD = prog.highestCleared >= 1 && prog.highestCleared < TOTAL_STAGES
+        ? buildRoadPath(prog.highestCleared, prog.highestCleared + 1)
+        : '';
+
+      const biomeBannersHtml = BIOMES.map(b => {
+        const pos = nodeCoords(b.range[0]);
+        const leftPx = pos.x - 14;
+        return `
+          <div class="adv-world-banner" style="left:${leftPx}px; --b-accent:${b.accent}">
+            <span class="adv-wb-tag">World ${b.world} · ${b.size}v${b.size}</span>
+            <span class="adv-wb-name">${escapeHtml(b.name)}</span>
+          </div>`;
+      }).join('');
+
+      const nodesHtml = advMgr.stages.map(st => {
+        const { x, y } = nodeCoords(st.stage);
+        const cleared = st.stage <= prog.highestCleared;
+        const isNext = !prog.completed && st.stage === prog.nextStage;
+        const unlocked = cleared || isNext;
+        const cls = [
+          'adv-node',
+          cleared ? 'is-cleared' : '',
+          isNext ? 'is-next' : '',
+          !unlocked ? 'is-locked' : '',
+          st.isBoss ? 'is-boss' : '',
+          st.isMiniBoss ? 'is-miniboss' : '',
+          st.stage === 100 ? 'is-finale' : ''
+        ].filter(Boolean).join(' ');
+
+        const formatTag = '';
+        const inner = !unlocked
+          ? `<span class="adv-node-lock">${LOCK_SVG}</span><span class="adv-node-num">${st.stage}</span>`
+          : st.stage === 100
+            ? `<span class="adv-node-crown">${CROWN_SVG}</span><span class="adv-node-num">100</span>`
+            : st.isBoss
+              ? `<span class="adv-node-crown">${CROWN_SVG}</span><span class="adv-node-num">${st.stage}</span>`
+              : cleared
+                ? `<span class="adv-node-check">${CHECK_SVG}</span><span class="adv-node-num">${st.stage}</span>`
+                : `<span class="adv-node-num is-big">${st.stage}</span>`;
+
+        const spriteBubble = (st.isBoss || isNext || st.stage === 100)
+          ? `<img class="adv-node-sprite" src="${miniSpriteUrl(st.aceId)}" alt="${escapeHtml(st.aceName)}" loading="lazy" />`
+          : '';
+        const nextChip = isNext ? `<span class="adv-next-chip">NEXT</span>` : '';
+        const megaDot = st.hasMega ? `<span class="adv-mega-pip" title="Mega Boss">✦</span>` : '';
+        const title = `${st.stage === 100 ? 'GRAND FINALE · ' : ''}Stage ${st.stage} (${st.size}v${st.size}) — ${st.trainerName}${st.hasMega ? ' [Mega]' : ''} · Avg BST ${st.avgBst}`;
+
+        return `
+          <button class="${cls}" type="button" data-stage="${st.stage}" style="left:${x}px; top:${y}px; --n-accent:${st.biomeAccent}" title="${escapeHtml(title)}" aria-label="${escapeHtml(title)}">
+            ${formatTag}
+            ${nextChip}
+            ${spriteBubble}
+            <span class="adv-node-disc">${inner}${megaDot}</span>
+            <span class="adv-node-caption">${st.stage === 100 ? 'Finale' : st.isBoss ? `Boss ${st.stage}` : `${st.size}v${st.size}`}</span>
+          </button>`;
+      }).join('');
+
+      const biomePillsHtml = BIOMES.map(b => {
+        const clearedInBiome = Math.max(0, Math.min(10, prog.highestCleared - b.range[0] + 1));
+        const isCurrent = nextStageObj.world === b.world;
+        const isDone = clearedInBiome >= 10;
+        return `
+          <button class="adv-biome-pill${isCurrent ? ' is-current' : ''}${isDone ? ' is-done' : ''}" type="button" data-jump-stage="${b.range[0]}" style="--b-accent:${b.accent}">
+            <span class="abp-dot"></span>
+            <span class="abp-name">W${b.world} ${escapeHtml(b.name.split(' ')[0])}</span>
+            <span class="abp-meta">${b.size}v${b.size} · ${clearedInBiome}/10</span>
+          </button>`;
+      }).join('');
+
+      root.innerHTML = `
+        <div class="adv-hero" style="--p-accent:${prof.accent}; --b-accent:${nextBiome.accent}">
+          <div class="adv-hero-left">
+            <div class="adv-trainer-avatar${prog.completed ? ' is-champion' : ''}">
+              <img src="${artworkUrl(prof.avatarId)}" alt="${escapeHtml(prof.avatarName)}" />
+              ${prog.completed ? `<span class="adv-crown-badge is-md" title="Adventure Master — Beat all 100 stages!">${CROWN_SVG}</span>` : ''}
+            </div>
+            <div class="adv-hero-copy">
+              <div class="adv-eyebrow">
+                <span>Adventure Mode</span>
+                <span class="dot-sep" aria-hidden="true"></span>
+                <span>100 Stages · 10 Worlds</span>
+                ${prog.completed ? `<span class="adv-master-tag">${CROWN_SVG} Champion</span>` : ''}
+              </div>
+              <h1>${escapeHtml(prof.name)}’s World Journey</h1>
+              <p class="adv-hero-sub">Build a custom counter party for each stage. Stages 1–10 are 3v3, 11–20 are 4v4, 21–30 are 5v5, and 31–100 are full 6v6 battles.</p>
+              <div class="adv-progress-wrap">
+                <div class="adv-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${prog.highestCleared}">
+                  <div class="adv-progress-fill" style="width:${pct}%"></div>
+                  <span class="adv-tick" style="left:10%" title="Stage 10: 3v3 → 4v4"></span>
+                  <span class="adv-tick" style="left:20%" title="Stage 20: 4v4 → 5v5"></span>
+                  <span class="adv-tick" style="left:30%" title="Stage 30: 5v5 → 6v6"></span>
+                </div>
+                <div class="adv-progress-meta">
+                  <strong>${prog.highestCleared} / ${TOTAL_STAGES} cleared</strong>
+                  <span>${prog.completed ? 'Crown badge unlocked on your profile!' : `Next: Stage ${prog.nextStage} · ${nextStageObj.size}v${nextStageObj.size} (${nextStageObj.biomeName})`}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="adv-hero-actions">
+            <button class="btn btn-primary" id="adv-play-next" type="button">
+              ${prog.completed ? `${CROWN_SVG} Replay Stage 100` : `Play Stage ${prog.nextStage} →`}
+            </button>
+            <button class="btn btn-secondary btn-sm" id="adv-jump-current" type="button">Center Map</button>
+          </div>
+        </div>
+
+        <div class="adv-biome-strip" aria-label="Jump to world">
+          ${biomePillsHtml}
+        </div>
+
+        <div class="adv-map-shell">
+          <button class="adv-map-arrow is-left" id="adv-pan-left" type="button" aria-label="Scroll map left">‹</button>
+          <button class="adv-map-arrow is-right" id="adv-pan-right" type="button" aria-label="Scroll map right">›</button>
+          <div class="adv-map-viewport" id="adv-map-viewport" tabindex="0" aria-label="100-stage horizontal Adventure world map">
+            <div class="adv-map-track" style="width:${MAP_WIDTH}px; height:${MAP_HEIGHT}px;">
+              <svg class="adv-map-svg" viewBox="0 0 ${MAP_WIDTH} ${MAP_HEIGHT}" width="${MAP_WIDTH}" height="${MAP_HEIGHT}" aria-hidden="true">
+                <defs>${gradientsSvg}</defs>
+                ${biomeBandsSvg}
+                <path d="${fullRoadD}" fill="none" stroke="rgba(40,32,20,0.2)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="${fullRoadD}" fill="none" stroke="rgba(255,250,234,0.85)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="${fullRoadD}" fill="none" stroke="rgba(160,130,85,0.45)" stroke-width="2" stroke-dasharray="8 9" stroke-linecap="round" />
+                ${clearedRoadD ? `<path d="${clearedRoadD}" fill="none" stroke="#22c55e" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" opacity="0.88" />` : ''}
+                ${activeSegD ? `<path d="${activeSegD}" fill="none" stroke="${prof.accent}" stroke-width="7" stroke-dasharray="10 8" stroke-linecap="round" />` : ''}
+              </svg>
+              ${biomeBannersHtml}
+              ${nodesHtml}
+            </div>
+          </div>
+          <div class="adv-map-footer">
+            <span>Drag or swipe horizontally to explore all 10 worlds · Beat Stage 100 to earn the golden crown badge on your profile photo.</span>
+            <div class="adv-legend">
+              <span><i class="leg-dot is-cleared"></i>Cleared</span>
+              <span><i class="leg-dot is-next" style="--p-accent:${prof.accent}"></i>Next</span>
+              <span><i class="leg-dot is-boss"></i>Boss / Mega</span>
+              <span><i class="leg-dot is-locked"></i>Locked</span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Bind map interactions
+      root.querySelectorAll('.adv-node').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (dragMoved) return;
+          openStage(Number(btn.dataset.stage));
+        });
+      });
+
+      root.querySelectorAll('[data-jump-stage]').forEach(btn => {
+        btn.addEventListener('click', () => scrollMapToStage(Number(btn.dataset.jumpStage), 'smooth'));
+      });
+
+      const playNextBtn = root.querySelector('#adv-play-next');
+      if (playNextBtn) {
+        playNextBtn.addEventListener('click', () => openStage(prog.completed ? 100 : prog.nextStage));
+      }
+      const jumpCurBtn = root.querySelector('#adv-jump-current');
+      if (jumpCurBtn) {
+        jumpCurBtn.addEventListener('click', () => scrollMapToStage(prog.nextStage, 'smooth'));
+      }
+
+      const vp = root.querySelector('#adv-map-viewport');
+      const panLeft = root.querySelector('#adv-pan-left');
+      const panRight = root.querySelector('#adv-pan-right');
+      if (panLeft && vp) panLeft.addEventListener('click', () => vp.scrollBy({ left: -620, behavior: 'smooth' }));
+      if (panRight && vp) panRight.addEventListener('click', () => vp.scrollBy({ left: 620, behavior: 'smooth' }));
+
+      // Drag-to-scroll on desktop
+      let isDown = false;
+      let startX = 0;
+      let startScroll = 0;
+      let dragMoved = false;
+      if (vp) {
+        vp.addEventListener('pointerdown', (e) => {
+          if (e.pointerType !== 'mouse') return;
+          isDown = true;
+          dragMoved = false;
+          startX = e.clientX;
+          startScroll = vp.scrollLeft;
+        });
+        vp.addEventListener('pointermove', (e) => {
+          if (!isDown) return;
+          const dx = e.clientX - startX;
+          if (Math.abs(dx) > 6) {
+            dragMoved = true;
+            vp.classList.add('is-dragging');
+          }
+          if (dragMoved) vp.scrollLeft = startScroll - dx;
+        });
+        const endDrag = () => {
+          isDown = false;
+          vp.classList.remove('is-dragging');
+          setTimeout(() => { dragMoved = false; }, 0);
+        };
+        vp.addEventListener('pointerup', endDrag);
+        vp.addEventListener('pointerleave', endDrag);
+      }
+
+      // Auto-center on next stage first load
+      requestAnimationFrame(() => {
+        if (ui.lastScrollX != null && vp) {
+          vp.scrollLeft = ui.lastScrollX;
+          ui.lastScrollX = null;
+        } else {
+          scrollMapToStage(prog.nextStage, 'auto');
+        }
+      });
+    }
+
+    function getFilteredPickerList(stage, playerIds, enemyTeam) {
+      const q = ui.pickerQuery.trim().toLowerCase().replace(/^#/, '');
+      const chooseBestMove = window.DEX_BATTLE.chooseBestMove;
+      let list = data.filter(p => {
+        if (ui.pickerType !== 'all' && !p.t.includes(ui.pickerType)) return false;
+        if (q) {
+          const matchName = p.n.toLowerCase().includes(q) || (p.slug || '').includes(q);
+          const matchId = String(p.id) === q || String(p.id).padStart(4, '0').includes(q);
+          if (!matchName && !matchId) return false;
+        }
+        return true;
+      });
+
+      if (ui.pickerSort === 'bst-desc') {
+        list = list.slice().sort((a, b) => getBST(b) - getBST(a) || a.id - b.id);
+      } else if (ui.pickerSort === 'spe-desc') {
+        list = list.slice().sort((a, b) => b.s[5] - a.s[5] || a.id - b.id);
+      } else if (ui.pickerSort === 'id-asc') {
+        list = list.slice().sort((a, b) => a.id - b.id);
+      } else {
+        // 'match': score by STAB advantage against enemy party
+        const scored = list.map(p => {
+          let edge = 0;
+          for (const e of enemyTeam) {
+            const mA = chooseBestMove(p, e);
+            const mB = chooseBestMove(e, p);
+            edge += (mA.primary.mult - mB.primary.mult) * 26 + ((mA.atkStat / Math.max(30, mA.defStat)) - (mB.atkStat / Math.max(30, mB.defStat))) * 16;
+          }
+          edge /= Math.max(1, enemyTeam.length);
+          const bstBoost = (getBST(p) - stage.avgBst) * 0.08;
+          return { p, s: edge + bstBoost };
+        });
+        scored.sort((a, b) => b.s - a.s);
+        list = scored.map(x => x.p);
+      }
+      return list;
+    }
+
+    function renderStage() {
+      const root = getRoot();
+      if (!root) return;
+      const prof = profileMgr.getProfile();
+      const prog = advMgr.getProgress(prof.id);
+      const stage = advMgr.getStage(ui.selectedStage || prog.nextStage);
+      const biome = BIOMES[stage.world - 1] || BIOMES[0];
+      const enemyTeam = advMgr.buildEnemyTeam(stage.stage);
+      const draft = advMgr.getStageTeam(prof.id, stage.stage);
+      const playerTeam = advMgr.buildPlayerTeam(prof.id, stage.stage);
+      const isCleared = advMgr.isStageCleared(prof.id, stage.stage);
+      const isFull = draft.ids.length === stage.size;
+      const canPrev = stage.stage > 1;
+      const canNext = stage.stage < TOTAL_STAGES && advMgr.isStageUnlocked(prof.id, stage.stage + 1);
+
+      const playerBst = playerTeam.reduce((s, p) => s + getBST(p), 0);
+      const enemyBst = enemyTeam.reduce((s, p) => s + getBST(p), 0);
+      const playerCov = new Set(playerTeam.flatMap(p => p.t)).size;
+      const enemyCov = new Set(enemyTeam.flatMap(p => p.t)).size;
+      const weaks = topWeaknesses(enemyTeam);
+
+      const enemyCardsHtml = enemyTeam.map((p, idx) => `
+        <div class="adv-enemy-slot${p.isMega ? ' is-mega' : ''}" style="--c-tint:${TYPE_COLORS[p.t[0]] || '#888'}">
+          <span class="adv-slot-index">#${idx + 1}</span>
+          ${p.isMega ? `<span class="adv-mega-badge">✦ MEGA</span>` : ''}
+          <img src="${artworkUrl(p.artId || p.id)}" alt="${escapeHtml(p.n)}" loading="lazy" />
+          <strong>${escapeHtml(p.n)}</strong>
+          <div class="type-list">${typeBadgesHtml(p.t)}</div>
+          <span class="adv-slot-stats">BST ${getBST(p)} · SPE ${p.s[5]}</span>
+        </div>`).join('');
+
+      const playerSlotsHtml = Array.from({ length: stage.size }, (_, i) => {
+        const baseId = draft.ids[i];
+        if (!baseId) {
+          return `
+            <button class="adv-player-slot is-empty" type="button" data-focus-picker="1">
+              <span class="adv-empty-plus">+</span>
+              <span class="adv-empty-label">Slot ${i + 1}</span>
+              <span class="adv-empty-sub">Tap to pick</span>
+            </button>`;
+        }
+        const p = playerTeam[i];
+        const baseP = byId.get(baseId);
+        const megaOpts = advMgr.getMegaOptionsFor(baseId);
+        const activeMegaId = p.isMega ? p.megaFormId : null;
+        const bstDelta = p.isMega ? (getBST(p) - getBST(baseP)) : 0;
+
+        let megaControlHtml = '';
+        if (megaOpts.length === 1) {
+          const f = megaOpts[0];
+          megaControlHtml = `
+            <button class="party-mega-btn${activeMegaId === f.id ? ' is-active' : ''}" type="button" data-adv-mega="${f.id}">
+              ✦ ${activeMegaId === f.id ? 'Mega Active' : `Mega Evolve`}
+            </button>`;
+        } else if (megaOpts.length > 1) {
+          megaControlHtml = `
+            <div class="party-mega-multi">
+              ${megaOpts.map(f => {
+                const shortLbl = f.n.replace(/^Mega\s+/i, '').replace(new RegExp(`^${baseP.n}\\s*`, 'i'), '').trim() || 'Mega';
+                return `<button class="party-mega-btn is-sm${activeMegaId === f.id ? ' is-active' : ''}" type="button" data-adv-mega="${f.id}">✦ ${escapeHtml(shortLbl)}</button>`;
+              }).join('')}
+            </div>`;
+        }
+
+        return `
+          <div class="adv-player-slot is-filled${p.isMega ? ' is-mega' : ''}" style="--c-tint:${TYPE_COLORS[p.t[0]] || '#888'}">
+            <span class="adv-slot-index">${i === 0 ? 'LEAD' : `#${i + 1}`}</span>
+            ${p.isMega ? `<span class="adv-mega-badge">✦ MEGA</span>` : ''}
+            <img src="${artworkUrl(p.artId || p.id)}" alt="${escapeHtml(p.n)}" loading="lazy" />
+            <strong>${escapeHtml(p.n)}</strong>
+            <div class="type-list">${typeBadgesHtml(p.t)}</div>
+            <span class="adv-slot-stats">BST ${getBST(p)}${bstDelta > 0 ? ` <em class="mega-delta">(+${bstDelta})</em>` : ''} · SPE ${p.s[5]}</span>
+            ${megaControlHtml}
+            <div class="adv-slot-actions">
+              <div class="mini-icon-group">
+                ${i > 0 ? `<button class="mini-action-btn" data-adv-move="${i},-1" type="button" title="Move left">←</button>` : ''}
+                ${i < draft.ids.length - 1 ? `<button class="mini-action-btn" data-adv-move="${i},1" type="button" title="Move right">→</button>` : ''}
+              </div>
+              <button class="mini-action-btn is-danger" data-adv-remove="${i}" type="button">×</button>
+            </div>
+          </div>`;
+      }).join('');
+
+      const fullList = getFilteredPickerList(stage, draft.ids, enemyTeam);
+      const shownList = fullList.slice(0, ui.pickerLimit);
+      const pickerCardsHtml = shownList.length
+        ? shownList.map(p => {
+            const inTeam = draft.ids.includes(p.id);
+            const hasMega = advMgr.getMegaOptionsFor(p.id).length > 0;
+            return `
+              <button class="adv-pick-card${inTeam ? ' is-added' : ''}" type="button" data-adv-add="${p.id}" style="--c-tint:${TYPE_COLORS[p.t[0]] || '#888'}"${inTeam ? ' title="Already in your stage party"' : ''}>
+                <img src="${miniSpriteUrl(p.id)}" alt="${escapeHtml(p.n)}" loading="lazy" />
+                <div class="adv-pick-copy">
+                  <span class="adv-pick-name">${escapeHtml(p.n)}${hasMega ? ' <em class="adv-pick-mega" title="Can Mega Evolve">✦</em>' : ''}</span>
+                  <span class="adv-pick-meta">${p.t.map(capitalize).join('/')} · BST ${getBST(p)} · SPE ${p.s[5]}</span>
+                </div>
+                <span class="adv-pick-flag">${inTeam ? '✓' : '+'}</span>
+              </button>`;
+          }).join('')
+        : `<div class="adv-picker-empty">No Pokémon match your search.</div>`;
+
+      const weakChips = weaks.map(w =>
+        `<span class="type-badge" style="--t-color:${TYPE_COLORS[w.type] || '#888'}"><span class="t-dot"></span>${escapeHtml(w.type)} ×${w.count}</span>`
+      ).join('');
+
+      const dim = getBattleDim();
+      const showArena = !!ui.result;
+      const outcome = ui.battleOutcome;
+
+      root.innerHTML = `
+        <div class="adv-stage-topbar">
+          <button class="btn btn-ghost btn-sm" id="adv-back-map" type="button">← World Map</button>
+          <div class="adv-stage-title-pills">
+            <span class="adv-pill" style="--b-accent:${biome.accent}">World ${stage.world} · ${escapeHtml(biome.name)}</span>
+            <span class="adv-pill is-format">${stage.size}v${stage.size}</span>
+            ${stage.isBoss ? `<span class="adv-pill is-boss">${stage.stage === 100 ? 'Grand Finale' : 'Boss Stage'}</span>` : ''}
+            ${isCleared ? `<span class="adv-pill is-cleared">✓ Cleared</span>` : ''}
+          </div>
+          <div class="adv-stage-nav">
+            <button class="btn btn-ghost btn-sm" id="adv-prev-stage" type="button"${canPrev ? '' : ' disabled'}>← Prev</button>
+            <button class="btn btn-ghost btn-sm" id="adv-next-stage-top" type="button"${canNext ? '' : ' disabled'}>Next →</button>
+          </div>
+        </div>
+
+        <section class="adv-enemy-card" style="--b-accent:${biome.accent}">
+          <div class="adv-enemy-head">
+            <div>
+              <div class="adv-eyebrow">
+                <span>Stage ${stage.stage} of ${TOTAL_STAGES}</span>
+                <span class="dot-sep" aria-hidden="true"></span>
+                <span>${escapeHtml(stage.tierLabel)} Tier</span>
+                ${stage.hasMega ? `<span class="dot-sep" aria-hidden="true"></span><span class="adv-mega-text">✦ Mega Boss</span>` : ''}
+              </div>
+              <h2>${escapeHtml(stage.trainerName)}’s Party</h2>
+              <p>Study their lineup and weaknesses below, then assemble a ${stage.size}-Pokémon team to defeat them.</p>
+            </div>
+            <div class="adv-enemy-stats">
+              <div class="pa-card"><span class="k">Total BST</span><span class="v">${enemyBst.toLocaleString()}</span></div>
+              <div class="pa-card"><span class="k">Avg BST</span><span class="v">${stage.avgBst}</span></div>
+              <div class="pa-card"><span class="k">Types</span><span class="v">${enemyCov}</span></div>
+            </div>
+          </div>
+          <div class="adv-team-grid size-${stage.size}">
+            ${enemyCardsHtml}
+          </div>
+          ${weakChips ? `<div class="adv-weak-row"><span class="adv-weak-label">Best attack types vs this team:</span>${weakChips}</div>` : ''}
+        </section>
+
+        <section class="adv-builder-card" id="adv-builder-section" style="--p-accent:${prof.accent}">
+          <div class="adv-builder-head">
+            <div>
+              <h2>Your Party for Stage ${stage.stage}</h2>
+              <p>Saved separately from your main family party · You may Mega Evolve <strong>1 Pokémon</strong>.</p>
+            </div>
+            <div class="adv-builder-tools">
+              <button class="btn btn-secondary btn-sm" id="adv-import-party" type="button">Import My Party</button>
+              <button class="btn btn-secondary btn-sm" id="adv-autofill" type="button">Auto-Fill Counters</button>
+              ${draft.ids.length ? `<button class="btn btn-ghost btn-sm" id="adv-clear-team" type="button">Clear</button>` : ''}
+            </div>
+          </div>
+
+          <div class="adv-team-grid size-${stage.size}">
+            ${playerSlotsHtml}
+          </div>
+
+          <div class="adv-launch-bar">
+            <div class="adv-launch-stats">
+              <span class="adv-count-chip${isFull ? ' is-ready' : ''}">${draft.ids.length} / ${stage.size} Pokémon</span>
+              <span>Your BST: <strong>${playerBst.toLocaleString()}</strong> <em class="${playerBst >= enemyBst ? 'is-pos' : 'is-neg'}">(${playerBst >= enemyBst ? '+' : ''}${(playerBst - enemyBst).toLocaleString()} vs enemy)</em></span>
+              <span>Coverage: <strong>${playerCov} types</strong></span>
+            </div>
+            <button class="btn btn-primary adv-start-btn" id="adv-start-battle" type="button"${isFull ? '' : ' disabled'}>
+              ${isFull ? `⚔ Start Stage ${stage.stage} Battle` : `Pick ${stage.size - draft.ids.length} More Pokémon`}
+            </button>
+          </div>
+
+          <div class="adv-picker">
+            <div class="adv-picker-controls">
+              <input id="adv-picker-search" class="combo-input" type="text" placeholder="Search Pokémon name or #…" value="${escapeHtml(ui.pickerQuery)}" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" />
+              <select id="adv-picker-type" class="adv-select" aria-label="Filter by type">
+                <option value="all"${ui.pickerType === 'all' ? ' selected' : ''}>All Types</option>
+                ${TYPES.map(t => `<option value="${t}"${ui.pickerType === t ? ' selected' : ''}>${escapeHtml(capitalize(t))}</option>`).join('')}
+              </select>
+              <select id="adv-picker-sort" class="adv-select" aria-label="Sort candidates">
+                <option value="match"${ui.pickerSort === 'match' ? ' selected' : ''}>Sort: Best Counters</option>
+                <option value="bst-desc"${ui.pickerSort === 'bst-desc' ? ' selected' : ''}>Sort: Highest BST</option>
+                <option value="spe-desc"${ui.pickerSort === 'spe-desc' ? ' selected' : ''}>Sort: Fastest (SPE)</option>
+                <option value="id-asc"${ui.pickerSort === 'id-asc' ? ' selected' : ''}>Sort: Pokédex #</option>
+              </select>
+            </div>
+            <div class="adv-picker-grid" id="adv-picker-grid">
+              ${pickerCardsHtml}
+            </div>
+            ${fullList.length > shownList.length ? `<div class="adv-picker-more"><button class="btn btn-ghost btn-sm" id="adv-picker-more-btn" type="button">Show more (${fullList.length - shownList.length} remaining)</button></div>` : ''}
+          </div>
+        </section>
+
+        ${showArena ? `
+          <section class="adv-arena-wrap" id="adv-arena-wrap">
+            ${outcome ? renderOutcomeBanner(stage, outcome, ui.result, prof) : ''}
+            <div class="cinema-card">
+              <div class="cinema-head">
+                <div>
+                  <h2>Stage ${stage.stage} · ${stage.size}v${stage.size} Battle</h2>
+                  <p>${escapeHtml(prof.name)} vs ${escapeHtml(stage.trainerName)} · ${escapeHtml(biome.name)}</p>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <div class="b3d-dim-switch" role="group" aria-label="Adventure battle visual mode">
+                    <button class="b3d-dim-btn${dim === '3d' ? ' is-active' : ''}" data-adv-dim="3d" type="button">3D</button>
+                    <button class="b3d-dim-btn${dim === '2d' ? ' is-active' : ''}" data-adv-dim="2d" type="button">2D</button>
+                  </div>
+                  <button class="pill-toggle${ui.battleSfx ? ' is-on' : ''}" id="btn-adv-sfx" type="button">Battle SFX</button>
+                  ${!ui.battleEnded ? `<button class="btn btn-secondary btn-sm" id="btn-adv-skip" type="button">Skip to Result</button>` : ''}
+                </div>
+              </div>
+
+              <div class="cinema-frame" id="cinema-frame-adv">
+                <div class="battle-3d-host" id="adv-3d-host"${dim === '3d' ? '' : ' hidden'} aria-label="Interactive 3D Adventure battle"></div>
+                <canvas id="adv-battle-canvas" width="1280" height="720"${dim === '3d' ? ' hidden' : ''} aria-label="Animated Adventure battle"></canvas>
+                <div class="cinema-overlay-start" id="adv-overlay">
+                  <button class="play-big-btn" id="btn-adv-start" type="button">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+                    View Battle Simulation
+                  </button>
+                  <span class="cinema-overlay-note">${stage.size}v${stage.size} Adventure Battle</span>
+                </div>
+              </div>
+
+              <div class="cinema-controls">
+                <button class="btn btn-secondary btn-sm" id="btn-adv-play-pause" type="button">Play</button>
+                <button class="btn btn-ghost btn-sm" id="btn-adv-replay" type="button">Replay</button>
+                <div class="scrubber-wrap">
+                  <input id="adv-scrubber" class="scrubber" type="range" min="0" max="40" step="0.05" value="0" aria-label="Adventure battle timeline" />
+                  <span class="time-code" id="adv-time">0.0s</span>
+                </div>
+              </div>
+
+              <div class="pb-round-log" id="adv-round-log" aria-label="Adventure battle play-by-play log">
+                ${(ui.result.events || []).map(ev => `
+                  <div class="log-step">
+                    <span class="log-time">${ev.start.toFixed(1)}s</span>
+                    <span class="log-text">${escapeHtml(ev.caption)}</span>
+                  </div>`).join('')}
+              </div>
+            </div>
+          </section>` : ''}
+      `;
+
+      bindStageEvents(stage, draft, playerTeam, enemyTeam);
+
+      if (showArena) {
+        initArenaRenderer(stage, ui.result);
+      }
+    }
+
+    function renderOutcomeBanner(stage, outcome, res, prof) {
+      const won = outcome.won;
+      const isGrand = outcome.justCompletedAll;
+      const cls = isGrand ? 'is-grand' : won ? 'is-win' : 'is-loss';
+      const title = isGrand
+        ? 'All 100 Stages Conquered!'
+        : won
+          ? `Stage ${stage.stage} Cleared!`
+          : `Defeated on Stage ${stage.stage}`;
+      const sub = isGrand
+        ? `Congratulations, ${prof.name}! The golden Adventure Master crown badge is now permanently unlocked on your profile photo.`
+        : won
+          ? `${prof.name} finished with ${res.winnerAlive} of ${res.winnerTotal} Pokémon standing (${res.probA}% win odds). MVP: ${res.mvp.p.n} (${res.mvp.kos} KO${res.mvp.kos === 1 ? '' : 's'}).`
+          : `${stage.trainerName} held on with ${res.winnerAlive} of ${res.winnerTotal} Pokémon left (${res.probA}% player win odds). Adjust your counters or slot order and retry!`;
+      return `
+        <div class="adv-outcome-banner ${cls}" role="status" aria-live="polite">
+          <div class="adv-outcome-icon" aria-hidden="true">${isGrand || won ? CROWN_SVG : '⚔'}</div>
+          <div class="adv-outcome-copy">
+            <h3>${escapeHtml(title)}</h3>
+            <p>${escapeHtml(sub)}</p>
+          </div>
+          <div class="adv-outcome-actions">
+            ${won && stage.stage < TOTAL_STAGES ? `<button class="btn btn-primary" id="adv-outcome-next" type="button">Stage ${stage.stage + 1} →</button>` : ''}
+            ${!won ? `<button class="btn btn-primary" id="adv-outcome-retry" type="button">Edit Team &amp; Retry</button>` : ''}
+            <button class="btn btn-secondary btn-sm" id="adv-outcome-map" type="button">World Map</button>
+          </div>
+        </div>`;
+    }
+
+    function bindStageEvents(stage, draft) {
+      const root = getRoot();
+      const prof = profileMgr.getProfile();
+
+      const backBtn = root.querySelector('#adv-back-map');
+      if (backBtn) backBtn.addEventListener('click', () => backToMap(stage.stage));
+
+      const prevBtn = root.querySelector('#adv-prev-stage');
+      if (prevBtn && !prevBtn.disabled) prevBtn.addEventListener('click', () => openStage(stage.stage - 1));
+      const nextBtn = root.querySelector('#adv-next-stage-top');
+      if (nextBtn && !nextBtn.disabled) nextBtn.addEventListener('click', () => openStage(stage.stage + 1));
+
+      // Builder actions
+      root.querySelectorAll('[data-focus-picker]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const inp = root.querySelector('#adv-picker-search');
+          if (inp) { inp.focus(); inp.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+        });
+      });
+
+      const importBtn = root.querySelector('#adv-import-party');
+      if (importBtn) {
+        importBtn.addEventListener('click', () => {
+          const myIds = profileMgr.getParty(prof.id).slice(0, stage.size);
+          if (!myIds.length) {
+            showToast(`Your main party is empty — pick Pokémon below or tap Auto-Fill Counters.`);
+            return;
+          }
+          const myMega = profileMgr.getMegaFormId(prof.id);
+          advMgr.setStageTeam(prof.id, stage.stage, myIds, myMega);
+          ui.result = null; ui.battleOutcome = null; dispose3d();
+          renderStage();
+          showToast(`Imported ${myIds.length} Pokémon from ${prof.name}’s party.`);
+        });
+      }
+
+      const autoBtn = root.querySelector('#adv-autofill');
+      if (autoBtn) {
+        autoBtn.addEventListener('click', () => {
+          const sug = advMgr.suggestCounterTeam(stage.stage, draft.ids, draft.megaFormId);
+          advMgr.setStageTeam(prof.id, stage.stage, sug.ids, sug.megaFormId);
+          ui.result = null; ui.battleOutcome = null; dispose3d();
+          renderStage();
+          showToast(`Auto-filled a ${stage.size}-Pokémon counter party!`);
+        });
+      }
+
+      const clearBtn = root.querySelector('#adv-clear-team');
+      if (clearBtn) {
+        clearBtn.addEventListener('click', () => {
+          advMgr.setStageTeam(prof.id, stage.stage, [], null);
+          ui.result = null; ui.battleOutcome = null; dispose3d();
+          renderStage();
+        });
+      }
+
+      root.querySelectorAll('[data-adv-remove]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.advRemove);
+          const next = draft.ids.slice();
+          next.splice(idx, 1);
+          advMgr.setStageTeam(prof.id, stage.stage, next, draft.megaFormId);
+          ui.result = null; ui.battleOutcome = null; dispose3d();
+          renderStage();
+        });
+      });
+
+      root.querySelectorAll('[data-adv-move]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const [iStr, dStr] = btn.dataset.advMove.split(',');
+          const i = Number(iStr), j = i + Number(dStr);
+          const next = draft.ids.slice();
+          if (j < 0 || j >= next.length) return;
+          [next[i], next[j]] = [next[j], next[i]];
+          advMgr.setStageTeam(prof.id, stage.stage, next, draft.megaFormId);
+          ui.result = null; ui.battleOutcome = null; dispose3d();
+          renderStage();
+        });
+      });
+
+      root.querySelectorAll('[data-adv-mega]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const fid = Number(btn.dataset.advMega);
+          const nextMega = draft.megaFormId === fid ? null : fid;
+          advMgr.setStageTeam(prof.id, stage.stage, draft.ids, nextMega);
+          ui.result = null; ui.battleOutcome = null; dispose3d();
+          renderStage();
+        });
+      });
+
+      root.querySelectorAll('[data-adv-add]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = Number(btn.dataset.advAdd);
+          if (draft.ids.includes(id)) {
+            showToast('Already in your stage party.');
+            return;
+          }
+          if (draft.ids.length >= stage.size) {
+            showToast(`Stage ${stage.stage} allows ${stage.size} Pokémon — remove one first.`);
+            return;
+          }
+          const next = [...draft.ids, id];
+          advMgr.setStageTeam(prof.id, stage.stage, next, draft.megaFormId);
+          ui.result = null; ui.battleOutcome = null; dispose3d();
+          renderStage();
+        });
+      });
+
+      // Search & filters
+      const searchInput = root.querySelector('#adv-picker-search');
+      if (searchInput) {
+        let timer = null;
+        searchInput.addEventListener('input', () => {
+          ui.pickerQuery = searchInput.value;
+          ui.pickerLimit = 32;
+          clearTimeout(timer);
+          timer = setTimeout(() => {
+            const pos = searchInput.selectionStart;
+            renderStage();
+            const again = document.getElementById('adv-picker-search');
+            if (again) { again.focus(); try { again.setSelectionRange(pos, pos); } catch {} }
+          }, 120);
+        });
+      }
+      const typeSel = root.querySelector('#adv-picker-type');
+      if (typeSel) {
+        typeSel.addEventListener('change', () => {
+          ui.pickerType = typeSel.value;
+          ui.pickerLimit = 32;
+          renderStage();
+        });
+      }
+      const sortSel = root.querySelector('#adv-picker-sort');
+      if (sortSel) {
+        sortSel.addEventListener('change', () => {
+          ui.pickerSort = sortSel.value;
+          ui.pickerLimit = 32;
+          renderStage();
+        });
+      }
+      const moreBtn = root.querySelector('#adv-picker-more-btn');
+      if (moreBtn) {
+        moreBtn.addEventListener('click', () => {
+          ui.pickerLimit += 40;
+          renderStage();
+        });
+      }
+
+      // Launch Battle
+      const startBtn = root.querySelector('#adv-start-battle');
+      if (startBtn) {
+        startBtn.addEventListener('click', () => launchStageBattle(stage));
+      }
+
+      // Outcome banner buttons
+      const outNext = root.querySelector('#adv-outcome-next');
+      if (outNext) outNext.addEventListener('click', () => openStage(stage.stage + 1));
+      const outRetry = root.querySelector('#adv-outcome-retry');
+      if (outRetry) {
+        outRetry.addEventListener('click', () => {
+          const b = document.getElementById('adv-builder-section');
+          if (b) b.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
+      const outMap = root.querySelector('#adv-outcome-map');
+      if (outMap) outMap.addEventListener('click', () => backToMap(stage.stage));
+    }
+
+    function finishBattle(stage, res) {
+      if (ui.battleOutcome) return;
+      const prof = profileMgr.getProfile();
+      const won = res.winnerSide === 'left';
+      let record = { isNewClear: false, justCompletedAll: false };
+      if (won) {
+        record = advMgr.recordVictory(prof.id, stage.stage);
+        if (ui.battleSfx) playVictoryFanfare(record.justCompletedAll);
+        if (record.justCompletedAll) {
+          showToast(`🏆 ${prof.name} beat all 100 stages! Crown badge unlocked on your profile!`);
+        } else if (record.isNewClear) {
+          showToast(`Stage ${stage.stage} cleared! Stage ${Math.min(TOTAL_STAGES, stage.stage + 1)} unlocked.`);
+        }
+      }
+      ui.battleEnded = true;
+      ui.battleOutcome = {
+        won,
+        isNewClear: record.isNewClear,
+        justCompletedAll: record.justCompletedAll,
+        stageNum: stage.stage
+      };
+      // Re-inject outcome banner right above arena without tearing down the 3D scene
+      const wrap = document.getElementById('adv-arena-wrap');
+      if (wrap) {
+        const existing = wrap.querySelector('.adv-outcome-banner');
+        if (existing) existing.remove();
+        wrap.insertAdjacentHTML('afterbegin', renderOutcomeBanner(stage, ui.battleOutcome, res, prof));
+        const skipBtn = document.getElementById('btn-adv-skip');
+        if (skipBtn) skipBtn.remove();
+        const outNext = wrap.querySelector('#adv-outcome-next');
+        if (outNext) outNext.addEventListener('click', () => openStage(stage.stage + 1));
+        const outRetry = wrap.querySelector('#adv-outcome-retry');
+        if (outRetry) {
+          outRetry.addEventListener('click', () => {
+            const b = document.getElementById('adv-builder-section');
+            if (b) b.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          });
+        }
+        const outMap = wrap.querySelector('#adv-outcome-map');
+        if (outMap) outMap.addEventListener('click', () => backToMap(stage.stage));
+        wrap.querySelector('.adv-outcome-banner')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    function launchStageBattle(stage) {
+      const prof = profileMgr.getProfile();
+      const playerTeam = advMgr.buildPlayerTeam(prof.id, stage.stage);
+      const enemyTeam = advMgr.buildEnemyTeam(stage.stage);
+      if (playerTeam.length !== stage.size) {
+        showToast(`Select all ${stage.size} Pokémon first.`);
+        return;
+      }
+      dispose3d();
+      const profEnemy = { id: `adv_stage_${stage.stage}`, name: stage.trainerName };
+      const res = simulatePartyBattle(playerTeam, enemyTeam, prof, profEnemy);
+      ui.result = res;
+      ui.battleOutcome = null;
+      ui.battleEnded = false;
+      renderStage();
+      requestAnimationFrame(() => {
+        const arena = document.getElementById('adv-arena-wrap');
+        if (arena) arena.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (ui.renderer) {
+          setTimeout(() => {
+            try { ui.renderer.play(true); } catch {}
+          }, 220);
+        }
+      });
+    }
+
+    function initArenaRenderer(stage, res) {
+      const canvas = document.getElementById('adv-battle-canvas');
+      const host = document.getElementById('adv-3d-host');
+      const overlay = document.getElementById('adv-overlay');
+      const playBtn = document.getElementById('btn-adv-play-pause');
+      const startBigBtn = document.getElementById('btn-adv-start');
+      const scrub = document.getElementById('adv-scrubber');
+      const timeEl = document.getElementById('adv-time');
+      if (!canvas || !res) return;
+
+      const callbacks = {
+        onTime: (t) => {
+          if (scrub) scrub.value = t.toFixed(2);
+          if (timeEl) timeEl.textContent = `${t.toFixed(1)}s`;
+          const events = res.events || [];
+          document.querySelectorAll('#adv-round-log .log-step').forEach((el, idx) => {
+            const ev = events[idx];
+            el.classList.toggle('is-now', !!ev && t >= ev.start && t <= ev.end);
+          });
+        },
+        onState: (st) => {
+          if (st === 'playing') {
+            if (overlay) overlay.classList.add('is-hidden');
+            if (playBtn) playBtn.textContent = 'Pause';
+          } else if (st === 'paused') {
+            if (playBtn) playBtn.textContent = 'Resume';
+          } else if (st === 'ended') {
+            if (playBtn) playBtn.textContent = 'Replay';
+            if (overlay) overlay.classList.remove('is-hidden');
+            if (startBigBtn) startBigBtn.textContent = 'Watch Again';
+            finishBattle(stage, res);
+          } else {
+            if (playBtn) playBtn.textContent = 'Play';
+            if (overlay) overlay.classList.remove('is-hidden');
+          }
+        },
+        onFallback: () => {
+          setBattleDim('2d');
+          syncDim();
+        }
+      };
+
+      ui.renderer2d = new PartyBattleRenderer(canvas, callbacks);
+      if (window.DEX_BATTLE_3D && host) {
+        ui.renderer3d = new window.DEX_BATTLE_3D.Battle3DRenderer(host, {
+          mode: 'party',
+          callbacks
+        });
+      }
+
+      const syncDim = () => {
+        const use3d = getBattleDim() === '3d' && !!ui.renderer3d;
+        document.querySelectorAll('[data-adv-dim]').forEach(b => {
+          b.classList.toggle('is-active', b.dataset.advDim === (use3d ? '3d' : '2d'));
+        });
+        if (host) host.hidden = !use3d;
+        canvas.hidden = use3d;
+        ui.renderer = use3d ? ui.renderer3d : ui.renderer2d;
+        ui.renderer.setSfx(ui.battleSfx);
+        if (use3d && typeof ui.renderer3d.setArena === 'function') {
+          ui.renderer3d.setArena(stage.arena);
+        }
+        ui.renderer.setBattle(res, { hideLeft: false, hideRight: false });
+      };
+
+      syncDim();
+
+      document.querySelectorAll('[data-adv-dim]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          stopRenderers();
+          setBattleDim(btn.dataset.advDim);
+          syncDim();
+          if (ui.renderer3d && getBattleDim() === '3d') {
+            setTimeout(() => { try { ui.renderer3d.resize(); } catch {} }, 60);
+          }
+        });
+      });
+
+      if (startBigBtn) startBigBtn.addEventListener('click', () => ui.renderer && ui.renderer.play(true));
+      if (playBtn) {
+        playBtn.addEventListener('click', () => {
+          if (!ui.renderer) return;
+          if (ui.renderer.playing) ui.renderer.pause();
+          else ui.renderer.play(ui.renderer.time >= (ui.renderer.DURATION || 40) - 0.1);
+        });
+      }
+      const replayBtn = document.getElementById('btn-adv-replay');
+      if (replayBtn) replayBtn.addEventListener('click', () => ui.renderer && ui.renderer.play(true));
+      if (scrub) {
+        scrub.addEventListener('input', () => {
+          if (!ui.renderer) return;
+          if (ui.renderer.playing) ui.renderer.pause();
+          if (overlay) overlay.classList.add('is-hidden');
+          ui.renderer.seek(Number(scrub.value));
+        });
+      }
+      const sfxBtn = document.getElementById('btn-adv-sfx');
+      if (sfxBtn) {
+        sfxBtn.addEventListener('click', () => {
+          ui.battleSfx = !ui.battleSfx;
+          sfxBtn.classList.toggle('is-on', ui.battleSfx);
+          if (ui.renderer) ui.renderer.setSfx(ui.battleSfx);
+        });
+      }
+      const skipBtn = document.getElementById('btn-adv-skip');
+      if (skipBtn) {
+        skipBtn.addEventListener('click', () => {
+          if (!ui.renderer) return;
+          if (ui.renderer.playing) ui.renderer.pause();
+          ui.renderer.seek(ui.renderer.DURATION || 40);
+          if (overlay) overlay.classList.add('is-hidden');
+          finishBattle(stage, res);
+        });
+      }
+    }
+
+    function render() {
+      if (ui.screen === 'stage' && ui.selectedStage) renderStage();
+      else renderMap();
+    }
+
+    function resetForProfile() {
+      dispose3d();
+      ui.screen = 'map';
+      ui.selectedStage = null;
+      ui.result = null;
+      ui.battleOutcome = null;
+      ui.lastScrollX = null;
+    }
+
+    return {
+      render,
+      pause: stopRenderers,
+      resetForProfile,
+      getScreen: () => ui.screen
+    };
+  }
+
+  window.DEX_ADVENTURE_UI = {
+    create: createAdventureUI,
+    CROWN_SVG
+  };
+})();
+
+</script>
   <script>/* js/updater.js */
 /* ============================================================================
    DEXORA — Live Version Checker & Cache-Busting Updater
@@ -16139,6 +19522,8 @@ window.DEX_FIREBASE_CONFIG = {
   const { PROFILES, PROFILE_ORDER, MAX_PARTY, ProfileManager, verifyPin } = window.DEX_PROFILES;
   const profileMgr = new ProfileManager(DATA);
   const triviaScores = window.DEX_TRIVIA ? new window.DEX_TRIVIA.TriviaScoreManager() : null;
+  const advMgr = window.DEX_ADVENTURE ? new window.DEX_ADVENTURE.AdventureManager(DATA, SPECIAL_FORMS) : null;
+  let advUI = null;
   let cloudSync = null;
   let cloudStatus = { code: 'unconfigured', message: 'Cloud sync pending Firebase setup — saved locally.' };
 
@@ -16236,6 +19621,11 @@ window.DEX_FIREBASE_CONFIG = {
     }
     if (view === 'trivia') {
       renderTriviaView();
+    }
+    if (view === 'adventure') {
+      if (advUI) advUI.render();
+    } else if (advUI) {
+      advUI.pause();
     }
     if (view === 'battle') {
       ensureBattleInit();
@@ -17469,6 +20859,11 @@ window.DEX_FIREBASE_CONFIG = {
     return `<span class="rematch-badge"><span class="rb-dot" aria-hidden="true"></span>${escapeHtml(text)}</span>`;
   }
 
+  function advCrownHtml(size = 'md') {
+    const svg = window.DEX_ADVENTURE_UI ? window.DEX_ADVENTURE_UI.CROWN_SVG : '★';
+    return `<span class="adv-crown-badge is-${size}" title="Adventure Master — Beat all 100 stages!" aria-label="Adventure Master badge">${svg}</span>`;
+  }
+
   function renderProfileGate() {
     const wrap = $('#profile-cards');
     if (!wrap) return;
@@ -17477,6 +20872,7 @@ window.DEX_FIREBASE_CONFIG = {
       const prof = PROFILES[id];
       const partyIds = profileMgr.getParty(id);
       const isUpdated = !!rematch.updated[id];
+      const advProg = advMgr ? advMgr.getProgress(id) : { highestCleared: 0, completed: false };
       const sprites = Array.from({ length: MAX_PARTY }, (_, i) => {
         const pid = partyIds[i];
         const poke = pid ? BY_ID.get(pid) : null;
@@ -17485,14 +20881,18 @@ window.DEX_FIREBASE_CONFIG = {
           : `<span class="profile-party-pip" aria-hidden="true"></span>`;
       }).join('');
       return `
-        <button class="profile-card${isUpdated ? ' has-update' : ''}" data-profile="${id}" type="button" style="--p-accent:${prof.accent}">
-          <div class="profile-avatar-ring">
+        <button class="profile-card${isUpdated ? ' has-update' : ''}${advProg.completed ? ' is-adv-champion' : ''}" data-profile="${id}" type="button" style="--p-accent:${prof.accent}">
+          <div class="profile-avatar-ring${advProg.completed ? ' is-champion' : ''}">
             <img src="${artworkUrl(prof.avatarId)}" alt="${escapeHtml(prof.avatarName)}" />
+            ${advProg.completed ? advCrownHtml('lg') : ''}
           </div>
           <h2 class="profile-card-name">${escapeHtml(prof.name)}</h2>
           <span class="profile-card-sub">Partner: ${escapeHtml(prof.avatarName)} · ${escapeHtml(prof.tagline)}</span>
           <div class="profile-party-preview">${sprites}</div>
           <span class="profile-count-label">${partyIds.length} / ${MAX_PARTY} Pokémon in party</span>
+          ${advProg.completed
+            ? `<span class="adv-profile-pill is-done">${window.DEX_ADVENTURE_UI ? window.DEX_ADVENTURE_UI.CROWN_SVG : '★'} Adventure Master · 100/100</span>`
+            : (advProg.highestCleared > 0 ? `<span class="adv-profile-pill">Adventure: ${advProg.highestCleared}/100</span>` : '')}
           ${isUpdated ? rematchBadgeHtml('Party updated · Time for a rematch!') : ''}
         </button>`;
     }).join('');
@@ -17513,16 +20913,22 @@ window.DEX_FIREBASE_CONFIG = {
     const prof = profileMgr.getProfile();
     const party = profileMgr.getParty();
     const rematch = profileMgr.getRematchStatus();
+    const advDone = advMgr ? advMgr.isCompleted(prof.id) : false;
     const pill = $('#btn-switch-profile');
     if (pill) {
       pill.style.setProperty('--p-accent', prof.accent);
       pill.classList.toggle('has-update', rematch.anyUpdated);
-      pill.title = rematch.anyUpdated
-        ? 'A party was updated since the last battle — time for a rematch!'
-        : 'Switch trainer profile';
+      pill.classList.toggle('is-adv-champion', advDone);
+      pill.title = advDone
+        ? `${prof.name} · Adventure Master (100/100) — tap to switch profile`
+        : rematch.anyUpdated
+          ? 'A party was updated since the last battle — time for a rematch!'
+          : 'Switch trainer profile';
       $('#active-avatar-img').src = miniSpriteUrl(prof.avatarId);
       $('#active-avatar-img').alt = prof.avatarName;
       $('#active-trainer-name').textContent = prof.name;
+      const advBadge = $('#active-adv-badge');
+      if (advBadge) advBadge.hidden = !advDone;
     }
     $$('.nav-party-badge').forEach(badge => {
       badge.textContent = `${party.length}/${MAX_PARTY}`;
@@ -17549,6 +20955,10 @@ window.DEX_FIREBASE_CONFIG = {
     state.trivia.answers = [];
     state.trivia.lastOutcome = null;
     if (state.view === 'trivia') renderTriviaView();
+    if (advUI) {
+      advUI.resetForProfile();
+      if (state.view === 'adventure') advUI.render();
+    }
     showToast(`Welcome, ${profileMgr.getProfile().name}!`);
   }
 
@@ -17603,6 +21013,8 @@ window.DEX_FIREBASE_CONFIG = {
       els.avatar.src = nextSrc;
     }
     els.avatar.alt = prof.avatarName;
+    const pinAdvBadge = $('#pin-adv-badge');
+    if (pinAdvBadge) pinAdvBadge.hidden = !(advMgr && advMgr.isCompleted(profileId));
     els.title.textContent = `Enter ${prof.name}’s PIN`;
     els.sub.textContent = 'Enter your 4-digit PIN to unlock this profile.';
     clearPinError();
@@ -17965,13 +21377,17 @@ window.DEX_FIREBASE_CONFIG = {
     const rivalsHtml = others.map(r => {
       const rCount = profileMgr.getParty(r.id).length;
       const rUpdated = !!rematch.updated[r.id];
+      const rAdvDone = advMgr ? advMgr.isCompleted(r.id) : false;
       const pips = Array.from({ length: MAX_PARTY }, (_, idx) =>
         `<span class="rival-pip${idx < rCount ? ' is-filled' : ''}" aria-hidden="true"></span>`
       ).join('');
       return `
         <div class="rival-row${rUpdated ? ' has-update' : ''}" style="--p-accent:${r.accent}">
           <div class="rival-row-left">
-            <img class="rival-row-avatar" src="${artworkUrl(r.avatarId)}" alt="${escapeHtml(r.avatarName)}" />
+            <span class="trainer-avatar-wrap">
+              <img class="rival-row-avatar" src="${artworkUrl(r.avatarId)}" alt="${escapeHtml(r.avatarName)}" />
+              ${rAdvDone ? advCrownHtml('mini') : ''}
+            </span>
             <div class="rival-row-info">
               <div class="rival-row-name">
                 <span>${escapeHtml(r.name)}</span>
@@ -17991,11 +21407,13 @@ window.DEX_FIREBASE_CONFIG = {
         </div>`;
     }).join('');
 
+    const selfAdvDone = advMgr ? advMgr.isCompleted(prof.id) : false;
     container.innerHTML = `
       <div class="party-hero" style="--p-accent:${prof.accent}">
         <div class="party-hero-left">
-          <div class="party-avatar-lg">
+          <div class="party-avatar-lg${selfAdvDone ? ' is-champion' : ''}">
             <img src="${artworkUrl(prof.avatarId)}" alt="${escapeHtml(prof.avatarName)}" />
+            ${selfAdvDone ? advCrownHtml('md') : ''}
           </div>
           <div>
             <h1>${escapeHtml(prof.name)}’s Party</h1>
@@ -18309,9 +21727,13 @@ window.DEX_FIREBASE_CONFIG = {
         const isSel = id === selectedId;
         const isDisabled = id === otherId;
         const isUpd = (side === 'left' && isSel && pairRematch.aUpdated) || (side === 'right' && isSel && pairRematch.bUpdated);
+        const pAdvDone = advMgr ? advMgr.isCompleted(id) : false;
         return `
           <button class="pb-trainer-btn${isSel ? ' is-selected' : ''}" data-pb-side="${side}" data-pb-id="${id}" type="button" style="--p-accent:${p.accent}"${isDisabled ? ' disabled' : ''}>
-            <img src="${artworkUrl(p.avatarId)}" alt="${escapeHtml(p.avatarName)}" />
+            <span class="trainer-avatar-wrap">
+              <img src="${artworkUrl(p.avatarId)}" alt="${escapeHtml(p.avatarName)}" />
+              ${pAdvDone ? advCrownHtml('mini') : ''}
+            </span>
             <span class="pb-trainer-btn-text">
               <strong>${escapeHtml(p.name)}</strong>
               <span>${count}/${MAX_PARTY} Pokémon</span>
@@ -19065,6 +22487,26 @@ window.DEX_FIREBASE_CONFIG = {
       });
     }
 
+    if (advMgr && window.DEX_ADVENTURE_UI) {
+      advUI = window.DEX_ADVENTURE_UI.create({
+        data: DATA,
+        byId: BY_ID,
+        specialForms: SPECIAL_FORMS,
+        profileMgr,
+        advMgr,
+        showToast,
+        getBattleDim: () => battleDim,
+        setBattleDim: (dim) => setBattleDim(dim),
+        switchView
+      });
+      advMgr.onChange(() => {
+        syncTrainerChrome();
+        renderProfileGate();
+        if (state.view === 'party') renderPartyView();
+        if (state.view === 'adventure' && advUI && advUI.getScreen() === 'map') advUI.render();
+      });
+    }
+
     if (window.DEX_FIREBASE && window.DEX_FIREBASE.FirestoreSync) {
       cloudSync = new window.DEX_FIREBASE.FirestoreSync(window.DEX_FIREBASE_CONFIG, {
         onRemoteParty: (profileId, pokemonIds, _updatedAt, megaFormId) => {
@@ -19073,6 +22515,9 @@ window.DEX_FIREBASE_CONFIG = {
         },
         onTriviaScores: (remote) => {
           if (triviaScores) triviaScores.mergeRemote(remote);
+        },
+        onAdventureProgress: (profileId, remote) => {
+          if (advMgr) advMgr.applyRemoteProgress(profileId, remote);
         },
         onStatus: (code, message) => {
           cloudStatus = { code, message };
@@ -19086,6 +22531,7 @@ window.DEX_FIREBASE_CONFIG = {
       });
       profileMgr.attachCloudSync(cloudSync);
       if (triviaScores) triviaScores.attachCloudSync(cloudSync);
+      if (advMgr) advMgr.attachCloudSync(cloudSync);
       cloudSync.init();
     }
   }

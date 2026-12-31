@@ -21,6 +21,7 @@
       this.config = config || null;
       this.onRemoteParty = callbacks.onRemoteParty || (() => {});
       this.onTriviaScores = callbacks.onTriviaScores || (() => {});
+      this.onAdventureProgress = callbacks.onAdventureProgress || (() => {});
       this.onStatus = callbacks.onStatus || (() => {});
       this.configured = hasValidConfig(this.config);
       this.status = this.configured ? 'connecting' : 'unconfigured';
@@ -34,6 +35,7 @@
       this.deniedProfiles = new Set();
       this.syncedProfiles = new Set();
       this.triviaSyncSupported = null;
+      this.adventureSyncSupported = null;
       this.initPromise = null;
     }
 
@@ -120,6 +122,26 @@
             }
           );
           this.unsubs.push(triviaUnsub);
+
+          // Optional silent listeners for Adventure Mode progress (never disrupts party sync if rules block it)
+          for (const profileId of ALLOWED_PROFILES) {
+            const advRef = fs.doc(this.db, 'adventure', profileId);
+            const advUnsub = fs.onSnapshot(
+              advRef,
+              (snap) => {
+                this.adventureSyncSupported = true;
+                if (snap.exists()) {
+                  this.onAdventureProgress(profileId, snap.data());
+                }
+              },
+              (err) => {
+                if (err && err.code === 'permission-denied') {
+                  this.adventureSyncSupported = false;
+                }
+              }
+            );
+            this.unsubs.push(advUnsub);
+          }
 
           return true;
         } catch (err) {
@@ -231,6 +253,31 @@
           this.refreshStatus();
         } else {
           this.setStatus('error', 'Cloud save failed — kept locally.');
+        }
+        return false;
+      }
+    }
+
+    async saveAdventureProgress(profileId, highestCleared, completedAt = null) {
+      if (!ALLOWED_PROFILES.includes(profileId)) return false;
+      if (!this.configured || this.adventureSyncSupported === false) return false;
+      if (!this.ready) await this.init();
+      if (!this.ready || !this.db || !this.fs || this.adventureSyncSupported === false) return false;
+
+      const cleanHC = Math.max(0, Math.min(100, Math.floor(Number(highestCleared) || 0)));
+      const cleanCompletedAt = completedAt ? Number(completedAt) : null;
+      const ref = this.fs.doc(this.db, 'adventure', profileId);
+      try {
+        await this.fs.setDoc(ref, {
+          highestCleared: cleanHC,
+          completedAt: cleanCompletedAt,
+          updatedAt: this.fs.serverTimestamp()
+        });
+        this.adventureSyncSupported = true;
+        return true;
+      } catch (err) {
+        if (err && err.code === 'permission-denied') {
+          this.adventureSyncSupported = false;
         }
         return false;
       }

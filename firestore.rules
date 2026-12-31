@@ -51,6 +51,24 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    function validAdventureDoc(data) {
+      return data.keys().hasOnly(['highestCleared', 'completedAt', 'updatedAt'])
+        && data.keys().hasAll(['highestCleared', 'updatedAt'])
+        && data.highestCleared is int
+        && data.highestCleared >= 0
+        && data.highestCleared <= 100
+        && (!('completedAt' in data) || data.completedAt == null || data.completedAt is int || data.completedAt is number)
+        && data.updatedAt is timestamp;
+    }
+
+    // Per-trainer Adventure Mode progress (stages 0..100 + completion badge timestamp)
+    match /adventure/{profileId} {
+      allow read: if profileId in ['link', 'rylo', 'daddy', 'mommy', 'bigfella'];
+      allow create, update: if profileId in ['link', 'rylo', 'daddy', 'mommy', 'bigfella']
+        && validAdventureDoc(request.resource.data);
+      allow delete: if false;
+    }
+
     // Block all other collections
     match /{document=**} {
       allow read, write: if false;
