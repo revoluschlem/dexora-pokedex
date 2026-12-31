@@ -399,7 +399,7 @@
     };
   }
 
-  function chooseEnemyMove(enemy, player) {
+  function chooseEnemyMove(enemy, player, smart = false) {
     const usable = enemy.moves.filter(m => m.curPp > 0);
     if (!usable.length) return { name: 'STRUGGLE', type: 'normal', cat: 'phys', power: 50, acc: 100, pp: 1, curPp: 1, anim: 'slam' };
     let best = usable[0];
@@ -410,10 +410,11 @@
       const ratio = (isPhys ? enemy.atk : enemy.spa) / Math.max(1, isPhys ? player.def : player.spd);
       const stab = enemy.types.includes(m.type) ? 1.5 : 1;
       let sc = m.power * stab * mult * ratio * ((m.acc || 100) / 100);
+      if (smart && mult >= 2) sc *= 1.18;
       // Favor KO-finishing priority moves!
-      if (m.prio && mult > 0 && player.hp <= player.maxHp * 0.3) sc *= 1.35;
-      // Tiny variation so AI feels alive
-      sc *= (0.94 + Math.random() * 0.12);
+      if (m.prio && mult > 0 && player.hp <= player.maxHp * (smart ? 0.36 : 0.3)) sc *= smart ? 1.55 : 1.35;
+      // Tiny variation so AI feels alive (much tighter when smart!)
+      sc *= smart ? (0.985 + Math.random() * 0.03) : (0.94 + Math.random() * 0.12);
       if (sc > bestScore) { bestScore = sc; best = m; }
     }
     return best;
@@ -614,7 +615,17 @@
     sky:        { sky1: '#4890E8', sky2: '#88C0F8', sky3: '#E8F0FF', far: '#FFFFFF', mid: '#D0E0F8', ground: '#B0C8E8', pad1: '#F8F8FF', pad2: '#90B0D8', edge: '#5878A8' },
     astral:     { sky1: '#281848', sky2: '#583088', sky3: '#9868C8', far: '#402068', mid: '#301850', ground: '#604088', pad1: '#8868B8', pad2: '#483068', edge: '#281840' },
     circuit:    { sky1: '#482830', sky2: '#883838', sky3: '#E8A878', far: '#683030', mid: '#502020', ground: '#C85040', pad1: '#F0D098', pad2: '#983830', edge: '#581818' },
-    summit:     { sky1: '#382850', sky2: '#885878', sky3: '#F8D888', far: '#684860', mid: '#503848', ground: '#D8B860', pad1: '#FFF0B0', pad2: '#B08830', edge: '#705018' }
+    summit:     { sky1: '#382850', sky2: '#885878', sky3: '#F8D888', far: '#684860', mid: '#503848', ground: '#D8B860', pad1: '#FFF0B0', pad2: '#B08830', edge: '#705018' },
+    e_ember:    { sky1: '#280808', sky2: '#681810', sky3: '#C04818', far: '#381010', mid: '#240808', ground: '#582018', pad1: '#983828', pad2: '#481810', edge: '#1C0808' },
+    e_abyss:    { sky1: '#040C20', sky2: '#0C2444', sky3: '#184870', far: '#081830', mid: '#041024', ground: '#143050', pad1: '#285880', pad2: '#0C2038', edge: '#040C1C' },
+    e_iron:     { sky1: '#181C24', sky2: '#38404C', sky3: '#707884', far: '#282C36', mid: '#1C2028', ground: '#484E58', pad1: '#848C98', pad2: '#383E48', edge: '#181C22' },
+    e_dusk:     { sky1: '#14081E', sky2: '#3C1438', sky3: '#882848', far: '#220C28', mid: '#14081C', ground: '#341428', pad1: '#682840', pad2: '#281020', edge: '#100412' },
+    e_glacier:  { sky1: '#0C2438', sky2: '#205078', sky3: '#78C8F0', far: '#183C58', mid: '#10283E', ground: '#6098B8', pad1: '#C8ECFF', pad2: '#386C8C', edge: '#143048' },
+    e_tempest:  { sky1: '#141838', sky2: '#2C3468', sky3: '#8868C8', far: '#1C2048', mid: '#121634', ground: '#3C3864', pad1: '#7868A8', pad2: '#2A284C', edge: '#101028' },
+    e_prism:    { sky1: '#1E1038', sky2: '#502878', sky3: '#D868B8', far: '#341850', mid: '#221038', ground: '#502C68', pad1: '#C078D8', pad2: '#3C2050', edge: '#180C28' },
+    e_void:     { sky1: '#06040C', sky2: '#180E28', sky3: '#381C58', far: '#0C0818', mid: '#060410', ground: '#1E1430', pad1: '#483068', pad2: '#181028', edge: '#06040C' },
+    e_solar:    { sky1: '#381008', sky2: '#882810', sky3: '#F8A028', far: '#581C10', mid: '#381008', ground: '#884018', pad1: '#F8D060', pad2: '#A05018', edge: '#381408' },
+    e_zenith:   { sky1: '#18040C', sky2: '#481024', sky3: '#F8C040', far: '#2C0C1C', mid: '#1C0812', ground: '#442028', pad1: '#FFE078', pad2: '#983028', edge: '#240810' }
   };
 
   function drawPixelEllipse(ctx, cx, cy, rx, ry, color) {
@@ -689,6 +700,7 @@
       this.playerName = (opts.playerProfile && opts.playerProfile.name) || 'TRAINER';
       this.enemyName = (opts.enemyProfile && opts.enemyProfile.name) || 'RIVAL';
       this.hideEnemyBench = !!opts.hideEnemyBench;
+      this.aiSmart = !!opts.aiSmart;
       this.onFinish = opts.onFinish || (() => {});
       this.onRun = opts.onRun || (() => {});
 
@@ -1344,7 +1356,7 @@
           this._showMenu();
           return;
         }
-        const eMove = chooseEnemyMove(ef, pf);
+        const eMove = chooseEnemyMove(ef, pf, this.aiSmart);
         const pFainted = await this._executeAttack('enemy', ef, pf, eMove);
         if (pFainted) { await this._handlePlayerFaint(); return; }
         this._showMenu();
@@ -1541,7 +1553,7 @@
           return;
         }
 
-        const eMove = chooseEnemyMove(ef, pf);
+        const eMove = chooseEnemyMove(ef, pf, this.aiSmart);
         const pPrio = pMove.prio || 0;
         const ePrio = eMove.prio || 0;
         const playerFirst = pPrio !== ePrio
@@ -1587,7 +1599,7 @@
             return;
           }
           const ef = this.enemyTeam[this.eIdx];
-          const eMove = chooseEnemyMove(ef, next);
+          const eMove = chooseEnemyMove(ef, next, this.aiSmart);
           const pFainted = await this._executeAttack('enemy', ef, next, eMove);
           if (pFainted) { await this._handlePlayerFaint(); return; }
         }
