@@ -2118,8 +2118,9 @@
         const profB = PROFILES[state.pbRightId];
         gbaHost.hidden = false;
         gbaBtn.textContent = '↻ Restart Party Battle';
+        const randomBg = window.DEX_GBA_BATTLE.pickRandomBg ? window.DEX_GBA_BATTLE.pickRandomBg() : 'stadium';
         pbGba = new window.DEX_GBA_BATTLE.GBABattleView(gbaHost, {
-          bgId: 'stadium',
+          bgId: randomBg,
           playerProfile: profA,
           enemyProfile: profB,
           playerTeam: lastPartyBattle.teamA,

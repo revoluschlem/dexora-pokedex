@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="dexora-version" content="20261231-icon" />
+  <meta name="dexora-version" content="20261231-envs" />
   <title>SchlemDex — National Pokédex</title>
   <link id="site-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Ccircle cx='18' cy='18' r='16' fill='%23fff' stroke='%2314161a' stroke-width='2.5'/%3E%3Cpath d='M2 18a16 16 0 0 1 32 0H2Z' fill='%23c83b2e' stroke='%2314161a' stroke-width='2.5'/%3E%3Ccircle cx='18' cy='18' r='5.5' fill='%23fff' stroke='%2314161a' stroke-width='2.5'/%3E%3C/svg%3E" />
   <!-- iOS / Android Home Screen App Icon & Standalone Metadata -->
@@ -15198,12 +15198,21 @@ window.DEX_FIREBASE_CONFIG = {
     }
   }
 
+  const RANDOM_PARTY_BGS = [
+    'meadow', 'canyon', 'coast', 'mistwood', 'frostbite',
+    'caldera', 'stormspire', 'astral', 'circuit', 'summit'
+  ];
+
+  function pickRandomBg() {
+    return RANDOM_PARTY_BGS[Math.floor(Math.random() * RANDOM_PARTY_BGS.length)];
+  }
+
   function paintBattleBackground(ctx, bgId) {
-    const pal = BG_PALETTES[bgId] || BG_PALETTES.stadium;
+    const pal = BG_PALETTES[bgId] || BG_PALETTES.meadow;
     // Striped GBA sky bands (authentic dither feel)
     ctx.fillStyle = pal.sky1; ctx.fillRect(0, 0, LOGICAL_W, 24);
     ctx.fillStyle = pal.sky2; ctx.fillRect(0, 24, LOGICAL_W, 22);
-    ctx.fillStyle = pal.sky3; ctx.fillRect(0, 46, LOGICAL_W, 26);
+    ctx.fillStyle = pal.sky3; ctx.fillRect(0, 46, LOGICAL_W, 28);
 
     // Checkerboard dither transitions
     ctx.fillStyle = pal.sky2;
@@ -15211,30 +15220,196 @@ window.DEX_FIREBASE_CONFIG = {
     ctx.fillStyle = pal.sky3;
     for (let x = 0; x < LOGICAL_W; x += 2) ctx.fillRect(x, 44, 1, 2);
 
-    // Horizon silhouette hills / peaks
-    ctx.fillStyle = pal.far;
-    for (let x = 0; x < LOGICAL_W; x += 8) {
-      const h = 10 + Math.round(Math.sin(x * 0.05) * 6 + Math.cos(x * 0.11) * 4);
-      ctx.fillRect(x, 66 - h, 8, h + 10);
+    // Sky accents per biome
+    if (['mistwood', 'night', 'astral', 'summit', 'e_dusk', 'e_void', 'e_prism', 'e_zenith'].includes(bgId)) {
+      ctx.fillStyle = bgId === 'e_dusk' ? '#FCA5A5' : '#FFF8C8';
+      for (let i = 0; i < 16; i++) {
+        const sx = (i * 43 + 11) % LOGICAL_W;
+        const sy = 5 + ((i * 17) % 34);
+        ctx.fillRect(sx, sy, i % 4 === 0 ? 2 : 1, i % 4 === 0 ? 2 : 1);
+      }
+      // Moon / Eclipse
+      if (['mistwood', 'night', 'e_dusk'].includes(bgId)) {
+        drawPixelEllipse(ctx, 46, 20, 9, 9, bgId === 'e_dusk' ? '#EF4444' : '#FEF3C7');
+        if (bgId === 'e_dusk') drawPixelEllipse(ctx, 46, 20, 6, 6, '#14081E');
+      }
+    } else if (bgId === 'e_abyss') {
+      // Diagonal underwater light shafts
+      ctx.fillStyle = 'rgba(125, 211, 252, 0.14)';
+      for (let i = 0; i < 5; i++) {
+        const rx = 20 + i * 48;
+        ctx.fillRect(rx, 0, 12, 74);
+        ctx.fillRect(rx + 6, 18, 12, 56);
+      }
+    } else if (['stormspire', 'sky', 'e_tempest'].includes(bgId)) {
+      // Layered pixel cloudbanks
+      for (let i = 0; i < 5; i++) {
+        const cx = 24 + i * 50;
+        const cy = 20 + (i % 2) * 10;
+        ctx.fillStyle = bgId === 'e_tempest' ? '#4C4A88' : '#FFFFFF';
+        ctx.fillRect(cx - 14, cy, 28, 7);
+        ctx.fillRect(cx - 9, cy - 5, 18, 6);
+      }
     }
-    // Secondary treeline / cliff band
-    ctx.fillStyle = pal.mid;
-    for (let x = 0; x < LOGICAL_W; x += 6) {
-      const h = 6 + Math.round(Math.abs(Math.sin(x * 0.14)) * 7);
-      ctx.fillRect(x, 72 - h, 6, h + 8);
+
+    // Horizon silhouettes tailored to each world!
+    if (bgId === 'canyon') {
+      // Stepped brown sandstone mesas
+      ctx.fillStyle = pal.far;
+      ctx.fillRect(0, 48, 52, 26); ctx.fillRect(6, 40, 38, 10);
+      ctx.fillRect(78, 52, 62, 22); ctx.fillRect(90, 43, 36, 10);
+      ctx.fillRect(164, 46, 76, 28); ctx.fillRect(178, 36, 46, 12);
+      ctx.fillStyle = pal.mid;
+      for (let x = 0; x < LOGICAL_W; x += 24) {
+        const h = 10 + ((x * 7) % 9);
+        ctx.fillRect(x, 72 - h, 20, h + 4);
+        ctx.fillRect(x + 3, 68 - h, 14, 5);
+      }
+      // Subtle cactus silhouettes
+      ctx.fillStyle = '#5B6B2E';
+      [26, 118].forEach(cx => {
+        ctx.fillRect(cx, 56, 3, 18);
+        ctx.fillRect(cx - 3, 61, 3, 2); ctx.fillRect(cx - 3, 58, 2, 4);
+        ctx.fillRect(cx + 3, 63, 3, 2); ctx.fillRect(cx + 4, 60, 2, 4);
+      });
+    } else if (bgId === 'coast') {
+      // Wide sunlit ocean strip with shimmering wave crests!
+      ctx.fillStyle = '#2578C4'; ctx.fillRect(0, 46, LOGICAL_W, 12);
+      ctx.fillStyle = '#3898E0'; ctx.fillRect(0, 58, LOGICAL_W, 10);
+      ctx.fillStyle = '#70C8F8'; ctx.fillRect(0, 68, LOGICAL_W, 6);
+      ctx.fillStyle = '#FFFFFF';
+      for (let i = 0; i < 12; i++) {
+        ctx.fillRect((i * 23 + 4) % LOGICAL_W, 50 + (i % 3) * 7, 8 + (i % 2) * 4, 1);
+      }
+      // Distant beach island + tiny palm silhouette
+      ctx.fillStyle = '#C8A868'; ctx.fillRect(16, 45, 28, 3);
+      ctx.fillStyle = '#805028'; ctx.fillRect(28, 33, 2, 12);
+      ctx.fillStyle = '#2E8A3C';
+      ctx.fillRect(22, 31, 14, 3); ctx.fillRect(25, 29, 8, 2);
+      // Wet sand shoreline band
+      ctx.fillStyle = '#D8B878'; ctx.fillRect(0, 74, LOGICAL_W, 4);
+    } else if (['frostbite', 'glacier', 'e_glacier'].includes(bgId)) {
+      // Jagged snow-capped alpine peaks
+      for (let i = 0; i < 7; i++) {
+        const px = i * 38;
+        ctx.fillStyle = pal.far;
+        ctx.fillRect(px, 60, 38, 16);
+        ctx.fillRect(px + 6, 50, 26, 12);
+        ctx.fillRect(px + 12, 41, 14, 10);
+        ctx.fillRect(px + 16, 34, 6, 8);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(px + 16, 34, 6, 6);
+        ctx.fillRect(px + 12, 40, 14, 4);
+      }
+      ctx.fillStyle = pal.mid;
+      for (let x = 0; x < LOGICAL_W; x += 10) {
+        const h = 5 + ((x * 3) % 7);
+        ctx.fillRect(x, 72 - h, 8, h + 4);
+      }
+    } else if (['caldera', 'volcano', 'e_ember', 'e_solar'].includes(bgId)) {
+      // Smoking volcanic peaks + glowing lava horizon rim
+      for (let i = 0; i < 4; i++) {
+        const vx = 18 + i * 62;
+        ctx.fillStyle = pal.far;
+        ctx.fillRect(vx - 26, 56, 52, 20);
+        ctx.fillRect(vx - 18, 46, 36, 12);
+        ctx.fillRect(vx - 10, 38, 20, 9);
+        ctx.fillStyle = '#F97316';
+        ctx.fillRect(vx - 6, 37, 12, 3);
+        ctx.fillStyle = '#FDE047';
+        ctx.fillRect(vx - 3, 37, 6, 2);
+      }
+      ctx.fillStyle = '#EA580C';
+      ctx.fillRect(0, 71, LOGICAL_W, 3);
+    } else if (['circuit', 'e_iron'].includes(bgId)) {
+      // Grand colosseum wall + fluttering banners
+      ctx.fillStyle = pal.far; ctx.fillRect(0, 44, LOGICAL_W, 30);
+      ctx.fillStyle = pal.sky3;
+      for (let x = 8; x < LOGICAL_W; x += 22) {
+        ctx.fillRect(x, 50, 12, 16);
+      }
+      ctx.fillStyle = '#FACC15';
+      ctx.fillRect(0, 42, LOGICAL_W, 3);
+      for (let x = 18; x < LOGICAL_W; x += 44) {
+        ctx.fillStyle = bgId === 'e_iron' ? '#F97316' : '#EF4444';
+        ctx.fillRect(x, 46, 8, 12);
+        ctx.fillStyle = '#FEF08A';
+        ctx.fillRect(x + 2, 48, 4, 4);
+      }
+    } else if (['astral', 'e_prism', 'e_void', 'summit', 'e_zenith'].includes(bgId)) {
+      // Temple / crystal spires + regal silhouette peaks
+      ctx.fillStyle = pal.far;
+      for (let x = 0; x < LOGICAL_W; x += 12) {
+        const h = 10 + Math.round(Math.sin(x * 0.06) * 7 + Math.cos(x * 0.13) * 5);
+        ctx.fillRect(x, 66 - h, 12, h + 10);
+      }
+      const spireColor = ['summit', 'e_zenith'].includes(bgId) ? '#FDE047' : (bgId === 'e_prism' ? '#F0ABFC' : '#C4B5FD');
+      [34, 96, 152, 206].forEach((sx, i) => {
+        ctx.fillStyle = pal.mid;
+        ctx.fillRect(sx - 4, 44 - (i % 2) * 8, 8, 30 + (i % 2) * 8);
+        ctx.fillStyle = spireColor;
+        ctx.fillRect(sx - 2, 40 - (i % 2) * 8, 4, 5);
+      });
+    } else {
+      // Classic FRLG rolling green hills / mistwood treeline
+      ctx.fillStyle = pal.far;
+      for (let x = 0; x < LOGICAL_W; x += 8) {
+        const h = 10 + Math.round(Math.sin(x * 0.05) * 6 + Math.cos(x * 0.11) * 4);
+        ctx.fillRect(x, 66 - h, 8, h + 10);
+      }
+      ctx.fillStyle = pal.mid;
+      for (let x = 0; x < LOGICAL_W; x += 6) {
+        const h = 6 + Math.round(Math.abs(Math.sin(x * 0.14)) * 7);
+        ctx.fillRect(x, 72 - h, 6, h + 8);
+      }
     }
 
     // Ground plane
     ctx.fillStyle = pal.ground;
     ctx.fillRect(0, 74, LOGICAL_W, LOGICAL_H - 74);
 
-    // Ground texture dashes / tufts
-    ctx.fillStyle = pal.edge;
-    for (let i = 0; i < 24; i++) {
-      const gx = (i * 37) % LOGICAL_W;
-      const gy = 80 + ((i * 19) % 44);
-      ctx.fillRect(gx, gy, 5, 1);
-      if (i % 3 === 0) ctx.fillRect(gx + 2, gy - 1, 2, 1);
+    // Biome-specific ground details
+    if (['caldera', 'volcano', 'e_ember', 'e_solar'].includes(bgId)) {
+      ctx.fillStyle = '#F97316';
+      for (let i = 0; i < 10; i++) {
+        const lx = (i * 41 + 9) % LOGICAL_W;
+        const ly = 82 + ((i * 23) % 38);
+        ctx.fillRect(lx, ly, 7, 1);
+        ctx.fillStyle = '#FDE047';
+        ctx.fillRect(lx + 2, ly, 3, 1);
+        ctx.fillStyle = '#F97316';
+      }
+    } else if (['meadow', 'stadium'].includes(bgId)) {
+      ctx.fillStyle = pal.edge;
+      for (let i = 0; i < 24; i++) {
+        const gx = (i * 37) % LOGICAL_W;
+        const gy = 80 + ((i * 19) % 44);
+        ctx.fillRect(gx, gy, 5, 1);
+        if (i % 3 === 0) ctx.fillRect(gx + 2, gy - 1, 2, 1);
+      }
+      // Tiny meadow wildflowers
+      for (let i = 0; i < 8; i++) {
+        const fx = (i * 53 + 14) % LOGICAL_W;
+        const fy = 84 + ((i * 17) % 34);
+        ctx.fillStyle = i % 2 === 0 ? '#FEF08A' : '#FCA5A5';
+        ctx.fillRect(fx, fy, 2, 2);
+      }
+    } else if (bgId === 'e_abyss') {
+      // Rising pixel bubbles
+      ctx.fillStyle = '#BAE6FD';
+      for (let i = 0; i < 12; i++) {
+        const bx = (i * 29 + 7) % LOGICAL_W;
+        const by = 80 + ((i * 19) % 46);
+        ctx.fillRect(bx, by, 2, 2);
+      }
+    } else {
+      ctx.fillStyle = pal.edge;
+      for (let i = 0; i < 24; i++) {
+        const gx = (i * 37) % LOGICAL_W;
+        const gy = 80 + ((i * 19) % 44);
+        ctx.fillRect(gx, gy, 5, 1);
+        if (i % 3 === 0) ctx.fillRect(gx + 2, gy - 1, 2, 1);
+      }
     }
 
     // Enemy circular battle base (top-right, classic FRLG!)
@@ -16536,7 +16711,9 @@ window.DEX_FIREBASE_CONFIG = {
     GBA_TYPE_BG,
     BAG_ITEMS,
     DEFAULT_PLAYER_BAG,
-    DEFAULT_ENEMY_BAG
+    DEFAULT_ENEMY_BAG,
+    RANDOM_PARTY_BGS,
+    pickRandomBg
   };
 })();
 
@@ -18901,7 +19078,7 @@ window.DEX_FIREBASE_CONFIG = {
       host.hidden = false;
 
       ui.activeBattle = new GBABattleView(host, {
-        bgId: stage.arena || stage.biomeId || 'stadium',
+        bgId: stage.biomeId || stage.arena || 'meadow',
         playerProfile: prof,
         enemyProfile: { name: stage.trainerName },
         playerTeam,
@@ -21504,8 +21681,9 @@ window.DEX_FIREBASE_CONFIG = {
         const profB = PROFILES[state.pbRightId];
         gbaHost.hidden = false;
         gbaBtn.textContent = '↻ Restart Party Battle';
+        const randomBg = window.DEX_GBA_BATTLE.pickRandomBg ? window.DEX_GBA_BATTLE.pickRandomBg() : 'stadium';
         pbGba = new window.DEX_GBA_BATTLE.GBABattleView(gbaHost, {
-          bgId: 'stadium',
+          bgId: randomBg,
           playerProfile: profA,
           enemyProfile: profB,
           playerTeam: lastPartyBattle.teamA,

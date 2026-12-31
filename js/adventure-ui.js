@@ -1260,7 +1260,7 @@
       host.hidden = false;
 
       ui.activeBattle = new GBABattleView(host, {
-        bgId: stage.arena || stage.biomeId || 'stadium',
+        bgId: stage.biomeId || stage.arena || 'meadow',
         playerProfile: prof,
         enemyProfile: { name: stage.trainerName },
         playerTeam,
