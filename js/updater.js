@@ -42,8 +42,8 @@
       btn.hidden = false;
       btn.classList.add('is-available');
       const tip = remoteVer
-        ? `A newer version of Dexora (${remoteVer}) is ready — tap to clear cache and reload.`
-        : 'A newer version of Dexora is ready — tap to clear cache and reload.';
+        ? `A newer version of SchlemDex (${remoteVer}) is ready — tap to clear cache and reload.`
+        : 'A newer version of SchlemDex is ready — tap to clear cache and reload.';
       btn.title = tip;
       btn.setAttribute('aria-label', tip);
     } else {

@@ -1424,16 +1424,8 @@
     const rematch = profileMgr.getRematchStatus();
     wrap.innerHTML = PROFILE_ORDER.map(id => {
       const prof = PROFILES[id];
-      const partyIds = profileMgr.getParty(id);
       const isUpdated = !!rematch.updated[id];
       const advProg = advMgr ? advMgr.getProgress(id) : { highestCleared: 0, completed: false };
-      const sprites = Array.from({ length: MAX_PARTY }, (_, i) => {
-        const pid = partyIds[i];
-        const poke = pid ? BY_ID.get(pid) : null;
-        return poke
-          ? `<img src="${miniSpriteUrl(pid)}" alt="${escapeHtml(poke.n)}" title="${escapeHtml(poke.n)}" loading="lazy" />`
-          : `<span class="profile-party-pip" aria-hidden="true"></span>`;
-      }).join('');
       return `
         <button class="profile-card${isUpdated ? ' has-update' : ''}${advProg.completed ? ' is-adv-champion' : ''}" data-profile="${id}" type="button" style="--p-accent:${prof.accent}">
           <div class="profile-avatar-ring${advProg.completed ? ' is-champion' : ''}">
@@ -1442,8 +1434,6 @@
           </div>
           <h2 class="profile-card-name">${escapeHtml(prof.name)}</h2>
           <span class="profile-card-sub">Partner: ${escapeHtml(prof.avatarName)} · ${escapeHtml(prof.tagline)}</span>
-          <div class="profile-party-preview">${sprites}</div>
-          <span class="profile-count-label">${partyIds.length} / ${MAX_PARTY} Pokémon in party</span>
           ${advProg.completed
             ? `<span class="adv-profile-pill is-done">${window.DEX_ADVENTURE_UI ? window.DEX_ADVENTURE_UI.CROWN_SVG : '★'} Adventure Master · 100/100</span>`
             : (advProg.highestCleared > 0 ? `<span class="adv-profile-pill">Adventure: ${advProg.highestCleared}/100</span>` : '')}
@@ -2269,6 +2259,55 @@
       e.currentTarget.classList.toggle('is-on', on);
       partyRenderer.setSfx(on);
     });
+
+    let pbGba = null;
+    const gbaBtn = $('#btn-pb-play-gba');
+    const gbaHost = $('#pb-gba-host');
+    const frameParty = $('#cinema-frame-party');
+    const closePbGba = () => {
+      if (pbGba) { try { pbGba.destroy(); } catch {} pbGba = null; }
+      if (gbaHost) { gbaHost.hidden = true; gbaHost.innerHTML = ''; }
+      if (frameParty) frameParty.hidden = false;
+      if (gbaBtn) gbaBtn.textContent = '▶ Play GBA Battle';
+    };
+    if (gbaBtn && gbaHost) {
+      gbaBtn.addEventListener('click', () => {
+        if (pbGba) { closePbGba(); return; }
+        if (!window.DEX_GBA_BATTLE || !lastPartyBattle) return;
+        if (partyRenderer && partyRenderer.playing) partyRenderer.pause();
+        const profA = PROFILES[state.pbLeftId];
+        const profB = PROFILES[state.pbRightId];
+        const res = lastPartyBattle.res;
+        if (frameParty) frameParty.hidden = true;
+        gbaHost.hidden = false;
+        gbaBtn.textContent = '✕ Close GBA Battle';
+        pbGba = new window.DEX_GBA_BATTLE.GBABattleView(gbaHost, {
+          bgId: 'stadium',
+          playerProfile: profA,
+          enemyProfile: profB,
+          playerTeam: res.teamA,
+          enemyTeam: res.teamB,
+          hideEnemyBench: lastPartyBattle.hideRight,
+          sfx: $('#btn-pb-sfx').classList.contains('is-on'),
+          onRun: closePbGba,
+          onFinish: (_summary, actionsEl) => {
+            revealedBattles.set(pairRevealKey(state.pbLeftId, state.pbRightId), pairRevealSig(state.pbLeftId, state.pbRightId));
+            profileMgr.recordPartyBattle(state.pbLeftId, state.pbRightId);
+            if (lastPartyBattle) { lastPartyBattle.hideLeft = false; lastPartyBattle.hideRight = false; }
+            const doneBtn = document.createElement('button');
+            doneBtn.className = 'gba-res-btn is-primary';
+            doneBtn.type = 'button';
+            doneBtn.textContent = 'BACK TO ARENA';
+            doneBtn.addEventListener('click', () => {
+              closePbGba();
+              renderPartyBattleView({ preserveRenderer: true });
+            });
+            actionsEl.appendChild(doneBtn);
+          }
+        });
+        gbaHost.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    }
   }
 
   function renderPartyBattlePicker(pairRematch) {
@@ -2997,7 +3036,6 @@
   function initTriviaKeyboard() {
     document.addEventListener('keydown', (e) => {
       if (state.view !== 'trivia' || state.trivia.screen !== 'quiz') return;
-      if (document.documentElement.classList.contains('site-locked')) return;
       const tag = e.target && e.target.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (!$('#detail-modal').hidden || !$('#pin-modal').hidden || !$('#party-full-modal').hidden) return;

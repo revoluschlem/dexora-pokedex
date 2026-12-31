@@ -8741,6 +8741,840 @@ html[data-theme='dark'] .adv-node.is-boss .adv-node-disc {
   }
 }
 
+/* ============================================================================
+   GBA FireRed / LeafGreen — Interactive Battle Engine & Pixel Overworld Map
+   ============================================================================ */
+
+.adv-enemy-card[hidden],
+.adv-builder-card[hidden],
+.adv-arena-host-wrap[hidden] {
+  display: none !important;
+}
+
+.is-pixel-art,
+.gba-canvas,
+.adv-gba-map-canvas,
+.adv-gn-sprite {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* GBA Map Frame & Pixel Tiles */
+.adv-gba-eyebrow {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: #285068;
+  color: #f8f8d8;
+  font-family: 'Press Start 2P', var(--font-mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.03em;
+}
+
+.adv-progress-track.is-gba-track {
+  border-radius: 3px;
+  border: 2px solid #303830;
+  height: 12px;
+}
+
+.adv-progress-track.is-gba-track .adv-progress-fill {
+  border-radius: 1px;
+}
+
+.adv-biome-pill.is-gba {
+  border-radius: 6px;
+  border: 2px solid var(--border-strong);
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.adv-map-shell.is-gba-frame {
+  border-radius: 12px;
+  border: 4px solid #303830;
+  box-shadow: 0 0 0 3px #f8f8e0 inset, 0 12px 32px rgba(0, 0, 0, 0.25);
+  background: #284848;
+}
+
+.adv-gba-map-canvas {
+  display: block;
+  pointer-events: none;
+}
+
+.adv-gba-sign {
+  position: absolute;
+  top: 12px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 10px;
+  background: #f8f8d8;
+  color: #202820;
+  border: 3px solid #303830;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.35), inset 0 0 0 2px color-mix(in srgb, var(--b-accent, #389E52) 55%, #f8f8d8);
+  pointer-events: none;
+}
+
+.adv-gba-sign .adv-wb-tag {
+  font-family: 'Press Start 2P', var(--font-mono);
+  font-size: 0.48rem;
+  color: var(--b-accent, #285068);
+}
+
+.adv-gba-sign .adv-wb-name {
+  font-family: 'Press Start 2P', var(--font-mono);
+  font-size: 0.58rem;
+  color: #202820;
+}
+
+.adv-gba-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border: 0;
+  background: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 6;
+  cursor: pointer;
+  transition: transform 0.14s steps(3);
+}
+
+.adv-gba-node:hover {
+  transform: translate(-50%, -54%) scale(1.1);
+  z-index: 10;
+}
+
+.adv-gn-tile {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 6px;
+  background: #f8f8e0;
+  color: #202820;
+  border: 3px solid #303830;
+  box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.4);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+}
+
+.adv-gba-node.is-cleared .adv-gn-tile {
+  background: #38c058;
+  color: #f8fff0;
+  border-color: #184828;
+}
+
+.adv-gba-node.is-next .adv-gn-tile {
+  width: 44px;
+  height: 44px;
+  background: #f84838;
+  color: #ffffff;
+  border-color: #fff8d0;
+  box-shadow: 0 0 0 3px #303830, 0 0 0 6px rgba(248, 216, 48, 0.72), 3px 4px 0 rgba(0, 0, 0, 0.45);
+}
+
+.adv-gba-node.is-boss .adv-gn-tile {
+  width: 46px;
+  height: 46px;
+  background: #f8c830;
+  color: #382008;
+  border-color: #302008;
+}
+
+.adv-gba-node.is-finale .adv-gn-tile {
+  width: 54px;
+  height: 54px;
+  background: linear-gradient(135deg, #fff098, #f8b018);
+  color: #381800;
+  border-color: #302008;
+  box-shadow: 0 0 0 4px #fff8c8, 0 0 0 7px rgba(248, 176, 24, 0.65), 4px 5px 0 rgba(0, 0, 0, 0.45);
+}
+
+.adv-gba-node.is-locked .adv-gn-tile {
+  background: #687078;
+  color: #d8e0e8;
+  border-color: #283038;
+  opacity: 0.88;
+}
+
+.adv-gn-num {
+  font-family: 'Press Start 2P', var(--font-mono);
+  font-size: 0.5rem;
+  line-height: 1;
+}
+
+.adv-gn-num.is-big {
+  font-size: 0.62rem;
+}
+
+.adv-gn-check svg { width: 12px; height: 12px; }
+.adv-gn-lock svg { width: 11px; height: 11px; }
+.adv-gn-crown svg { width: 13px; height: 13px; }
+
+.adv-gn-sprite {
+  position: absolute;
+  bottom: calc(100% + 1px);
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, 0.4));
+}
+
+.adv-gn-next {
+  position: absolute;
+  bottom: calc(100% + 36px);
+  padding: 2px 5px;
+  background: #f8d030;
+  color: #202820;
+  border: 2px solid #303830;
+  font-family: 'Press Start 2P', var(--font-mono);
+  font-size: 0.44rem;
+  white-space: nowrap;
+  animation: gbaBounce 0.9s steps(2) infinite;
+}
+
+@keyframes gbaBounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.adv-map-footer.is-gba-footer {
+  background: #f8f8e0;
+  color: #283028;
+  border-top: 3px solid #303830;
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+/* ============================================================================
+   Interactive GBA FireRed / LeafGreen Battle Console
+   ============================================================================ */
+.gba-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 820px;
+  margin: 0 auto;
+  outline: none;
+}
+
+.gba-screen {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  background: #182020;
+  border: 5px solid #283030;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.34), inset 0 0 0 2px #f8f8d8;
+  font-family: 'Press Start 2P', 'JetBrains Mono', monospace;
+  user-select: none;
+}
+
+.gba-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Authentic FRLG Status Boxes */
+.gba-hud {
+  position: absolute;
+  background: #f8f8d8;
+  color: #303028;
+  border: 3px solid #303830;
+  border-radius: 8px 2px 8px 2px;
+  box-shadow: 3px 3px 0 rgba(48, 56, 48, 0.55), inset -2px -2px 0 #d8d8b0;
+  padding: 6px 10px 5px;
+  min-width: 40%;
+  max-width: 46%;
+  z-index: 4;
+}
+
+.gba-hud[hidden] { display: none !important; }
+
+.gba-hud-enemy {
+  top: 5%;
+  left: 3.5%;
+}
+
+.gba-hud-player {
+  bottom: 30%;
+  right: 3.5%;
+}
+
+.gba-hud-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-size: clamp(0.46rem, 1.35vw, 0.72rem);
+  letter-spacing: -0.02em;
+  margin-bottom: 4px;
+}
+
+.gba-hud-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gba-hud-lv {
+  font-size: clamp(0.42rem, 1.1vw, 0.62rem);
+  color: #484838;
+  flex-shrink: 0;
+}
+
+.gba-hp-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: #383830;
+  padding: 2px 4px;
+  border-radius: 999px;
+}
+
+.gba-hp-tag {
+  font-size: clamp(0.36rem, 0.9vw, 0.5rem);
+  color: #f8b828;
+  flex-shrink: 0;
+}
+
+.gba-hp-track {
+  flex: 1;
+  height: clamp(5px, 0.95vw, 9px);
+  background: #485048;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.gba-hp-fill {
+  height: 100%;
+  width: 100%;
+  background: #38d048;
+  transition: width 0.08s linear;
+}
+
+.gba-hp-nums {
+  text-align: right;
+  font-size: clamp(0.4rem, 1.1vw, 0.62rem);
+  margin-top: 3px;
+  color: #303028;
+}
+
+.gba-ball-strip {
+  display: flex;
+  gap: 3px;
+  margin-top: 4px;
+}
+
+.gba-mini-ball {
+  width: clamp(7px, 1.1vw, 10px);
+  height: clamp(7px, 1.1vw, 10px);
+  border-radius: 50%;
+  border: 1.5px solid #282820;
+  background: linear-gradient(180deg, #f04038 50%, #ffffff 50%);
+}
+
+.gba-mini-ball.is-ko {
+  background: #707068;
+  opacity: 0.6;
+}
+
+.gba-mini-ball.is-hid {
+  background: linear-gradient(180deg, #687898 50%, #c8d0d8 50%);
+}
+
+/* Authentic FRLG Bottom Dialog / 2×2 Menu / 4-Move Bar */
+.gba-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 27%;
+  background: #285068;
+  border-top: 4px solid #182830;
+  display: flex;
+  padding: 5px;
+  gap: 5px;
+  z-index: 6;
+}
+
+.gba-msg-box {
+  flex: 1;
+  background: #285068;
+  border: 3px solid #f0b848;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 2px #183040;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.gba-msg-box[hidden],
+.gba-cmd-box[hidden],
+.gba-moves-wrap[hidden],
+.gba-party-screen[hidden],
+.gba-result-overlay[hidden] {
+  display: none !important;
+}
+
+.gba-msg-text {
+  color: #f8f8f8;
+  font-size: clamp(0.48rem, 1.35vw, 0.78rem);
+  line-height: 1.65;
+  white-space: pre-line;
+  text-shadow: 2px 2px 0 #182838;
+}
+
+.gba-cmd-box {
+  width: 47%;
+  flex-shrink: 0;
+  background: #f8f8f8;
+  border: 3px solid #303830;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 2px #c8c8d8;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  padding: 4px;
+  gap: 2px;
+}
+
+.gba-cmd {
+  border: 0;
+  background: transparent;
+  color: #282828;
+  font-family: inherit;
+  font-size: clamp(0.44rem, 1.2vw, 0.7rem);
+  text-align: left;
+  padding: 4px 4px 4px 16px;
+  position: relative;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.gba-cmd.is-active {
+  background: #e8ecf8;
+}
+
+.gba-cmd.is-active::before {
+  content: '▶';
+  position: absolute;
+  left: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.78em;
+  color: #202828;
+}
+
+.gba-cmd.is-disabled {
+  color: #9898a0;
+}
+
+.gba-cmd.is-run {
+  color: #b03028;
+}
+
+/* 4-Move Selector */
+.gba-moves-wrap {
+  flex: 1;
+  display: flex;
+  gap: 5px;
+  min-width: 0;
+}
+
+.gba-moves-grid {
+  flex: 1;
+  background: #f8f8f8;
+  border: 3px solid #303830;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 2px #c8c8d8;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  padding: 4px;
+  gap: 3px;
+  min-width: 0;
+}
+
+.gba-move-btn {
+  border: 0;
+  background: transparent;
+  color: #202020;
+  font-family: inherit;
+  text-align: left;
+  padding: 4px 6px 4px 16px;
+  border-radius: 4px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.gba-move-btn.is-active {
+  background: #e0ecff;
+}
+
+.gba-move-btn.is-active::before {
+  content: '▶';
+  position: absolute;
+  left: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.72em;
+}
+
+.gba-move-btn.is-empty {
+  opacity: 0.45;
+}
+
+.gba-mv-name {
+  font-size: clamp(0.4rem, 1.05vw, 0.64rem);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gba-mv-sub {
+  font-size: clamp(0.32rem, 0.78vw, 0.48rem);
+  color: #586068;
+}
+
+.gba-moves-info {
+  width: 31%;
+  flex-shrink: 0;
+  background: #f8f8f8;
+  border: 3px solid #303830;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 2px #c8c8d8;
+  padding: 5px 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  color: #202020;
+}
+
+.gba-pp-line,
+.gba-type-line {
+  font-size: clamp(0.36rem, 0.92vw, 0.56rem);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.gba-type-pill {
+  padding: 2px 5px;
+  border-radius: 3px;
+  color: #fff;
+  font-size: clamp(0.32rem, 0.8vw, 0.48rem);
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.45);
+}
+
+.gba-back-btn {
+  border: 2px solid #303830;
+  background: #e8e8e0;
+  color: #202020;
+  font-family: inherit;
+  font-size: clamp(0.34rem, 0.82vw, 0.5rem);
+  padding: 3px 5px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.gba-back-btn:hover {
+  background: #d8d8cc;
+}
+
+/* Authentic FRLG Teal-Green Party Switch Overlay */
+.gba-party-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  background: repeating-linear-gradient(
+    0deg,
+    #1c6060 0px,
+    #1c6060 8px,
+    #247468 8px,
+    #247468 16px
+  );
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gba-party-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #f8f8e0;
+  border: 3px solid #203030;
+  border-radius: 6px;
+  padding: 6px 10px;
+}
+
+.gba-party-title {
+  color: #202820;
+  font-size: clamp(0.46rem, 1.2vw, 0.7rem);
+}
+
+.gba-party-cancel {
+  border: 2px solid #203030;
+  background: #e85040;
+  color: #fff;
+  font-family: inherit;
+  font-size: clamp(0.38rem, 0.9vw, 0.54rem);
+  padding: 4px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.gba-party-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  align-content: start;
+  overflow-y: auto;
+}
+
+.gba-party-slot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  background: #3888b0;
+  color: #fff;
+  border: 3px solid #183040;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 2px #78c0e0;
+  text-align: left;
+  position: relative;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.gba-party-slot:hover:not(:disabled) {
+  background: #48a0c8;
+  box-shadow: inset 0 0 0 2px #f8e060;
+}
+
+.gba-party-slot.is-active {
+  background: #287098;
+  box-shadow: inset 0 0 0 2px #f8d030;
+}
+
+.gba-party-slot.is-fainted {
+  background: #884040;
+  box-shadow: inset 0 0 0 2px #d07878;
+  opacity: 0.78;
+}
+
+.gba-party-slot:disabled {
+  cursor: default;
+}
+
+.gba-party-slot img {
+  width: clamp(32px, 5.2vw, 48px);
+  height: clamp(32px, 5.2vw, 48px);
+  object-fit: contain;
+  image-rendering: pixelated;
+  flex-shrink: 0;
+}
+
+.gba-ps-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.gba-ps-top,
+.gba-ps-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+  font-size: clamp(0.36rem, 0.92vw, 0.56rem);
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.55);
+}
+
+.gba-ps-top strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gba-ps-bar {
+  height: 7px;
+  background: #203038;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid #fff;
+}
+
+.gba-ps-bar > div {
+  height: 100%;
+}
+
+.gba-ps-tag {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  font-size: clamp(0.3rem, 0.65vw, 0.42rem);
+  background: #f8d030;
+  color: #202820;
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+
+.gba-ps-tag.is-go {
+  background: #38d048;
+  color: #103018;
+}
+
+/* Result Overlay */
+.gba-result-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  background: rgba(16, 20, 24, 0.58);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+}
+
+.gba-result-card {
+  background: #f8f8e0;
+  color: #202820;
+  border: 4px solid #303830;
+  box-shadow: 5px 5px 0 rgba(0, 0, 0, 0.45);
+  border-radius: 10px;
+  padding: 18px 20px;
+  text-align: center;
+  max-width: 90%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gba-result-overlay.is-win .gba-result-title { color: #1f7a38; }
+.gba-result-overlay.is-loss .gba-result-title { color: #b42318; }
+
+.gba-result-title {
+  margin: 0;
+  font-size: clamp(0.76rem, 2.2vw, 1.25rem);
+}
+
+.gba-result-sub {
+  margin: 0;
+  font-size: clamp(0.42rem, 1.05vw, 0.62rem);
+  line-height: 1.6;
+  color: #384038;
+}
+
+.gba-result-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gba-res-btn {
+  border: 3px solid #303830;
+  background: #e8e8d8;
+  color: #202820;
+  font-family: inherit;
+  font-size: clamp(0.42rem, 1vw, 0.6rem);
+  padding: 8px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.gba-res-btn.is-primary {
+  background: #38c058;
+  color: #ffffff;
+  border-color: #184828;
+}
+
+.gba-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+}
+
+.gba-sfx-btn {
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.gba-sfx-btn.is-on {
+  color: var(--success);
+  border-color: color-mix(in srgb, var(--success) 45%, transparent);
+}
+
+@media (max-width: 600px) {
+  .gba-screen {
+    border-width: 3px;
+    border-radius: 8px;
+  }
+  .gba-hud {
+    padding: 4px 6px 3px;
+    border-width: 2px;
+    min-width: 44%;
+    max-width: 49%;
+  }
+  .gba-bottom {
+    height: 31%;
+    padding: 3px;
+    gap: 3px;
+  }
+  .gba-msg-box {
+    padding: 5px 7px;
+    border-width: 2px;
+  }
+  .gba-cmd-box {
+    width: 50%;
+    border-width: 2px;
+  }
+  .gba-moves-info {
+    width: 34%;
+    padding: 4px;
+    border-width: 2px;
+  }
+  .gba-party-grid {
+    grid-template-columns: 1fr;
+  }
+  .gba-hint {
+    display: none;
+  }
+}
+
+
 
 
 

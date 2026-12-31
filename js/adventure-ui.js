@@ -1,53 +1,29 @@
 /* ============================================================================
-   DEXORA — Adventure Mode UI Controller
-   Renders the ongoing 100-stage horizontal SVG world map, Biome quick-jump
-   bar, Stage opponent preview, dedicated per-stage Party Builder (3v3–6v6 +
-   single Mega Evolution), 3D/2D Battle Simulator integration, and Victory /
-   100-Stage Completion celebration.
+   DEXORA — Adventure Mode UI Controller (GBA FireRed / LeafGreen Style)
+   - Authentic pixel-art horizontal GBA overworld map across 10 worlds (100 stages)
+   - Stages 1–10: 3v3 | 11–20: 4v4 | 21–30: 5v5 | 31–100: 6v6
+   - Stage preview & dedicated counter team builder (NO Auto-Fill button; Sort by
+     Best Counters kept in dropdown)
+   - Interactive GBA FireRed/LeafGreen turn-based battle engine (FIGHT / POKéMON)
+   - 100/100 Completion golden crown badge celebration
    ============================================================================ */
 
 (function () {
   const {
     TYPES, TYPE_COLORS, getBST, getDefensiveProfile, artworkUrl,
-    miniSpriteUrl, formatDex, capitalize, escapeHtml
+    miniSpriteUrl, capitalize, escapeHtml
   } = window.DEX_CONST;
   const { BIOMES, TOTAL_STAGES } = window.DEX_ADVENTURE;
-  const { applyMegaForm, simulatePartyBattle, PartyBattleRenderer } = window.DEX_PARTY_BATTLE;
+  const { GBABattleView } = window.DEX_GBA_BATTLE;
 
   const CROWN_SVG = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14v2H5v2z"/></svg>`;
-  const LOCK_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`;
-  const CHECK_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>`;
+  const LOCK_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`;
+  const CHECK_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>`;
 
   function typeBadgesHtml(types) {
     return (types || []).map(t =>
       `<span class="type-badge" style="--t-color:${TYPE_COLORS[t] || '#888'}"><span class="t-dot"></span>${escapeHtml(t)}</span>`
     ).join('');
-  }
-
-  function playVictoryFanfare(isGrand) {
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      const ctx = new AC();
-      const notes = isGrand
-        ? [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98]
-        : [523.25, 659.25, 783.99, 1046.5];
-      notes.forEach((freq, i) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = isGrand ? 'triangle' : 'sine';
-        osc.frequency.value = freq;
-        const t = ctx.currentTime + i * (isGrand ? 0.095 : 0.085);
-        gain.gain.setValueAtTime(0.0001, t);
-        gain.gain.exponentialRampToValueAtTime(0.08, t + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, t + (isGrand ? 0.52 : 0.36));
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(t);
-        osc.stop(t + 0.58);
-      });
-      setTimeout(() => { try { ctx.close(); } catch {} }, 1200);
-    } catch {}
   }
 
   function topWeaknesses(enemyTeam) {
@@ -66,107 +42,188 @@
       .map(([type, score]) => ({ type, count: Math.round(score) }));
   }
 
-  // Geometric layout of all 100 nodes on the continuous horizontal world map
-  const STEP_X = 104;
-  const MAP_PAD_X = 90;
-  const MAP_HEIGHT = 360;
-  const MAP_WIDTH = MAP_PAD_X * 2 + (TOTAL_STAGES - 1) * STEP_X;
+  // GBA pixel-map logical coordinates (scaled cleanly 3x with image-rendering: pixelated)
+  const PIX_SCALE = 3;
+  const STEP_PIX = 34;
+  const PAD_PIX = 28;
+  const MAP_PIX_H = 128;
+  const MAP_PIX_W = PAD_PIX * 2 + (TOTAL_STAGES - 1) * STEP_PIX;
+  const MAP_W = MAP_PIX_W * PIX_SCALE;
+  const MAP_H = MAP_PIX_H * PIX_SCALE;
 
-  function nodeCoords(stageNum) {
+  function nodePix(stageNum) {
     const idx = stageNum - 1;
-    const x = MAP_PAD_X + idx * STEP_X;
-    // Gentle scenic winding road with varied peaks every biome
-    const waveA = Math.sin(idx * 0.42) * 58;
-    const waveB = Math.cos(idx * 0.16) * 26;
-    const y = Math.round(196 + waveA + waveB);
+    const x = PAD_PIX + idx * STEP_PIX;
+    const y = Math.round(69 + Math.sin(idx * 0.44) * 18 + Math.cos(idx * 0.17) * 9);
     return { x, y };
   }
 
-  function buildRoadPath(fromStage, toStage) {
-    if (toStage < fromStage) return '';
-    const pts = [];
-    for (let s = fromStage; s <= toStage; s++) pts.push(nodeCoords(s));
-    if (pts.length === 1) return `M ${pts[0].x} ${pts[0].y}`;
-    let d = `M ${pts[0].x} ${pts[0].y}`;
-    for (let i = 1; i < pts.length; i++) {
-      const prev = pts[i - 1];
-      const cur = pts[i];
-      const cx = (prev.x + cur.x) / 2;
-      d += ` C ${cx} ${prev.y}, ${cx} ${cur.y}, ${cur.x} ${cur.y}`;
-    }
-    return d;
+  function nodeCoords(stageNum) {
+    const p = nodePix(stageNum);
+    return { x: p.x * PIX_SCALE, y: p.y * PIX_SCALE };
   }
 
-  function biomeDecorSvg(biome, startX, width) {
-    const cx = (frac) => Math.round(startX + width * frac);
-    const id = biome.id;
-    let shapes = '';
-    if (id === 'meadow') {
-      for (let i = 0; i < 6; i++) {
-        const tx = cx(0.08 + i * 0.16);
-        const ty = i % 2 === 0 ? 112 : 292;
-        shapes += `<g opacity="0.55"><rect x="${tx - 4}" y="${ty + 18}" width="8" height="18" rx="3" fill="#6d4c3d"/><circle cx="${tx}" cy="${ty + 6}" r="22" fill="#3a9d5d"/><circle cx="${tx - 12}" cy="${ty + 14}" r="14" fill="#4ab86c"/><circle cx="${tx + 12}" cy="${ty + 14}" r="14" fill="#2f854d"/></g>`;
+  // Authentic GBA FireRed/LeafGreen pixel tile palettes for all 10 worlds
+  const TILE_PAL = {
+    meadow:     { base: '#68C058', alt: '#58B048', speck: '#489838', road: '#E8C888', roadBdr: '#886838', tree1: '#287030', tree2: '#48A048', tree3: '#70C858', trunk: '#784828' },
+    canyon:     { base: '#D8A060', alt: '#C89050', speck: '#A87038', road: '#F0D8A8', roadBdr: '#805028', tree1: '#804828', tree2: '#B06838', tree3: '#D88850', trunk: '#603018' },
+    coast:      { base: '#3890D8', alt: '#2880C8', speck: '#70C0F0', road: '#F0D898', roadBdr: '#987848', tree1: '#2068A8', tree2: '#50B0E8', tree3: '#E0F8FF', trunk: '#C8A868' },
+    mistwood:   { base: '#484078', alt: '#3E3668', speck: '#6858A8', road: '#B8A8D8', roadBdr: '#282048', tree1: '#281E48', tree2: '#584090', tree3: '#9078C8', trunk: '#302038' },
+    frostbite:  { base: '#B8E0F0', alt: '#A8D0E4', speck: '#FFFFFF', road: '#E8F4FA', roadBdr: '#5888A8', tree1: '#386888', tree2: '#68A8C8', tree3: '#E8F8FF', trunk: '#486070' },
+    caldera:    { base: '#683830', alt: '#582C26', speck: '#3E1C18', road: '#B87858', roadBdr: '#381814', tree1: '#301414', tree2: '#E85820', tree3: '#F8B030', trunk: '#281010' },
+    stormspire: { base: '#6878A0', alt: '#586890', speck: '#98A8C8', road: '#E0D8A8', roadBdr: '#384060', tree1: '#404E70', tree2: '#A0B0D0', tree3: '#F8D848', trunk: '#283450' },
+    astral:     { base: '#483068', alt: '#3C2658', speck: '#7858A8', road: '#C8B0E8', roadBdr: '#201038', tree1: '#281840', tree2: '#7848B8', tree3: '#D8A8FF', trunk: '#382050' },
+    circuit:    { base: '#983838', alt: '#882E30', speck: '#C86050', road: '#F0D098', roadBdr: '#582020', tree1: '#581820', tree2: '#C84038', tree3: '#F8C860', trunk: '#401018' },
+    summit:     { base: '#504028', alt: '#443620', speck: '#F8D860', road: '#FFF0B0', roadBdr: '#806018', tree1: '#705018', tree2: '#D8A028', tree3: '#FFF8B0', trunk: '#483010' }
+  };
+
+  function drawPixelTree(ctx, tx, ty, pal, kind) {
+    if (kind === 'meadow' || kind === 'mistwood') {
+      // Classic FRLG rounded pixel tree
+      ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(tx - 5, ty + 3, 11, 3);
+      ctx.fillStyle = pal.trunk; ctx.fillRect(tx - 2, ty + 1, 4, 4);
+      ctx.fillStyle = pal.tree1; ctx.fillRect(tx - 6, ty - 7, 12, 9);
+      ctx.fillStyle = pal.tree2; ctx.fillRect(tx - 5, ty - 9, 10, 8);
+      ctx.fillStyle = pal.tree3; ctx.fillRect(tx - 3, ty - 8, 5, 3); ctx.fillRect(tx + 2, ty - 6, 2, 2);
+    } else if (kind === 'frostbite') {
+      // Snowy pixel pine
+      ctx.fillStyle = pal.trunk; ctx.fillRect(tx - 1, ty + 1, 3, 4);
+      ctx.fillStyle = pal.tree1; ctx.fillRect(tx - 6, ty - 2, 13, 4); ctx.fillRect(tx - 4, ty - 6, 9, 4); ctx.fillRect(tx - 2, ty - 10, 5, 4);
+      ctx.fillStyle = pal.tree3; ctx.fillRect(tx - 1, ty - 10, 3, 2); ctx.fillRect(tx - 3, ty - 6, 3, 1); ctx.fillRect(tx + 1, ty - 2, 3, 1);
+    } else if (kind === 'canyon') {
+      // Chunky rock mesa / boulder
+      ctx.fillStyle = pal.tree1; ctx.fillRect(tx - 8, ty - 3, 16, 7);
+      ctx.fillStyle = pal.tree2; ctx.fillRect(tx - 6, ty - 6, 12, 5);
+      ctx.fillStyle = pal.tree3; ctx.fillRect(tx - 5, ty - 6, 10, 2);
+    } else if (kind === 'coast') {
+      // Tiny island / wave foam
+      ctx.fillStyle = pal.tree3; ctx.fillRect(tx - 6, ty, 4, 1); ctx.fillRect(tx - 2, ty - 1, 5, 1); ctx.fillRect(tx + 3, ty, 4, 1);
+      ctx.fillStyle = pal.tree2; ctx.fillRect(tx - 5, ty + 2, 10, 1);
+    } else if (kind === 'caldera') {
+      // Glowing lava pool
+      ctx.fillStyle = pal.tree1; ctx.fillRect(tx - 8, ty - 3, 16, 7);
+      ctx.fillStyle = pal.tree2; ctx.fillRect(tx - 6, ty - 2, 12, 5);
+      ctx.fillStyle = pal.tree3; ctx.fillRect(tx - 4, ty - 1, 5, 2); ctx.fillRect(tx + 2, ty + 1, 3, 1);
+    } else if (kind === 'stormspire') {
+      // Pixel thunder cloud + spark
+      ctx.fillStyle = pal.tree1; ctx.fillRect(tx - 6, ty - 2, 13, 4);
+      ctx.fillStyle = pal.tree2; ctx.fillRect(tx - 5, ty - 5, 10, 4);
+      ctx.fillStyle = pal.tree3; ctx.fillRect(tx, ty + 1, 2, 3); ctx.fillRect(tx - 1, ty + 3, 2, 3);
+    } else if (kind === 'astral') {
+      // Crystal spire
+      ctx.fillStyle = pal.tree1; ctx.fillRect(tx - 4, ty - 3, 8, 7);
+      ctx.fillStyle = pal.tree2; ctx.fillRect(tx - 2, ty - 7, 5, 9);
+      ctx.fillStyle = pal.tree3; ctx.fillRect(tx - 1, ty - 9, 2, 5);
+    } else if (kind === 'circuit') {
+      // Stadium banner post
+      ctx.fillStyle = pal.tree1; ctx.fillRect(tx - 1, ty - 9, 3, 13);
+      ctx.fillStyle = pal.tree2; ctx.fillRect(tx + 2, ty - 8, 7, 5);
+      ctx.fillStyle = pal.tree3; ctx.fillRect(tx + 3, ty - 7, 5, 2);
+    } else if (kind === 'summit') {
+      // Golden shrine pillar / star
+      ctx.fillStyle = pal.tree1; ctx.fillRect(tx - 4, ty - 5, 8, 9);
+      ctx.fillStyle = pal.tree2; ctx.fillRect(tx - 3, ty - 8, 6, 4);
+      ctx.fillStyle = pal.tree3; ctx.fillRect(tx - 1, ty - 11, 2, 3);
+    }
+  }
+
+  function paintGbaWorldMap(canvas, highestCleared) {
+    if (!canvas) return;
+    canvas.width = MAP_PIX_W;
+    canvas.height = MAP_PIX_H;
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+
+    // 1. Paint 8×8 GBA tile checkerboard per biome
+    for (let i = 0; i < BIOMES.length; i++) {
+      const b = BIOMES[i];
+      const pal = TILE_PAL[b.id] || TILE_PAL.meadow;
+      const sx = i === 0 ? 0 : nodePix(b.range[0]).x - Math.floor(STEP_PIX / 2);
+      const ex = i === BIOMES.length - 1 ? MAP_PIX_W : nodePix(b.range[1]).x + Math.ceil(STEP_PIX / 2);
+
+      for (let y = 0; y < MAP_PIX_H; y += 8) {
+        for (let x = sx; x < ex; x += 8) {
+          const w = Math.min(8, ex - x);
+          ctx.fillStyle = ((x / 8 + y / 8) % 2 === 0) ? pal.base : pal.alt;
+          ctx.fillRect(x, y, w, 8);
+          // Subtle grass tufts / tile detail pixels
+          if (((x * 13 + y * 7) % 19) < 4) {
+            ctx.fillStyle = pal.speck;
+            ctx.fillRect(x + 2, y + 3, 2, 1);
+            ctx.fillRect(x + 3, y + 2, 1, 1);
+          }
+        }
       }
-    } else if (id === 'canyon') {
-      for (let i = 0; i < 5; i++) {
-        const tx = cx(0.1 + i * 0.2);
-        const h = i % 2 === 0 ? 64 : 46;
-        shapes += `<path d="M ${tx - 58} ${MAP_HEIGHT} L ${tx - 32} ${MAP_HEIGHT - h} L ${tx + 32} ${MAP_HEIGHT - h} L ${tx + 58} ${MAP_HEIGHT} Z" fill="rgba(168,94,42,0.28)"/>`;
-        shapes += `<path d="M ${tx - 42} 145 L ${tx - 18} ${105 - (i % 2) * 16} L ${tx + 26} ${105 - (i % 2) * 16} L ${tx + 48} 145 Z" fill="rgba(186,112,56,0.22)"/>`;
+
+      // World border pixel fence / marker line
+      if (i > 0) {
+        for (let y = 0; y < MAP_PIX_H; y += 6) {
+          ctx.fillStyle = 'rgba(255,255,240,0.45)';
+          ctx.fillRect(sx, y, 1, 3);
+        }
       }
-    } else if (id === 'coast') {
-      for (let i = 0; i < 4; i++) {
-        const wx = cx(0.12 + i * 0.24);
-        shapes += `<path d="M ${wx - 60} 308 Q ${wx - 30} 294 ${wx} 308 T ${wx + 60} 308" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="5" stroke-linecap="round"/>`;
-        shapes += `<ellipse cx="${wx + 24}" cy="108" rx="34" ry="12" fill="rgba(255,255,255,0.38)"/>`;
+
+      // Decorative pixel trees / mesas / waves / volcanoes above & below road
+      for (let s = b.range[0]; s <= b.range[1]; s++) {
+        const pt = nodePix(s);
+        // Top row prop
+        if (s % 2 === 1) drawPixelTree(ctx, pt.x - 10, 22 + (s % 3) * 3, pal, b.id);
+        // Bottom row prop
+        if (s % 2 === 0) drawPixelTree(ctx, pt.x + 8, 108 + ((s + 1) % 2) * 4, pal, b.id);
       }
-    } else if (id === 'mistwood') {
-      for (let i = 0; i < 6; i++) {
-        const tx = cx(0.07 + i * 0.17);
-        shapes += `<polygon points="${tx},68 ${tx - 24},138 ${tx + 24},138" fill="rgba(85,68,145,0.28)"/><circle cx="${tx + 12}" cy="${i % 2 ? 286 : 112}" r="4" fill="rgba(214,200,255,0.75)"/>`;
-      }
-    } else if (id === 'frostbite') {
-      for (let i = 0; i < 5; i++) {
-        const tx = cx(0.1 + i * 0.2);
-        shapes += `<polygon points="${tx},64 ${tx - 64},178 ${tx + 64},178" fill="rgba(110,168,200,0.28)"/><polygon points="${tx},64 ${tx - 20},102 ${tx},96 ${tx + 22},104" fill="rgba(255,255,255,0.68)"/>`;
-      }
-    } else if (id === 'caldera') {
-      for (let i = 0; i < 4; i++) {
-        const tx = cx(0.13 + i * 0.25);
-        shapes += `<path d="M ${tx - 68} 190 L ${tx - 22} 84 L ${tx + 22} 84 L ${tx + 68} 190 Z" fill="rgba(115,38,32,0.28)"/><ellipse cx="${tx}" cy="84" rx="22" ry="6" fill="rgba(255,112,48,0.45)"/>`;
-      }
-    } else if (id === 'stormspire') {
-      for (let i = 0; i < 5; i++) {
-        const tx = cx(0.09 + i * 0.2);
-        shapes += `<path d="M ${tx - 34} 98 Q ${tx} 70 ${tx + 34} 98 Z" fill="rgba(255,255,255,0.45)"/><path d="M ${tx} 102 L ${tx - 8} 122 L ${tx + 3} 122 L ${tx - 6} 142" fill="none" stroke="rgba(245,190,42,0.6)" stroke-width="3" stroke-linecap="round"/>`;
-      }
-    } else if (id === 'astral') {
-      for (let i = 0; i < 7; i++) {
-        const tx = cx(0.07 + i * 0.145);
-        const ty = i % 2 === 0 ? 86 : 300;
-        shapes += `<polygon points="${tx},${ty - 14} ${tx + 10},${ty} ${tx},${ty + 14} ${tx - 10},${ty}" fill="rgba(176,130,235,0.42)"/>`;
-      }
-    } else if (id === 'circuit') {
-      for (let i = 0; i < 4; i++) {
-        const tx = cx(0.12 + i * 0.25);
-        shapes += `<path d="M ${tx - 46} 146 A 46 46 0 0 1 ${tx + 46} 146" fill="none" stroke="rgba(200,59,46,0.24)" stroke-width="10"/>`;
-      }
-    } else if (id === 'summit') {
-      const tx = cx(0.9);
-      shapes += `<polygon points="${tx},34 ${tx - 95},220 ${tx + 95},220" fill="rgba(212,154,8,0.24)"/><circle cx="${tx}" cy="92" r="56" fill="rgba(242,188,46,0.18)"/>`;
-      for (let i = 0; i < 6; i++) {
-        const sx = cx(0.08 + i * 0.14);
-        shapes += `<circle cx="${sx}" cy="${82 + (i % 3) * 28}" r="${3 + (i % 2) * 2}" fill="rgba(242,188,46,0.65)"/>`;
+
+      // Grand golden Summit Temple behind Stage 100!
+      if (b.id === 'summit') {
+        const f = nodePix(100);
+        ctx.fillStyle = '#483010'; ctx.fillRect(f.x - 20, f.y - 34, 40, 24);
+        ctx.fillStyle = '#D8A028'; ctx.fillRect(f.x - 18, f.y - 32, 36, 20);
+        ctx.fillStyle = '#FFF0A0'; ctx.fillRect(f.x - 14, f.y - 38, 28, 6);
+        ctx.fillRect(f.x - 6, f.y - 44, 12, 6);
+        ctx.fillStyle = '#705018'; ctx.fillRect(f.x - 5, f.y - 20, 10, 10);
       }
     }
-    return shapes;
+
+    // 2. Paint chunky pixel-stepped route road connecting all 100 nodes
+    const drawPixelSegment = (p0, p1, color, half) => {
+      const steps = Math.max(Math.abs(p1.x - p0.x), Math.abs(p1.y - p0.y));
+      ctx.fillStyle = color;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / Math.max(1, steps);
+        const rx = Math.round(p0.x + (p1.x - p0.x) * t);
+        const ry = Math.round(p0.y + (p1.y - p0.y) * t);
+        ctx.fillRect(rx - half, ry - half, half * 2 + 1, half * 2 + 1);
+      }
+    };
+
+    // Dark pixel border pass
+    for (let s = 1; s < TOTAL_STAGES; s++) {
+      const pal = TILE_PAL[BIOMES[Math.floor((s - 1) / 10)].id] || TILE_PAL.meadow;
+      drawPixelSegment(nodePix(s), nodePix(s + 1), pal.roadBdr, 4);
+    }
+    // Inner warm cobblestone fill
+    for (let s = 1; s < TOTAL_STAGES; s++) {
+      const pal = TILE_PAL[BIOMES[Math.floor((s - 1) / 10)].id] || TILE_PAL.meadow;
+      drawPixelSegment(nodePix(s), nodePix(s + 1), pal.road, 3);
+    }
+    // Emerald cleared progress path
+    for (let s = 1; s < highestCleared && s < TOTAL_STAGES; s++) {
+      drawPixelSegment(nodePix(s), nodePix(s + 1), '#28B848', 2);
+      drawPixelSegment(nodePix(s), nodePix(s + 1), '#80F070', 1);
+    }
+    // Active next-stage dashed red/gold beacon line
+    if (highestCleared >= 1 && highestCleared < TOTAL_STAGES) {
+      const p0 = nodePix(highestCleared), p1 = nodePix(highestCleared + 1);
+      const steps = Math.max(Math.abs(p1.x - p0.x), Math.abs(p1.y - p0.y));
+      for (let i = 0; i <= steps; i += 4) {
+        const t = i / Math.max(1, steps);
+        ctx.fillStyle = '#F8D030';
+        ctx.fillRect(Math.round(p0.x + (p1.x - p0.x) * t) - 1, Math.round(p0.y + (p1.y - p0.y) * t) - 1, 3, 3);
+      }
+    }
   }
 
   function createAdventureUI(ctx) {
-    const {
-      data, byId, specialForms, profileMgr, advMgr, showToast,
-      getBattleDim, setBattleDim, switchView
-    } = ctx;
+    const { data, byId, profileMgr, advMgr, showToast } = ctx;
 
     const ui = {
       screen: 'map', // 'map' | 'stage'
@@ -175,33 +232,21 @@
       pickerType: 'all',
       pickerSort: 'match',
       pickerLimit: 32,
-      result: null,
-      battleOutcome: null, // { won, isNewClear, justCompletedAll, stageNum }
-      battleSfx: true,
-      lastScrollX: null,
-      renderer: null,
-      renderer2d: null,
-      renderer3d: null,
-      battleEnded: false
+      activeBattle: null, // GBABattleView instance
+      inBattle: false,
+      lastScrollX: null
     };
 
     function getRoot() {
       return document.getElementById('adventure-container');
     }
 
-    function stopRenderers() {
-      if (ui.renderer2d && ui.renderer2d.playing) ui.renderer2d.pause();
-      if (ui.renderer3d && ui.renderer3d.playing) ui.renderer3d.pause();
-    }
-
-    function dispose3d() {
-      stopRenderers();
-      if (ui.renderer3d && typeof ui.renderer3d.dispose === 'function') {
-        try { ui.renderer3d.dispose(); } catch {}
+    function destroyBattle() {
+      if (ui.activeBattle) {
+        try { ui.activeBattle.destroy(); } catch {}
+        ui.activeBattle = null;
       }
-      ui.renderer3d = null;
-      ui.renderer2d = null;
-      ui.renderer = null;
+      ui.inBattle = false;
     }
 
     function scrollMapToStage(stageNum, behavior = 'smooth') {
@@ -219,12 +264,9 @@
         showToast(`Clear Stage ${prog.nextStage} first to unlock Stage ${stageNum}!`);
         return;
       }
-      dispose3d();
+      destroyBattle();
       ui.screen = 'stage';
       ui.selectedStage = stageNum;
-      ui.result = null;
-      ui.battleOutcome = null;
-      ui.battleEnded = false;
       ui.pickerQuery = '';
       ui.pickerType = 'all';
       ui.pickerSort = 'match';
@@ -236,11 +278,8 @@
     function backToMap(focusStage = null) {
       const vp = document.querySelector('.adv-map-viewport');
       if (vp) ui.lastScrollX = vp.scrollLeft;
-      dispose3d();
+      destroyBattle();
       ui.screen = 'map';
-      ui.result = null;
-      ui.battleOutcome = null;
-      ui.battleEnded = false;
       render();
       requestAnimationFrame(() => {
         const prof = profileMgr.getProfile();
@@ -258,39 +297,12 @@
       const nextStageObj = advMgr.getStage(prog.nextStage);
       const nextBiome = BIOMES[nextStageObj.world - 1] || BIOMES[0];
 
-      // World background bands + decor
-      const biomeBandsSvg = BIOMES.map((b, i) => {
-        const sx = i === 0 ? 0 : nodeCoords(b.range[0]).x - STEP_X / 2;
-        const ex = i === BIOMES.length - 1 ? MAP_WIDTH : nodeCoords(b.range[1]).x + STEP_X / 2;
-        const w = Math.max(0, ex - sx);
-        return `
-          <g class="adv-biome-band" data-biome="${b.id}">
-            <rect x="${sx}" y="0" width="${w}" height="${MAP_HEIGHT}" fill="url(#grad-${b.id})" />
-            ${i > 0 ? `<line x1="${sx}" y1="0" x2="${sx}" y2="${MAP_HEIGHT}" stroke="rgba(255,255,255,0.28)" stroke-width="2" stroke-dasharray="6 8" />` : ''}
-            ${biomeDecorSvg(b, sx, w)}
-          </g>`;
-      }).join('');
-
-      const gradientsSvg = BIOMES.map(b => `
-        <linearGradient id="grad-${b.id}" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="var(--adv-${b.id}-sky, ${b.skyTop})" />
-          <stop offset="56%" stop-color="var(--adv-${b.id}-mid, ${b.skyBottom})" />
-          <stop offset="100%" stop-color="var(--adv-${b.id}-gnd, ${b.groundTop})" />
-        </linearGradient>`).join('');
-
-      const fullRoadD = buildRoadPath(1, TOTAL_STAGES);
-      const clearedRoadD = prog.highestCleared >= 2 ? buildRoadPath(1, prog.highestCleared) : '';
-      const activeSegD = prog.highestCleared >= 1 && prog.highestCleared < TOTAL_STAGES
-        ? buildRoadPath(prog.highestCleared, prog.highestCleared + 1)
-        : '';
-
       const biomeBannersHtml = BIOMES.map(b => {
         const pos = nodeCoords(b.range[0]);
-        const leftPx = pos.x - 14;
         return `
-          <div class="adv-world-banner" style="left:${leftPx}px; --b-accent:${b.accent}">
-            <span class="adv-wb-tag">World ${b.world} · ${b.size}v${b.size}</span>
-            <span class="adv-wb-name">${escapeHtml(b.name)}</span>
+          <div class="adv-gba-sign" style="left:${Math.max(10, pos.x - 16)}px; --b-accent:${b.accent}">
+            <span class="adv-wb-tag">W${b.world} · ${b.size}v${b.size}</span>
+            <span class="adv-wb-name">${escapeHtml(b.name.toUpperCase())}</span>
           </div>`;
       }).join('');
 
@@ -300,40 +312,36 @@
         const isNext = !prog.completed && st.stage === prog.nextStage;
         const unlocked = cleared || isNext;
         const cls = [
-          'adv-node',
+          'adv-gba-node',
           cleared ? 'is-cleared' : '',
           isNext ? 'is-next' : '',
           !unlocked ? 'is-locked' : '',
           st.isBoss ? 'is-boss' : '',
-          st.isMiniBoss ? 'is-miniboss' : '',
           st.stage === 100 ? 'is-finale' : ''
         ].filter(Boolean).join(' ');
 
-        const formatTag = '';
         const inner = !unlocked
-          ? `<span class="adv-node-lock">${LOCK_SVG}</span><span class="adv-node-num">${st.stage}</span>`
+          ? `<span class="adv-gn-lock">${LOCK_SVG}</span><span class="adv-gn-num">${st.stage}</span>`
           : st.stage === 100
-            ? `<span class="adv-node-crown">${CROWN_SVG}</span><span class="adv-node-num">100</span>`
+            ? `<span class="adv-gn-crown">${CROWN_SVG}</span><span class="adv-gn-num">100</span>`
             : st.isBoss
-              ? `<span class="adv-node-crown">${CROWN_SVG}</span><span class="adv-node-num">${st.stage}</span>`
+              ? `<span class="adv-gn-crown">${CROWN_SVG}</span><span class="adv-gn-num">${st.stage}</span>`
               : cleared
-                ? `<span class="adv-node-check">${CHECK_SVG}</span><span class="adv-node-num">${st.stage}</span>`
-                : `<span class="adv-node-num is-big">${st.stage}</span>`;
+                ? `<span class="adv-gn-check">${CHECK_SVG}</span><span class="adv-gn-num">${st.stage}</span>`
+                : `<span class="adv-gn-num is-big">${st.stage}</span>`;
 
         const spriteBubble = (st.isBoss || isNext || st.stage === 100)
-          ? `<img class="adv-node-sprite" src="${miniSpriteUrl(st.aceId)}" alt="${escapeHtml(st.aceName)}" loading="lazy" />`
+          ? `<img class="adv-gn-sprite" src="${miniSpriteUrl(st.aceId)}" alt="${escapeHtml(st.aceName)}" loading="lazy" />`
           : '';
-        const nextChip = isNext ? `<span class="adv-next-chip">NEXT</span>` : '';
+        const nextChip = isNext ? `<span class="adv-gn-next">▼ NEXT</span>` : '';
         const megaDot = st.hasMega ? `<span class="adv-mega-pip" title="Mega Boss">✦</span>` : '';
         const title = `${st.stage === 100 ? 'GRAND FINALE · ' : ''}Stage ${st.stage} (${st.size}v${st.size}) — ${st.trainerName}${st.hasMega ? ' [Mega]' : ''} · Avg BST ${st.avgBst}`;
 
         return `
           <button class="${cls}" type="button" data-stage="${st.stage}" style="left:${x}px; top:${y}px; --n-accent:${st.biomeAccent}" title="${escapeHtml(title)}" aria-label="${escapeHtml(title)}">
-            ${formatTag}
             ${nextChip}
             ${spriteBubble}
-            <span class="adv-node-disc">${inner}${megaDot}</span>
-            <span class="adv-node-caption">${st.stage === 100 ? 'Finale' : st.isBoss ? `Boss ${st.stage}` : `${st.size}v${st.size}`}</span>
+            <span class="adv-gn-tile">${inner}${megaDot}</span>
           </button>`;
       }).join('');
 
@@ -342,7 +350,7 @@
         const isCurrent = nextStageObj.world === b.world;
         const isDone = clearedInBiome >= 10;
         return `
-          <button class="adv-biome-pill${isCurrent ? ' is-current' : ''}${isDone ? ' is-done' : ''}" type="button" data-jump-stage="${b.range[0]}" style="--b-accent:${b.accent}">
+          <button class="adv-biome-pill is-gba${isCurrent ? ' is-current' : ''}${isDone ? ' is-done' : ''}" type="button" data-jump-stage="${b.range[0]}" style="--b-accent:${b.accent}">
             <span class="abp-dot"></span>
             <span class="abp-name">W${b.world} ${escapeHtml(b.name.split(' ')[0])}</span>
             <span class="abp-meta">${b.size}v${b.size} · ${clearedInBiome}/10</span>
@@ -350,31 +358,31 @@
       }).join('');
 
       root.innerHTML = `
-        <div class="adv-hero" style="--p-accent:${prof.accent}; --b-accent:${nextBiome.accent}">
+        <div class="adv-hero is-gba-hero" style="--p-accent:${prof.accent}; --b-accent:${nextBiome.accent}">
           <div class="adv-hero-left">
             <div class="adv-trainer-avatar${prog.completed ? ' is-champion' : ''}">
-              <img src="${artworkUrl(prof.avatarId)}" alt="${escapeHtml(prof.avatarName)}" />
+              <img class="is-pixel-art" src="${miniSpriteUrl(prof.avatarId)}" alt="${escapeHtml(prof.avatarName)}" />
               ${prog.completed ? `<span class="adv-crown-badge is-md" title="Adventure Master — Beat all 100 stages!">${CROWN_SVG}</span>` : ''}
             </div>
             <div class="adv-hero-copy">
               <div class="adv-eyebrow">
-                <span>Adventure Mode</span>
+                <span class="adv-gba-eyebrow">GBA ADVENTURE MAP</span>
                 <span class="dot-sep" aria-hidden="true"></span>
-                <span>100 Stages · 10 Worlds</span>
-                ${prog.completed ? `<span class="adv-master-tag">${CROWN_SVG} Champion</span>` : ''}
+                <span>100 STAGES · 10 WORLDS</span>
+                ${prog.completed ? `<span class="adv-master-tag">${CROWN_SVG} CHAMPION</span>` : ''}
               </div>
               <h1>${escapeHtml(prof.name)}’s World Journey</h1>
-              <p class="adv-hero-sub">Build a custom counter party for each stage. Stages 1–10 are 3v3, 11–20 are 4v4, 21–30 are 5v5, and 31–100 are full 6v6 battles.</p>
+              <p class="adv-hero-sub">Build your team for each stage, then battle turn-by-turn FireRed &amp; LeafGreen style! Stages 1–10: 3v3 · 11–20: 4v4 · 21–30: 5v5 · 31–100: 6v6.</p>
               <div class="adv-progress-wrap">
-                <div class="adv-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${prog.highestCleared}">
+                <div class="adv-progress-track is-gba-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${prog.highestCleared}">
                   <div class="adv-progress-fill" style="width:${pct}%"></div>
-                  <span class="adv-tick" style="left:10%" title="Stage 10: 3v3 → 4v4"></span>
-                  <span class="adv-tick" style="left:20%" title="Stage 20: 4v4 → 5v5"></span>
-                  <span class="adv-tick" style="left:30%" title="Stage 30: 5v5 → 6v6"></span>
+                  <span class="adv-tick" style="left:10%"></span>
+                  <span class="adv-tick" style="left:20%"></span>
+                  <span class="adv-tick" style="left:30%"></span>
                 </div>
                 <div class="adv-progress-meta">
                   <strong>${prog.highestCleared} / ${TOTAL_STAGES} cleared</strong>
-                  <span>${prog.completed ? 'Crown badge unlocked on your profile!' : `Next: Stage ${prog.nextStage} · ${nextStageObj.size}v${nextStageObj.size} (${nextStageObj.biomeName})`}</span>
+                  <span>${prog.completed ? 'Crown badge unlocked on your profile!' : `Next: Stage ${prog.nextStage} · ${nextStageObj.size}v${nextStageObj.size}`}</span>
                 </div>
               </div>
             </div>
@@ -391,26 +399,18 @@
           ${biomePillsHtml}
         </div>
 
-        <div class="adv-map-shell">
+        <div class="adv-map-shell is-gba-frame">
           <button class="adv-map-arrow is-left" id="adv-pan-left" type="button" aria-label="Scroll map left">‹</button>
           <button class="adv-map-arrow is-right" id="adv-pan-right" type="button" aria-label="Scroll map right">›</button>
-          <div class="adv-map-viewport" id="adv-map-viewport" tabindex="0" aria-label="100-stage horizontal Adventure world map">
-            <div class="adv-map-track" style="width:${MAP_WIDTH}px; height:${MAP_HEIGHT}px;">
-              <svg class="adv-map-svg" viewBox="0 0 ${MAP_WIDTH} ${MAP_HEIGHT}" width="${MAP_WIDTH}" height="${MAP_HEIGHT}" aria-hidden="true">
-                <defs>${gradientsSvg}</defs>
-                ${biomeBandsSvg}
-                <path d="${fullRoadD}" fill="none" stroke="rgba(40,32,20,0.2)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" />
-                <path d="${fullRoadD}" fill="none" stroke="rgba(255,250,234,0.85)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
-                <path d="${fullRoadD}" fill="none" stroke="rgba(160,130,85,0.45)" stroke-width="2" stroke-dasharray="8 9" stroke-linecap="round" />
-                ${clearedRoadD ? `<path d="${clearedRoadD}" fill="none" stroke="#22c55e" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" opacity="0.88" />` : ''}
-                ${activeSegD ? `<path d="${activeSegD}" fill="none" stroke="${prof.accent}" stroke-width="7" stroke-dasharray="10 8" stroke-linecap="round" />` : ''}
-              </svg>
+          <div class="adv-map-viewport" id="adv-map-viewport" tabindex="0" aria-label="100-stage pixel-art Adventure world map">
+            <div class="adv-map-track" style="width:${MAP_W}px; height:${MAP_H}px;">
+              <canvas class="adv-gba-map-canvas" id="adv-gba-map-canvas" style="width:${MAP_W}px; height:${MAP_H}px;"></canvas>
               ${biomeBannersHtml}
               ${nodesHtml}
             </div>
           </div>
-          <div class="adv-map-footer">
-            <span>Drag or swipe horizontally to explore all 10 worlds · Beat Stage 100 to earn the golden crown badge on your profile photo.</span>
+          <div class="adv-map-footer is-gba-footer">
+            <span>TOWN MAP · Drag or swipe to explore Worlds 1–10 · Beat Stage 100 for the profile Crown Badge</span>
             <div class="adv-legend">
               <span><i class="leg-dot is-cleared"></i>Cleared</span>
               <span><i class="leg-dot is-next" style="--p-accent:${prof.accent}"></i>Next</span>
@@ -421,76 +421,53 @@
         </div>
       `;
 
-      // Bind map interactions
-      root.querySelectorAll('.adv-node').forEach(btn => {
+      paintGbaWorldMap(root.querySelector('#adv-gba-map-canvas'), prog.highestCleared);
+
+      // Bind interactions
+      let isDown = false, startX = 0, startScroll = 0, dragMoved = false;
+      root.querySelectorAll('.adv-gba-node').forEach(btn => {
         btn.addEventListener('click', () => {
           if (dragMoved) return;
           openStage(Number(btn.dataset.stage));
         });
       });
-
       root.querySelectorAll('[data-jump-stage]').forEach(btn => {
         btn.addEventListener('click', () => scrollMapToStage(Number(btn.dataset.jumpStage), 'smooth'));
       });
-
       const playNextBtn = root.querySelector('#adv-play-next');
-      if (playNextBtn) {
-        playNextBtn.addEventListener('click', () => openStage(prog.completed ? 100 : prog.nextStage));
-      }
+      if (playNextBtn) playNextBtn.addEventListener('click', () => openStage(prog.completed ? 100 : prog.nextStage));
       const jumpCurBtn = root.querySelector('#adv-jump-current');
-      if (jumpCurBtn) {
-        jumpCurBtn.addEventListener('click', () => scrollMapToStage(prog.nextStage, 'smooth'));
-      }
+      if (jumpCurBtn) jumpCurBtn.addEventListener('click', () => scrollMapToStage(prog.nextStage, 'smooth'));
 
       const vp = root.querySelector('#adv-map-viewport');
-      const panLeft = root.querySelector('#adv-pan-left');
-      const panRight = root.querySelector('#adv-pan-right');
-      if (panLeft && vp) panLeft.addEventListener('click', () => vp.scrollBy({ left: -620, behavior: 'smooth' }));
-      if (panRight && vp) panRight.addEventListener('click', () => vp.scrollBy({ left: 620, behavior: 'smooth' }));
-
-      // Drag-to-scroll on desktop
-      let isDown = false;
-      let startX = 0;
-      let startScroll = 0;
-      let dragMoved = false;
+      root.querySelector('#adv-pan-left')?.addEventListener('click', () => vp && vp.scrollBy({ left: -620, behavior: 'smooth' }));
+      root.querySelector('#adv-pan-right')?.addEventListener('click', () => vp && vp.scrollBy({ left: 620, behavior: 'smooth' }));
       if (vp) {
         vp.addEventListener('pointerdown', (e) => {
           if (e.pointerType !== 'mouse') return;
-          isDown = true;
-          dragMoved = false;
-          startX = e.clientX;
-          startScroll = vp.scrollLeft;
+          isDown = true; dragMoved = false; startX = e.clientX; startScroll = vp.scrollLeft;
         });
         vp.addEventListener('pointermove', (e) => {
           if (!isDown) return;
           const dx = e.clientX - startX;
-          if (Math.abs(dx) > 6) {
-            dragMoved = true;
-            vp.classList.add('is-dragging');
-          }
+          if (Math.abs(dx) > 6) { dragMoved = true; vp.classList.add('is-dragging'); }
           if (dragMoved) vp.scrollLeft = startScroll - dx;
         });
         const endDrag = () => {
-          isDown = false;
-          vp.classList.remove('is-dragging');
+          isDown = false; vp.classList.remove('is-dragging');
           setTimeout(() => { dragMoved = false; }, 0);
         };
         vp.addEventListener('pointerup', endDrag);
         vp.addEventListener('pointerleave', endDrag);
       }
 
-      // Auto-center on next stage first load
       requestAnimationFrame(() => {
-        if (ui.lastScrollX != null && vp) {
-          vp.scrollLeft = ui.lastScrollX;
-          ui.lastScrollX = null;
-        } else {
-          scrollMapToStage(prog.nextStage, 'auto');
-        }
+        if (ui.lastScrollX != null && vp) { vp.scrollLeft = ui.lastScrollX; ui.lastScrollX = null; }
+        else scrollMapToStage(prog.nextStage, 'auto');
       });
     }
 
-    function getFilteredPickerList(stage, playerIds, enemyTeam) {
+    function getFilteredPickerList(stage, enemyTeam) {
       const q = ui.pickerQuery.trim().toLowerCase().replace(/^#/, '');
       const chooseBestMove = window.DEX_BATTLE.chooseBestMove;
       let list = data.filter(p => {
@@ -502,7 +479,6 @@
         }
         return true;
       });
-
       if (ui.pickerSort === 'bst-desc') {
         list = list.slice().sort((a, b) => getBST(b) - getBST(a) || a.id - b.id);
       } else if (ui.pickerSort === 'spe-desc') {
@@ -510,7 +486,7 @@
       } else if (ui.pickerSort === 'id-asc') {
         list = list.slice().sort((a, b) => a.id - b.id);
       } else {
-        // 'match': score by STAB advantage against enemy party
+        // Keep Sort: Best Counters as requested
         const scored = list.map(p => {
           let edge = 0;
           for (const e of enemyTeam) {
@@ -578,10 +554,7 @@
         let megaControlHtml = '';
         if (megaOpts.length === 1) {
           const f = megaOpts[0];
-          megaControlHtml = `
-            <button class="party-mega-btn${activeMegaId === f.id ? ' is-active' : ''}" type="button" data-adv-mega="${f.id}">
-              ✦ ${activeMegaId === f.id ? 'Mega Active' : `Mega Evolve`}
-            </button>`;
+          megaControlHtml = `<button class="party-mega-btn${activeMegaId === f.id ? ' is-active' : ''}" type="button" data-adv-mega="${f.id}">✦ ${activeMegaId === f.id ? 'Mega Active' : 'Mega Evolve'}</button>`;
         } else if (megaOpts.length > 1) {
           megaControlHtml = `
             <div class="party-mega-multi">
@@ -611,17 +584,17 @@
           </div>`;
       }).join('');
 
-      const fullList = getFilteredPickerList(stage, draft.ids, enemyTeam);
+      const fullList = getFilteredPickerList(stage, enemyTeam);
       const shownList = fullList.slice(0, ui.pickerLimit);
       const pickerCardsHtml = shownList.length
         ? shownList.map(p => {
             const inTeam = draft.ids.includes(p.id);
             const hasMega = advMgr.getMegaOptionsFor(p.id).length > 0;
             return `
-              <button class="adv-pick-card${inTeam ? ' is-added' : ''}" type="button" data-adv-add="${p.id}" style="--c-tint:${TYPE_COLORS[p.t[0]] || '#888'}"${inTeam ? ' title="Already in your stage party"' : ''}>
+              <button class="adv-pick-card${inTeam ? ' is-added' : ''}" type="button" data-adv-add="${p.id}" style="--c-tint:${TYPE_COLORS[p.t[0]] || '#888'}">
                 <img src="${miniSpriteUrl(p.id)}" alt="${escapeHtml(p.n)}" loading="lazy" />
                 <div class="adv-pick-copy">
-                  <span class="adv-pick-name">${escapeHtml(p.n)}${hasMega ? ' <em class="adv-pick-mega" title="Can Mega Evolve">✦</em>' : ''}</span>
+                  <span class="adv-pick-name">${escapeHtml(p.n)}${hasMega ? ' <em class="adv-pick-mega">✦</em>' : ''}</span>
                   <span class="adv-pick-meta">${p.t.map(capitalize).join('/')} · BST ${getBST(p)} · SPE ${p.s[5]}</span>
                 </div>
                 <span class="adv-pick-flag">${inTeam ? '✓' : '+'}</span>
@@ -632,10 +605,6 @@
       const weakChips = weaks.map(w =>
         `<span class="type-badge" style="--t-color:${TYPE_COLORS[w.type] || '#888'}"><span class="t-dot"></span>${escapeHtml(w.type)} ×${w.count}</span>`
       ).join('');
-
-      const dim = getBattleDim();
-      const showArena = !!ui.result;
-      const outcome = ui.battleOutcome;
 
       root.innerHTML = `
         <div class="adv-stage-topbar">
@@ -652,7 +621,9 @@
           </div>
         </div>
 
-        <section class="adv-enemy-card" style="--b-accent:${biome.accent}">
+        <section class="adv-arena-host-wrap" id="adv-arena-wrap" ${ui.inBattle ? '' : 'hidden'}></section>
+
+        <section class="adv-enemy-card" style="--b-accent:${biome.accent}"${ui.inBattle ? ' hidden' : ''}>
           <div class="adv-enemy-head">
             <div>
               <div class="adv-eyebrow">
@@ -662,7 +633,7 @@
                 ${stage.hasMega ? `<span class="dot-sep" aria-hidden="true"></span><span class="adv-mega-text">✦ Mega Boss</span>` : ''}
               </div>
               <h2>${escapeHtml(stage.trainerName)}’s Party</h2>
-              <p>Study their lineup and weaknesses below, then assemble a ${stage.size}-Pokémon team to defeat them.</p>
+              <p>Study their lineup and weaknesses, then assemble a ${stage.size}-Pokémon team to battle them turn-by-turn.</p>
             </div>
             <div class="adv-enemy-stats">
               <div class="pa-card"><span class="k">Total BST</span><span class="v">${enemyBst.toLocaleString()}</span></div>
@@ -670,13 +641,11 @@
               <div class="pa-card"><span class="k">Types</span><span class="v">${enemyCov}</span></div>
             </div>
           </div>
-          <div class="adv-team-grid size-${stage.size}">
-            ${enemyCardsHtml}
-          </div>
+          <div class="adv-team-grid size-${stage.size}">${enemyCardsHtml}</div>
           ${weakChips ? `<div class="adv-weak-row"><span class="adv-weak-label">Best attack types vs this team:</span>${weakChips}</div>` : ''}
         </section>
 
-        <section class="adv-builder-card" id="adv-builder-section" style="--p-accent:${prof.accent}">
+        <section class="adv-builder-card" id="adv-builder-section" style="--p-accent:${prof.accent}"${ui.inBattle ? ' hidden' : ''}>
           <div class="adv-builder-head">
             <div>
               <h2>Your Party for Stage ${stage.stage}</h2>
@@ -684,14 +653,11 @@
             </div>
             <div class="adv-builder-tools">
               <button class="btn btn-secondary btn-sm" id="adv-import-party" type="button">Import My Party</button>
-              <button class="btn btn-secondary btn-sm" id="adv-autofill" type="button">Auto-Fill Counters</button>
               ${draft.ids.length ? `<button class="btn btn-ghost btn-sm" id="adv-clear-team" type="button">Clear</button>` : ''}
             </div>
           </div>
 
-          <div class="adv-team-grid size-${stage.size}">
-            ${playerSlotsHtml}
-          </div>
+          <div class="adv-team-grid size-${stage.size}">${playerSlotsHtml}</div>
 
           <div class="adv-launch-bar">
             <div class="adv-launch-stats">
@@ -700,7 +666,7 @@
               <span>Coverage: <strong>${playerCov} types</strong></span>
             </div>
             <button class="btn btn-primary adv-start-btn" id="adv-start-battle" type="button"${isFull ? '' : ' disabled'}>
-              ${isFull ? `⚔ Start Stage ${stage.stage} Battle` : `Pick ${stage.size - draft.ids.length} More Pokémon`}
+              ${isFull ? `⚔ Battle Stage ${stage.stage}!` : `Pick ${stage.size - draft.ids.length} More Pokémon`}
             </button>
           </div>
 
@@ -718,113 +684,99 @@
                 <option value="id-asc"${ui.pickerSort === 'id-asc' ? ' selected' : ''}>Sort: Pokédex #</option>
               </select>
             </div>
-            <div class="adv-picker-grid" id="adv-picker-grid">
-              ${pickerCardsHtml}
-            </div>
+            <div class="adv-picker-grid">${pickerCardsHtml}</div>
             ${fullList.length > shownList.length ? `<div class="adv-picker-more"><button class="btn btn-ghost btn-sm" id="adv-picker-more-btn" type="button">Show more (${fullList.length - shownList.length} remaining)</button></div>` : ''}
           </div>
         </section>
-
-        ${showArena ? `
-          <section class="adv-arena-wrap" id="adv-arena-wrap">
-            ${outcome ? renderOutcomeBanner(stage, outcome, ui.result, prof) : ''}
-            <div class="cinema-card">
-              <div class="cinema-head">
-                <div>
-                  <h2>Stage ${stage.stage} · ${stage.size}v${stage.size} Battle</h2>
-                  <p>${escapeHtml(prof.name)} vs ${escapeHtml(stage.trainerName)} · ${escapeHtml(biome.name)}</p>
-                </div>
-                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                  <div class="b3d-dim-switch" role="group" aria-label="Adventure battle visual mode">
-                    <button class="b3d-dim-btn${dim === '3d' ? ' is-active' : ''}" data-adv-dim="3d" type="button">3D</button>
-                    <button class="b3d-dim-btn${dim === '2d' ? ' is-active' : ''}" data-adv-dim="2d" type="button">2D</button>
-                  </div>
-                  <button class="pill-toggle${ui.battleSfx ? ' is-on' : ''}" id="btn-adv-sfx" type="button">Battle SFX</button>
-                  ${!ui.battleEnded ? `<button class="btn btn-secondary btn-sm" id="btn-adv-skip" type="button">Skip to Result</button>` : ''}
-                </div>
-              </div>
-
-              <div class="cinema-frame" id="cinema-frame-adv">
-                <div class="battle-3d-host" id="adv-3d-host"${dim === '3d' ? '' : ' hidden'} aria-label="Interactive 3D Adventure battle"></div>
-                <canvas id="adv-battle-canvas" width="1280" height="720"${dim === '3d' ? ' hidden' : ''} aria-label="Animated Adventure battle"></canvas>
-                <div class="cinema-overlay-start" id="adv-overlay">
-                  <button class="play-big-btn" id="btn-adv-start" type="button">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
-                    View Battle Simulation
-                  </button>
-                  <span class="cinema-overlay-note">${stage.size}v${stage.size} Adventure Battle</span>
-                </div>
-              </div>
-
-              <div class="cinema-controls">
-                <button class="btn btn-secondary btn-sm" id="btn-adv-play-pause" type="button">Play</button>
-                <button class="btn btn-ghost btn-sm" id="btn-adv-replay" type="button">Replay</button>
-                <div class="scrubber-wrap">
-                  <input id="adv-scrubber" class="scrubber" type="range" min="0" max="40" step="0.05" value="0" aria-label="Adventure battle timeline" />
-                  <span class="time-code" id="adv-time">0.0s</span>
-                </div>
-              </div>
-
-              <div class="pb-round-log" id="adv-round-log" aria-label="Adventure battle play-by-play log">
-                ${(ui.result.events || []).map(ev => `
-                  <div class="log-step">
-                    <span class="log-time">${ev.start.toFixed(1)}s</span>
-                    <span class="log-text">${escapeHtml(ev.caption)}</span>
-                  </div>`).join('')}
-              </div>
-            </div>
-          </section>` : ''}
       `;
 
-      bindStageEvents(stage, draft, playerTeam, enemyTeam);
-
-      if (showArena) {
-        initArenaRenderer(stage, ui.result);
-      }
+      bindStageEvents(stage, draft);
     }
 
-    function renderOutcomeBanner(stage, outcome, res, prof) {
-      const won = outcome.won;
-      const isGrand = outcome.justCompletedAll;
-      const cls = isGrand ? 'is-grand' : won ? 'is-win' : 'is-loss';
-      const title = isGrand
-        ? 'All 100 Stages Conquered!'
-        : won
-          ? `Stage ${stage.stage} Cleared!`
-          : `Defeated on Stage ${stage.stage}`;
-      const sub = isGrand
-        ? `Congratulations, ${prof.name}! The golden Adventure Master crown badge is now permanently unlocked on your profile photo.`
-        : won
-          ? `${prof.name} finished with ${res.winnerAlive} of ${res.winnerTotal} Pokémon standing (${res.probA}% win odds). MVP: ${res.mvp.p.n} (${res.mvp.kos} KO${res.mvp.kos === 1 ? '' : 's'}).`
-          : `${stage.trainerName} held on with ${res.winnerAlive} of ${res.winnerTotal} Pokémon left (${res.probA}% player win odds). Adjust your counters or slot order and retry!`;
-      return `
-        <div class="adv-outcome-banner ${cls}" role="status" aria-live="polite">
-          <div class="adv-outcome-icon" aria-hidden="true">${isGrand || won ? CROWN_SVG : '⚔'}</div>
-          <div class="adv-outcome-copy">
-            <h3>${escapeHtml(title)}</h3>
-            <p>${escapeHtml(sub)}</p>
-          </div>
-          <div class="adv-outcome-actions">
-            ${won && stage.stage < TOTAL_STAGES ? `<button class="btn btn-primary" id="adv-outcome-next" type="button">Stage ${stage.stage + 1} →</button>` : ''}
-            ${!won ? `<button class="btn btn-primary" id="adv-outcome-retry" type="button">Edit Team &amp; Retry</button>` : ''}
-            <button class="btn btn-secondary btn-sm" id="adv-outcome-map" type="button">World Map</button>
-          </div>
-        </div>`;
+    function launchInteractiveBattle(stage) {
+      const prof = profileMgr.getProfile();
+      const playerTeam = advMgr.buildPlayerTeam(prof.id, stage.stage);
+      const enemyTeam = advMgr.buildEnemyTeam(stage.stage);
+      if (playerTeam.length !== stage.size) {
+        showToast(`Select all ${stage.size} Pokémon first.`);
+        return;
+      }
+
+      destroyBattle();
+      ui.inBattle = true;
+      renderStage();
+
+      const host = document.getElementById('adv-arena-wrap');
+      if (!host) return;
+      host.hidden = false;
+
+      ui.activeBattle = new GBABattleView(host, {
+        bgId: stage.biomeId || stage.arena || 'stadium',
+        playerProfile: prof,
+        enemyProfile: { name: stage.trainerName },
+        playerTeam,
+        enemyTeam,
+        hideEnemyBench: false,
+        onRun: () => {
+          destroyBattle();
+          renderStage();
+          showToast('Returned to team setup.');
+        },
+        onFinish: (summary, actionsEl) => {
+          if (summary.won) {
+            const rec = advMgr.recordVictory(prof.id, stage.stage);
+            if (rec.justCompletedAll) {
+              showToast(`🏆 ${prof.name} beat all 100 stages! Golden crown badge unlocked!`);
+              const titleEl = host.querySelector('.gba-result-title');
+              const subEl = host.querySelector('.gba-result-sub');
+              if (titleEl) titleEl.textContent = '100/100 CHAMPION!';
+              if (subEl) subEl.textContent = 'Golden Crown Badge unlocked on your profile photo!';
+            } else if (rec.isNewClear) {
+              showToast(`Stage ${stage.stage} cleared! Stage ${Math.min(TOTAL_STAGES, stage.stage + 1)} unlocked.`);
+            }
+            if (stage.stage < TOTAL_STAGES) {
+              const nextBtn = document.createElement('button');
+              nextBtn.className = 'gba-res-btn is-primary';
+              nextBtn.type = 'button';
+              nextBtn.textContent = `STAGE ${stage.stage + 1} →`;
+              nextBtn.addEventListener('click', () => openStage(stage.stage + 1));
+              actionsEl.appendChild(nextBtn);
+            }
+            const mapBtn = document.createElement('button');
+            mapBtn.className = 'gba-res-btn';
+            mapBtn.type = 'button';
+            mapBtn.textContent = 'WORLD MAP';
+            mapBtn.addEventListener('click', () => backToMap(stage.stage));
+            actionsEl.appendChild(mapBtn);
+          } else {
+            const editBtn = document.createElement('button');
+            editBtn.className = 'gba-res-btn is-primary';
+            editBtn.type = 'button';
+            editBtn.textContent = 'EDIT TEAM';
+            editBtn.addEventListener('click', () => { destroyBattle(); renderStage(); });
+            actionsEl.appendChild(editBtn);
+
+            const retryBtn = document.createElement('button');
+            retryBtn.className = 'gba-res-btn';
+            retryBtn.type = 'button';
+            retryBtn.textContent = 'REMATCH';
+            retryBtn.addEventListener('click', () => launchInteractiveBattle(stage));
+            actionsEl.appendChild(retryBtn);
+          }
+        }
+      });
+
+      host.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
     function bindStageEvents(stage, draft) {
       const root = getRoot();
       const prof = profileMgr.getProfile();
 
-      const backBtn = root.querySelector('#adv-back-map');
-      if (backBtn) backBtn.addEventListener('click', () => backToMap(stage.stage));
+      root.querySelector('#adv-back-map')?.addEventListener('click', () => backToMap(stage.stage));
+      root.querySelector('#adv-prev-stage')?.addEventListener('click', () => openStage(stage.stage - 1));
+      root.querySelector('#adv-next-stage-top')?.addEventListener('click', () => openStage(stage.stage + 1));
 
-      const prevBtn = root.querySelector('#adv-prev-stage');
-      if (prevBtn && !prevBtn.disabled) prevBtn.addEventListener('click', () => openStage(stage.stage - 1));
-      const nextBtn = root.querySelector('#adv-next-stage-top');
-      if (nextBtn && !nextBtn.disabled) nextBtn.addEventListener('click', () => openStage(stage.stage + 1));
-
-      // Builder actions
       root.querySelectorAll('[data-focus-picker]').forEach(btn => {
         btn.addEventListener('click', () => {
           const inp = root.querySelector('#adv-picker-search');
@@ -832,49 +784,28 @@
         });
       });
 
-      const importBtn = root.querySelector('#adv-import-party');
-      if (importBtn) {
-        importBtn.addEventListener('click', () => {
-          const myIds = profileMgr.getParty(prof.id).slice(0, stage.size);
-          if (!myIds.length) {
-            showToast(`Your main party is empty — pick Pokémon below or tap Auto-Fill Counters.`);
-            return;
-          }
-          const myMega = profileMgr.getMegaFormId(prof.id);
-          advMgr.setStageTeam(prof.id, stage.stage, myIds, myMega);
-          ui.result = null; ui.battleOutcome = null; dispose3d();
-          renderStage();
-          showToast(`Imported ${myIds.length} Pokémon from ${prof.name}’s party.`);
-        });
-      }
+      root.querySelector('#adv-import-party')?.addEventListener('click', () => {
+        const myIds = profileMgr.getParty(prof.id).slice(0, stage.size);
+        if (!myIds.length) {
+          showToast('Your main party is empty — pick Pokémon below.');
+          return;
+        }
+        const myMega = profileMgr.getMegaFormId(prof.id);
+        advMgr.setStageTeam(prof.id, stage.stage, myIds, myMega);
+        renderStage();
+        showToast(`Imported ${myIds.length} Pokémon from ${prof.name}’s party.`);
+      });
 
-      const autoBtn = root.querySelector('#adv-autofill');
-      if (autoBtn) {
-        autoBtn.addEventListener('click', () => {
-          const sug = advMgr.suggestCounterTeam(stage.stage, draft.ids, draft.megaFormId);
-          advMgr.setStageTeam(prof.id, stage.stage, sug.ids, sug.megaFormId);
-          ui.result = null; ui.battleOutcome = null; dispose3d();
-          renderStage();
-          showToast(`Auto-filled a ${stage.size}-Pokémon counter party!`);
-        });
-      }
-
-      const clearBtn = root.querySelector('#adv-clear-team');
-      if (clearBtn) {
-        clearBtn.addEventListener('click', () => {
-          advMgr.setStageTeam(prof.id, stage.stage, [], null);
-          ui.result = null; ui.battleOutcome = null; dispose3d();
-          renderStage();
-        });
-      }
+      root.querySelector('#adv-clear-team')?.addEventListener('click', () => {
+        advMgr.setStageTeam(prof.id, stage.stage, [], null);
+        renderStage();
+      });
 
       root.querySelectorAll('[data-adv-remove]').forEach(btn => {
         btn.addEventListener('click', () => {
-          const idx = Number(btn.dataset.advRemove);
           const next = draft.ids.slice();
-          next.splice(idx, 1);
+          next.splice(Number(btn.dataset.advRemove), 1);
           advMgr.setStageTeam(prof.id, stage.stage, next, draft.megaFormId);
-          ui.result = null; ui.battleOutcome = null; dispose3d();
           renderStage();
         });
       });
@@ -887,7 +818,6 @@
           if (j < 0 || j >= next.length) return;
           [next[i], next[j]] = [next[j], next[i]];
           advMgr.setStageTeam(prof.id, stage.stage, next, draft.megaFormId);
-          ui.result = null; ui.battleOutcome = null; dispose3d();
           renderStage();
         });
       });
@@ -897,7 +827,6 @@
           const fid = Number(btn.dataset.advMega);
           const nextMega = draft.megaFormId === fid ? null : fid;
           advMgr.setStageTeam(prof.id, stage.stage, draft.ids, nextMega);
-          ui.result = null; ui.battleOutcome = null; dispose3d();
           renderStage();
         });
       });
@@ -905,22 +834,13 @@
       root.querySelectorAll('[data-adv-add]').forEach(btn => {
         btn.addEventListener('click', () => {
           const id = Number(btn.dataset.advAdd);
-          if (draft.ids.includes(id)) {
-            showToast('Already in your stage party.');
-            return;
-          }
-          if (draft.ids.length >= stage.size) {
-            showToast(`Stage ${stage.stage} allows ${stage.size} Pokémon — remove one first.`);
-            return;
-          }
-          const next = [...draft.ids, id];
-          advMgr.setStageTeam(prof.id, stage.stage, next, draft.megaFormId);
-          ui.result = null; ui.battleOutcome = null; dispose3d();
+          if (draft.ids.includes(id)) { showToast('Already in your stage party.'); return; }
+          if (draft.ids.length >= stage.size) { showToast(`Stage ${stage.stage} allows ${stage.size} Pokémon — remove one first.`); return; }
+          advMgr.setStageTeam(prof.id, stage.stage, [...draft.ids, id], draft.megaFormId);
           renderStage();
         });
       });
 
-      // Search & filters
       const searchInput = root.querySelector('#adv-picker-search');
       if (searchInput) {
         let timer = null;
@@ -936,234 +856,10 @@
           }, 120);
         });
       }
-      const typeSel = root.querySelector('#adv-picker-type');
-      if (typeSel) {
-        typeSel.addEventListener('change', () => {
-          ui.pickerType = typeSel.value;
-          ui.pickerLimit = 32;
-          renderStage();
-        });
-      }
-      const sortSel = root.querySelector('#adv-picker-sort');
-      if (sortSel) {
-        sortSel.addEventListener('change', () => {
-          ui.pickerSort = sortSel.value;
-          ui.pickerLimit = 32;
-          renderStage();
-        });
-      }
-      const moreBtn = root.querySelector('#adv-picker-more-btn');
-      if (moreBtn) {
-        moreBtn.addEventListener('click', () => {
-          ui.pickerLimit += 40;
-          renderStage();
-        });
-      }
-
-      // Launch Battle
-      const startBtn = root.querySelector('#adv-start-battle');
-      if (startBtn) {
-        startBtn.addEventListener('click', () => launchStageBattle(stage));
-      }
-
-      // Outcome banner buttons
-      const outNext = root.querySelector('#adv-outcome-next');
-      if (outNext) outNext.addEventListener('click', () => openStage(stage.stage + 1));
-      const outRetry = root.querySelector('#adv-outcome-retry');
-      if (outRetry) {
-        outRetry.addEventListener('click', () => {
-          const b = document.getElementById('adv-builder-section');
-          if (b) b.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        });
-      }
-      const outMap = root.querySelector('#adv-outcome-map');
-      if (outMap) outMap.addEventListener('click', () => backToMap(stage.stage));
-    }
-
-    function finishBattle(stage, res) {
-      if (ui.battleOutcome) return;
-      const prof = profileMgr.getProfile();
-      const won = res.winnerSide === 'left';
-      let record = { isNewClear: false, justCompletedAll: false };
-      if (won) {
-        record = advMgr.recordVictory(prof.id, stage.stage);
-        if (ui.battleSfx) playVictoryFanfare(record.justCompletedAll);
-        if (record.justCompletedAll) {
-          showToast(`🏆 ${prof.name} beat all 100 stages! Crown badge unlocked on your profile!`);
-        } else if (record.isNewClear) {
-          showToast(`Stage ${stage.stage} cleared! Stage ${Math.min(TOTAL_STAGES, stage.stage + 1)} unlocked.`);
-        }
-      }
-      ui.battleEnded = true;
-      ui.battleOutcome = {
-        won,
-        isNewClear: record.isNewClear,
-        justCompletedAll: record.justCompletedAll,
-        stageNum: stage.stage
-      };
-      // Re-inject outcome banner right above arena without tearing down the 3D scene
-      const wrap = document.getElementById('adv-arena-wrap');
-      if (wrap) {
-        const existing = wrap.querySelector('.adv-outcome-banner');
-        if (existing) existing.remove();
-        wrap.insertAdjacentHTML('afterbegin', renderOutcomeBanner(stage, ui.battleOutcome, res, prof));
-        const skipBtn = document.getElementById('btn-adv-skip');
-        if (skipBtn) skipBtn.remove();
-        const outNext = wrap.querySelector('#adv-outcome-next');
-        if (outNext) outNext.addEventListener('click', () => openStage(stage.stage + 1));
-        const outRetry = wrap.querySelector('#adv-outcome-retry');
-        if (outRetry) {
-          outRetry.addEventListener('click', () => {
-            const b = document.getElementById('adv-builder-section');
-            if (b) b.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          });
-        }
-        const outMap = wrap.querySelector('#adv-outcome-map');
-        if (outMap) outMap.addEventListener('click', () => backToMap(stage.stage));
-        wrap.querySelector('.adv-outcome-banner')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      }
-    }
-
-    function launchStageBattle(stage) {
-      const prof = profileMgr.getProfile();
-      const playerTeam = advMgr.buildPlayerTeam(prof.id, stage.stage);
-      const enemyTeam = advMgr.buildEnemyTeam(stage.stage);
-      if (playerTeam.length !== stage.size) {
-        showToast(`Select all ${stage.size} Pokémon first.`);
-        return;
-      }
-      dispose3d();
-      const profEnemy = { id: `adv_stage_${stage.stage}`, name: stage.trainerName };
-      const res = simulatePartyBattle(playerTeam, enemyTeam, prof, profEnemy);
-      ui.result = res;
-      ui.battleOutcome = null;
-      ui.battleEnded = false;
-      renderStage();
-      requestAnimationFrame(() => {
-        const arena = document.getElementById('adv-arena-wrap');
-        if (arena) arena.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        if (ui.renderer) {
-          setTimeout(() => {
-            try { ui.renderer.play(true); } catch {}
-          }, 220);
-        }
-      });
-    }
-
-    function initArenaRenderer(stage, res) {
-      const canvas = document.getElementById('adv-battle-canvas');
-      const host = document.getElementById('adv-3d-host');
-      const overlay = document.getElementById('adv-overlay');
-      const playBtn = document.getElementById('btn-adv-play-pause');
-      const startBigBtn = document.getElementById('btn-adv-start');
-      const scrub = document.getElementById('adv-scrubber');
-      const timeEl = document.getElementById('adv-time');
-      if (!canvas || !res) return;
-
-      const callbacks = {
-        onTime: (t) => {
-          if (scrub) scrub.value = t.toFixed(2);
-          if (timeEl) timeEl.textContent = `${t.toFixed(1)}s`;
-          const events = res.events || [];
-          document.querySelectorAll('#adv-round-log .log-step').forEach((el, idx) => {
-            const ev = events[idx];
-            el.classList.toggle('is-now', !!ev && t >= ev.start && t <= ev.end);
-          });
-        },
-        onState: (st) => {
-          if (st === 'playing') {
-            if (overlay) overlay.classList.add('is-hidden');
-            if (playBtn) playBtn.textContent = 'Pause';
-          } else if (st === 'paused') {
-            if (playBtn) playBtn.textContent = 'Resume';
-          } else if (st === 'ended') {
-            if (playBtn) playBtn.textContent = 'Replay';
-            if (overlay) overlay.classList.remove('is-hidden');
-            if (startBigBtn) startBigBtn.textContent = 'Watch Again';
-            finishBattle(stage, res);
-          } else {
-            if (playBtn) playBtn.textContent = 'Play';
-            if (overlay) overlay.classList.remove('is-hidden');
-          }
-        },
-        onFallback: () => {
-          setBattleDim('2d');
-          syncDim();
-        }
-      };
-
-      ui.renderer2d = new PartyBattleRenderer(canvas, callbacks);
-      if (window.DEX_BATTLE_3D && host) {
-        ui.renderer3d = new window.DEX_BATTLE_3D.Battle3DRenderer(host, {
-          mode: 'party',
-          callbacks
-        });
-      }
-
-      const syncDim = () => {
-        const use3d = getBattleDim() === '3d' && !!ui.renderer3d;
-        document.querySelectorAll('[data-adv-dim]').forEach(b => {
-          b.classList.toggle('is-active', b.dataset.advDim === (use3d ? '3d' : '2d'));
-        });
-        if (host) host.hidden = !use3d;
-        canvas.hidden = use3d;
-        ui.renderer = use3d ? ui.renderer3d : ui.renderer2d;
-        ui.renderer.setSfx(ui.battleSfx);
-        if (use3d && typeof ui.renderer3d.setArena === 'function') {
-          ui.renderer3d.setArena(stage.arena);
-        }
-        ui.renderer.setBattle(res, { hideLeft: false, hideRight: false });
-      };
-
-      syncDim();
-
-      document.querySelectorAll('[data-adv-dim]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          stopRenderers();
-          setBattleDim(btn.dataset.advDim);
-          syncDim();
-          if (ui.renderer3d && getBattleDim() === '3d') {
-            setTimeout(() => { try { ui.renderer3d.resize(); } catch {} }, 60);
-          }
-        });
-      });
-
-      if (startBigBtn) startBigBtn.addEventListener('click', () => ui.renderer && ui.renderer.play(true));
-      if (playBtn) {
-        playBtn.addEventListener('click', () => {
-          if (!ui.renderer) return;
-          if (ui.renderer.playing) ui.renderer.pause();
-          else ui.renderer.play(ui.renderer.time >= (ui.renderer.DURATION || 40) - 0.1);
-        });
-      }
-      const replayBtn = document.getElementById('btn-adv-replay');
-      if (replayBtn) replayBtn.addEventListener('click', () => ui.renderer && ui.renderer.play(true));
-      if (scrub) {
-        scrub.addEventListener('input', () => {
-          if (!ui.renderer) return;
-          if (ui.renderer.playing) ui.renderer.pause();
-          if (overlay) overlay.classList.add('is-hidden');
-          ui.renderer.seek(Number(scrub.value));
-        });
-      }
-      const sfxBtn = document.getElementById('btn-adv-sfx');
-      if (sfxBtn) {
-        sfxBtn.addEventListener('click', () => {
-          ui.battleSfx = !ui.battleSfx;
-          sfxBtn.classList.toggle('is-on', ui.battleSfx);
-          if (ui.renderer) ui.renderer.setSfx(ui.battleSfx);
-        });
-      }
-      const skipBtn = document.getElementById('btn-adv-skip');
-      if (skipBtn) {
-        skipBtn.addEventListener('click', () => {
-          if (!ui.renderer) return;
-          if (ui.renderer.playing) ui.renderer.pause();
-          ui.renderer.seek(ui.renderer.DURATION || 40);
-          if (overlay) overlay.classList.add('is-hidden');
-          finishBattle(stage, res);
-        });
-      }
+      root.querySelector('#adv-picker-type')?.addEventListener('change', (e) => { ui.pickerType = e.target.value; ui.pickerLimit = 32; renderStage(); });
+      root.querySelector('#adv-picker-sort')?.addEventListener('change', (e) => { ui.pickerSort = e.target.value; ui.pickerLimit = 32; renderStage(); });
+      root.querySelector('#adv-picker-more-btn')?.addEventListener('click', () => { ui.pickerLimit += 40; renderStage(); });
+      root.querySelector('#adv-start-battle')?.addEventListener('click', () => launchInteractiveBattle(stage));
     }
 
     function render() {
@@ -1172,17 +868,15 @@
     }
 
     function resetForProfile() {
-      dispose3d();
+      destroyBattle();
       ui.screen = 'map';
       ui.selectedStage = null;
-      ui.result = null;
-      ui.battleOutcome = null;
       ui.lastScrollX = null;
     }
 
     return {
       render,
-      pause: stopRenderers,
+      pause: () => {},
       resetForProfile,
       getScreen: () => ui.screen
     };

@@ -1,25 +1,19 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light" class="site-locked">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="dexora-version" content="20261231-adventure" />
-  <title>Protected</title>
-  <link id="site-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='11' width='16' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E" />
+  <meta name="dexora-version" content="20261231-gba" />
+  <title>SchlemDex — National Pokédex</title>
+  <link id="site-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Ccircle cx='18' cy='18' r='16' fill='%23fff' stroke='%2314161a' stroke-width='2.5'/%3E%3Cpath d='M2 18a16 16 0 0 1 32 0H2Z' fill='%23c83b2e' stroke='%2314161a' stroke-width='2.5'/%3E%3Ccircle cx='18' cy='18' r='5.5' fill='%23fff' stroke='%2314161a' stroke-width='2.5'/%3E%3C/svg%3E" />
 
-  <!-- Prevent theme flash & hide site contents completely until password is verified -->
-  <style>
-    html.site-locked body > *:not(#site-gate) { display: none !important; }
-  </style>
+  <!-- Prevent theme flash -->
   <script>
     (function () {
       try {
         var saved = localStorage.getItem('dexora-theme');
         var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
         document.documentElement.setAttribute('data-theme', saved || (prefersDark ? 'dark' : 'light'));
-        if (sessionStorage.getItem('site-access-granted-v1') === '1') {
-          document.documentElement.classList.remove('site-locked');
-        }
       } catch (e) {}
     })();
   </script>
@@ -34,51 +28,15 @@
     }
   </script>
 
-  <!-- Refined Editorial Typography -->
+  <!-- Refined Editorial Typography + Authentic Pixel Font for GBA Battles & Map -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Press+Start+2P&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/styles.css?v=20261231-adventure" />
+  <link rel="stylesheet" href="css/styles.css?v=20261231-gba" />
 </head>
 <body>
-  <!-- Unbranded Full-Site Password Gate -->
-  <div class="site-gate" id="site-gate" role="dialog" aria-modal="true" aria-labelledby="site-gate-title">
-    <div class="site-gate-card" id="site-gate-card">
-      <div class="site-gate-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="4" y="11" width="16" height="10" rx="2" />
-          <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-        </svg>
-      </div>
-      <h1 class="site-gate-title" id="site-gate-title">Enter Password</h1>
-      <p class="site-gate-sub">This page is password protected.</p>
-      <form class="site-gate-form" id="site-gate-form" novalidate>
-        <div class="site-gate-field">
-          <input
-            class="site-gate-input"
-            id="site-gate-input"
-            type="password"
-            placeholder="Password"
-            autocomplete="off"
-            autocorrect="off"
-            autocapitalize="none"
-            spellcheck="false"
-            aria-label="Password"
-          />
-          <button class="site-gate-eye" id="site-gate-toggle" type="button" aria-label="Show password">
-            <svg class="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-            <svg class="eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>
-          </button>
-        </div>
-        <p class="site-gate-error" id="site-gate-error" role="alert"></p>
-        <button class="site-gate-submit" id="site-gate-submit" type="submit">Continue</button>
-      </form>
-    </div>
-  </div>
-  <script src="js/site-gate.js?v=20261224-lock"></script>
-
-  <!-- Profile Selection Gate (shows after password unlock) -->
+  <!-- Profile Selection Gate -->
   <div class="profile-gate" id="profile-gate" role="dialog" aria-modal="true" aria-labelledby="profile-gate-title">
     <button class="icon-btn theme-toggle gate-theme-btn" id="gate-theme-toggle" type="button" title="Toggle light/dark mode" aria-label="Toggle light and dark theme">
       <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
@@ -94,9 +52,9 @@
           <circle cx="18" cy="18" r="5.5" fill="var(--surface)" stroke="currentColor" stroke-width="2.2" />
           <circle cx="18" cy="18" r="2.2" fill="currentColor" />
         </svg>
-        <span>Dexora</span>
+        <span>SchlemDex</span>
       </div>
-      <h1 class="gate-title" id="profile-gate-title">Who’s using Dexora?</h1>
+      <h1 class="gate-title" id="profile-gate-title">Who’s using SchlemDex?</h1>
       <p class="gate-sub">Choose your trainer profile to manage your 6-Pokémon party and battle each other.</p>
 
       <div class="profile-cards" id="profile-cards">
@@ -110,7 +68,7 @@
   <!-- Sticky Top Navigation -->
   <header class="site-header">
     <div class="container header-inner">
-      <button class="brand" id="brand-home" type="button" aria-label="Dexora Home">
+      <button class="brand" id="brand-home" type="button" aria-label="SchlemDex Home">
         <svg class="brand-mark" viewBox="0 0 36 36" fill="none" aria-hidden="true">
           <circle cx="18" cy="18" r="16" stroke="currentColor" stroke-width="2.2" />
           <path d="M2 18a16 16 0 0 1 32 0H2Z" fill="var(--accent)" />
@@ -119,7 +77,7 @@
           <circle cx="18" cy="18" r="2.2" fill="currentColor" />
         </svg>
         <span class="brand-text">
-          <span class="brand-name">Dexora</span>
+          <span class="brand-name">SchlemDex</span>
           <span class="brand-sub">National Pokédex</span>
         </span>
       </button>
@@ -148,7 +106,7 @@
       </nav>
 
       <div class="header-actions">
-        <button class="update-pill" id="btn-app-update" type="button" hidden title="A newer version of Dexora is available — tap to clear cache and reload" aria-label="Update available — clear cache and reload">
+        <button class="update-pill" id="btn-app-update" type="button" hidden title="A newer version of SchlemDex is available — tap to clear cache and reload" aria-label="Update available — clear cache and reload">
           <span class="update-pill-dot" aria-hidden="true"></span>
           <svg class="update-pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
           <span class="update-pill-label">Update</span>
@@ -485,7 +443,7 @@
           <div class="battle-log-strip" id="battle-log-strip" aria-label="Battle sequence timeline"></div>
 
           <div class="cinema-disclaimer">
-            <strong>How the battle simulation works:</strong> Dexora renders a real-time 3D WebGL battle directly in your browser using 3D Pokémon models, selectable arenas, camera controls, dynamic elemental effects, and synchronized HP bars—with an instant 2D mode toggle anytime.
+            <strong>How the battle simulation works:</strong> SchlemDex renders a real-time 3D WebGL battle directly in your browser using 3D Pokémon models, selectable arenas, camera controls, dynamic elemental effects, and synchronized HP bars—with an instant 2D mode toggle anytime.
           </div>
         </div>
         </div>
@@ -522,10 +480,11 @@
             <div class="cinema-card">
               <div class="cinema-head">
                 <div>
-                  <h2>Party Battle Simulation</h2>
-                  <p>Full sequential team battle featuring knockouts, switch-ins, and live Pokéball counters.</p>
+                  <h2>Party Battle Arena</h2>
+                  <p>Play interactively in classic GBA FireRed/LeafGreen style, or watch the 3D/2D simulation.</p>
                 </div>
                 <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <button class="btn btn-primary btn-sm" id="btn-pb-play-gba" type="button">▶ Play GBA Battle</button>
                   <div class="b3d-dim-switch" role="group" aria-label="Party battle visual mode">
                     <button class="b3d-dim-btn is-active" data-battle-dim="3d" type="button">3D</button>
                     <button class="b3d-dim-btn" data-battle-dim="2d" type="button">2D</button>
@@ -536,6 +495,7 @@
                   </button>
                 </div>
               </div>
+              <div id="pb-gba-host" hidden style="margin-bottom:14px;"></div>
 
               <div class="cinema-frame" id="cinema-frame-party">
                 <div class="battle-3d-host" id="pb-3d-host" aria-label="Interactive 3D party battle"></div>
@@ -677,7 +637,7 @@
   <!-- Footer -->
   <footer class="site-footer">
     <div class="container footer-inner">
-      <span><strong>Dexora</strong> — Complete National Pokédex covering all 1,025 species (Generations I–IX).</span>
+      <span><strong>SchlemDex</strong> — Complete National Pokédex covering all 1,025 species (Generations I–IX).</span>
       <span>Data &amp; artwork sourced from <a href="https://pokeapi.co/" target="_blank" rel="noopener noreferrer" style="color:var(--ink-secondary); text-decoration:underline;">PokéAPI</a>. TCG cards via <a href="https://tcgdex.dev/" target="_blank" rel="noopener noreferrer" style="color:var(--ink-secondary); text-decoration:underline;">TCGdex</a>. Pokémon is © Nintendo / Game Freak / Creatures Inc.</span>
     </div>
   </footer>
@@ -732,9 +692,10 @@
   <script src="js/party-battle.js?v=20261226-mega"></script>
   <script src="js/battle-3d.js?v=20261231-adventure"></script>
   <script src="js/trivia.js?v=20261227-extreme"></script>
+  <script src="js/gba-battle.js?v=20261231-gba"></script>
   <script src="js/adventure.js?v=20261231-adventure"></script>
-  <script src="js/adventure-ui.js?v=20261231-adventure"></script>
-  <script src="js/updater.js?v=20261227-updatebtn"></script>
-  <script src="js/app.js?v=20261231-adventure"></script>
+  <script src="js/adventure-ui.js?v=20261231-gba"></script>
+  <script src="js/updater.js?v=20261231-gba"></script>
+  <script src="js/app.js?v=20261231-gba"></script>
 </body>
 </html>
