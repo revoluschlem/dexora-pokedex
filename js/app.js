@@ -1336,10 +1336,6 @@
   // ==========================================================================
   // Profile Selection Gate (Link & Rylo)
   // ==========================================================================
-  function rematchBadgeHtml(text) {
-    return `<span class="rematch-badge"><span class="rb-dot" aria-hidden="true"></span>${escapeHtml(text)}</span>`;
-  }
-
   function advCrownHtml(size = 'md') {
     const svg = window.DEX_ADVENTURE_UI ? window.DEX_ADVENTURE_UI.CROWN_SVG : '★';
     return `<span class="adv-crown-badge is-${size}" title="Adventure Master — Beat all 100 stages!" aria-label="Adventure Master badge">${svg}</span>`;
@@ -1348,13 +1344,11 @@
   function renderProfileGate() {
     const wrap = $('#profile-cards');
     if (!wrap) return;
-    const rematch = profileMgr.getRematchStatus();
     wrap.innerHTML = PROFILE_ORDER.map(id => {
       const prof = PROFILES[id];
-      const isUpdated = !!rematch.updated[id];
       const advProg = advMgr ? advMgr.getProgress(id) : { highestCleared: 0, completed: false };
       return `
-        <button class="profile-card${isUpdated ? ' has-update' : ''}${advProg.completed ? ' is-adv-champion' : ''}" data-profile="${id}" type="button" style="--p-accent:${prof.accent}">
+        <button class="profile-card${advProg.completed ? ' is-adv-champion' : ''}" data-profile="${id}" type="button" style="--p-accent:${prof.accent}">
           <div class="profile-avatar-ring${advProg.completed ? ' is-champion' : ''}">
             <img src="${artworkUrl(prof.avatarId)}" alt="${escapeHtml(prof.avatarName)}" />
             ${advProg.completed ? advCrownHtml('lg') : ''}
@@ -1364,7 +1358,6 @@
           ${advProg.completed
             ? `<span class="adv-profile-pill is-done">${window.DEX_ADVENTURE_UI ? window.DEX_ADVENTURE_UI.CROWN_SVG : '★'} Adventure Master · 100/100</span>`
             : (advProg.highestCleared > 0 ? `<span class="adv-profile-pill">Adventure: ${advProg.highestCleared}/100</span>` : '')}
-          ${isUpdated ? rematchBadgeHtml('Party updated · Time for a rematch!') : ''}
         </button>`;
     }).join('');
   }
@@ -1383,18 +1376,14 @@
   function syncTrainerChrome() {
     const prof = profileMgr.getProfile();
     const party = profileMgr.getParty();
-    const rematch = profileMgr.getRematchStatus();
     const advDone = advMgr ? advMgr.isCompleted(prof.id) : false;
     const pill = $('#btn-switch-profile');
     if (pill) {
       pill.style.setProperty('--p-accent', prof.accent);
-      pill.classList.toggle('has-update', rematch.anyUpdated);
       pill.classList.toggle('is-adv-champion', advDone);
       pill.title = advDone
         ? `${prof.name} · Adventure Master (100/100) — tap to switch profile`
-        : rematch.anyUpdated
-          ? 'A party was updated since the last battle — time for a rematch!'
-          : 'Switch trainer profile';
+        : 'Switch trainer profile';
       $('#active-avatar-img').src = miniSpriteUrl(prof.avatarId);
       $('#active-avatar-img').alt = prof.avatarName;
       $('#active-trainer-name').textContent = prof.name;
@@ -1606,10 +1595,6 @@
       if (state.view === 'party') renderPartyView();
       if (state.view === 'battle' && state.battleMode === 'party' && reason !== 'battle') {
         renderPartyBattleView();
-      }
-      if (reason === 'battle') {
-        $$('.pb-team-card .rematch-badge').forEach(el => el.remove());
-        $$('.pb-trainer-btn .pb-btn-dot').forEach(el => el.remove());
       }
     });
 
@@ -1841,19 +1826,14 @@
         </div>`;
     }).join('');
 
-    const rematch = profileMgr.getRematchStatus();
-    const selfUpdated = !!rematch.updated[prof.id];
-    const anyOtherUpdated = others.some(o => rematch.updated[o.id]);
-
     const rivalsHtml = others.map(r => {
       const rCount = profileMgr.getParty(r.id).length;
-      const rUpdated = !!rematch.updated[r.id];
       const rAdvDone = advMgr ? advMgr.isCompleted(r.id) : false;
       const pips = Array.from({ length: MAX_PARTY }, (_, idx) =>
         `<span class="rival-pip${idx < rCount ? ' is-filled' : ''}" aria-hidden="true"></span>`
       ).join('');
       return `
-        <div class="rival-row${rUpdated ? ' has-update' : ''}" style="--p-accent:${r.accent}">
+        <div class="rival-row" style="--p-accent:${r.accent}">
           <div class="rival-row-left">
             <span class="trainer-avatar-wrap">
               <img class="rival-row-avatar" src="${artworkUrl(r.avatarId)}" alt="${escapeHtml(r.avatarName)}" />
@@ -1863,7 +1843,6 @@
               <div class="rival-row-name">
                 <span>${escapeHtml(r.name)}</span>
                 <span class="rival-row-count">${rCount}/${MAX_PARTY}</span>
-                ${rUpdated ? rematchBadgeHtml('Updated · Rematch!') : ''}
               </div>
               <div class="rival-hidden-row">
                 <span class="rival-pips" aria-label="${rCount} of ${MAX_PARTY} Pokémon ready">${pips}</span>
@@ -1873,7 +1852,7 @@
           </div>
           <div class="rival-row-actions">
             <button class="mini-action-btn" data-switch-to="${r.id}" type="button">Switch</button>
-            <button class="btn btn-primary btn-sm" data-battle-vs="${r.id}" type="button">${rUpdated ? 'Rematch' : 'Battle'}</button>
+            <button class="btn btn-primary btn-sm" data-battle-vs="${r.id}" type="button">Battle</button>
           </div>
         </div>`;
     }).join('');
@@ -1895,12 +1874,11 @@
                 <span>${escapeHtml(cloudStatus.message)}</span>
               </div>
               ${activeMegaFighter ? `<span class="party-mega-chip">✦ Mega: ${escapeHtml(activeMegaFighter.n)}</span>` : (hasAnyMegaOption ? `<span class="party-mega-hint">1 Mega slot available</span>` : '')}
-              ${selfUpdated ? rematchBadgeHtml('Updated since last battle — ready for a rematch!') : ''}
             </div>
           </div>
         </div>
         <div class="party-hero-actions">
-          <button class="btn btn-primary btn-sm" id="party-launch-battle" type="button">${selfUpdated || anyOtherUpdated ? '⚔ Party Battle Rematch' : '⚔ Party Battle'}</button>
+          <button class="btn btn-primary btn-sm" id="party-launch-battle" type="button">⚔ Party Battle</button>
           ${party.length ? `<button class="btn btn-ghost btn-sm" id="party-clear-btn" type="button">Clear Party</button>` : ''}
         </div>
       </div>
@@ -2168,7 +2146,7 @@
     }
   }
 
-  function renderPartyBattlePicker(pairRematch) {
+  function renderPartyBattlePicker() {
     const picker = $('#pb-picker');
     if (!picker) return;
     const renderSide = (side, selectedId, otherId, label) => {
@@ -2177,7 +2155,6 @@
         const count = profileMgr.getParty(id).length;
         const isSel = id === selectedId;
         const isDisabled = id === otherId;
-        const isUpd = (side === 'left' && isSel && pairRematch.aUpdated) || (side === 'right' && isSel && pairRematch.bUpdated);
         const pAdvDone = advMgr ? advMgr.isCompleted(id) : false;
         return `
           <button class="pb-trainer-btn${isSel ? ' is-selected' : ''}" data-pb-side="${side}" data-pb-id="${id}" type="button" style="--p-accent:${p.accent}"${isDisabled ? ' disabled' : ''}>
@@ -2189,7 +2166,6 @@
               <strong>${escapeHtml(p.name)}</strong>
               <span>${count}/${MAX_PARTY} Pokémon</span>
             </span>
-            ${isUpd ? '<span class="pb-btn-dot" title="Party updated — rematch ready!"></span>' : ''}
           </button>`;
       }).join('');
       return `
@@ -2236,9 +2212,8 @@
 
     const profA = PROFILES[state.pbLeftId];
     const profB = PROFILES[state.pbRightId];
-    const pairRematch = profileMgr.getPairRematchStatus(profA.id, profB.id);
 
-    renderPartyBattlePicker(pairRematch);
+    renderPartyBattlePicker();
 
     const applyMega = window.DEX_PARTY_BATTLE.applyMegaForm;
     const megaA = profileMgr.getMegaFormId(profA.id);
@@ -2282,7 +2257,7 @@
     const bstA = teamA.reduce((s, p) => s + getBST(p), 0);
     const bstB = teamB.reduce((s, p) => s + getBST(p), 0);
 
-    const renderTeamBox = (prof, teamArr, bst, isUpdated, showRoster) => {
+    const renderTeamBox = (prof, teamArr, bst, showRoster) => {
       const metaText = showRoster
         ? `${teamArr.length} Pokémon · ${bst.toLocaleString()} Total BST`
         : `${teamArr.length} Pokémon · Hidden until battle`;
@@ -2312,18 +2287,15 @@
               <h3>${escapeHtml(prof.name)}’s Party</h3>
               <div class="pb-meta">${escapeHtml(metaText)}</div>
             </div>
-            <div style="display:flex; flex-direction:column; align-items:flex-end; gap:5px;">
-              ${isUpdated ? rematchBadgeHtml('Updated — Rematch!') : ''}
-            </div>
           </div>
           <div class="pb-roster">${rosterHtml}</div>
         </div>`;
     };
 
     $('#party-versus-grid').innerHTML = `
-      ${renderTeamBox(profA, teamA, bstA, pairRematch.aUpdated, showA)}
+      ${renderTeamBox(profA, teamA, bstA, showA)}
       <div class="versus-center"><div class="vs-emblem" aria-hidden="true">VS</div></div>
-      ${renderTeamBox(profB, teamB, bstB, pairRematch.bUpdated, showB)}
+      ${renderTeamBox(profB, teamB, bstB, showB)}
     `;
 
     lastPartyBattle = { teamA, teamB, hideLeft: !showA, hideRight: !showB };
