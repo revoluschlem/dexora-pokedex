@@ -1231,64 +1231,59 @@
     });
   }
 
+  let gba1v1 = null;
+  function close1v1Gba() {
+    if (gba1v1) { try { gba1v1.destroy(); } catch {} gba1v1 = null; }
+    const host = $('#battle-1v1-gba-host');
+    if (host) { host.hidden = true; host.innerHTML = ''; }
+    const btn = $('#btn-start-1v1-gba');
+    if (btn) btn.textContent = '⚔ Start 1v1 Battle';
+  }
+
+  function launch1v1Gba() {
+    const a = BY_ID.get(state.battleLeftId) || BY_ID.get(6);
+    const b = BY_ID.get(state.battleRightId) || BY_ID.get(9);
+    const host = $('#battle-1v1-gba-host');
+    const btn = $('#btn-start-1v1-gba');
+    if (!host || !window.DEX_GBA_BATTLE) return;
+    close1v1Gba();
+    host.hidden = false;
+    if (btn) btn.textContent = '↻ Restart 1v1 Battle';
+    const prof = profileMgr.getProfile();
+    gba1v1 = new window.DEX_GBA_BATTLE.GBABattleView(host, {
+      bgId: 'stadium',
+      playerProfile: { name: prof ? prof.name : 'You' },
+      enemyProfile: { name: 'Rival' },
+      playerTeam: [a],
+      enemyTeam: [b],
+      hideEnemyBench: false,
+      onRun: close1v1Gba,
+      onFinish: (_summary, actionsEl) => {
+        const againBtn = document.createElement('button');
+        againBtn.className = 'gba-res-btn is-primary';
+        againBtn.type = 'button';
+        againBtn.textContent = 'REMATCH';
+        againBtn.addEventListener('click', launch1v1Gba);
+        actionsEl.appendChild(againBtn);
+
+        const doneBtn = document.createElement('button');
+        doneBtn.className = 'gba-res-btn';
+        doneBtn.type = 'button';
+        doneBtn.textContent = 'PICK NEW';
+        doneBtn.addEventListener('click', close1v1Gba);
+        actionsEl.appendChild(doneBtn);
+      }
+    });
+    host.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
   function initBattleControls() {
     bindCombo('left');
     bindCombo('right');
 
-    const oneVoneCallbacks = {
-      onTime: (t, dur) => {
-        $('#battle-scrubber').value = t.toFixed(2);
-        $('#battle-time').textContent = `${t.toFixed(1)}s`;
-        // Highlight current timeline log step
-        const events = renderer && renderer.prediction ? renderer.prediction.script.events : [];
-        $$('#battle-log-strip .log-step').forEach((el, idx) => {
-          const ev = events[idx];
-          if (!ev) return;
-          const active = idx < events.length
-            ? (t >= ev.start && t <= ev.end)
-            : false;
-          el.classList.toggle('is-now', active);
-        });
-      },
-      onState: (st) => {
-        const overlay = $('#cinema-overlay');
-        const playBtn = $('#btn-play-pause');
-        if (st === 'playing') {
-          overlay.classList.add('is-hidden');
-          playBtn.textContent = 'Pause';
-        } else if (st === 'paused') {
-          playBtn.textContent = 'Resume';
-        } else if (st === 'ended') {
-          playBtn.textContent = 'Replay';
-          overlay.classList.remove('is-hidden');
-          $('#btn-cinema-start').innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg> Watch Again`;
-        } else {
-          playBtn.textContent = 'Play';
-          overlay.classList.remove('is-hidden');
-          $('#btn-cinema-start').innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg> View Battle Simulation`;
-        }
-      },
-      onFallback: () => {
-        setBattleDim('2d', { silentFallback: true });
-      }
-    };
-
-    renderer2d = new window.BattleRenderer($('#battle-canvas'), oneVoneCallbacks);
-    if (window.DEX_BATTLE_3D && $('#battle-3d-host')) {
-      renderer3d = new window.DEX_BATTLE_3D.Battle3DRenderer($('#battle-3d-host'), {
-        mode: '1v1',
-        callbacks: oneVoneCallbacks
-      });
-    }
-    renderer = (battleDim === '3d' && renderer3d) ? renderer3d : renderer2d;
-    syncBattleDimDom();
-
-    $$('[data-battle-dim]').forEach(btn => {
-      btn.addEventListener('click', () => setBattleDim(btn.dataset.battleDim));
-    });
-
     $('#btn-swap-fighters').addEventListener('click', () => {
       [state.battleLeftId, state.battleRightId] = [state.battleRightId, state.battleLeftId];
+      close1v1Gba();
       updateBattleMatchup();
     });
 
@@ -1298,6 +1293,7 @@
       if (b.id === a.id) b = DATA[(a.id + 42) % DATA.length];
       state.battleLeftId = a.id;
       state.battleRightId = b.id;
+      close1v1Gba();
       updateBattleMatchup();
     });
 
@@ -1306,35 +1302,20 @@
         const [a, b] = btn.dataset.pair.split(',').map(Number);
         state.battleLeftId = a;
         state.battleRightId = b;
+        close1v1Gba();
         updateBattleMatchup();
       });
     });
 
-    $('#btn-cinema-start').addEventListener('click', () => renderer.play(true));
-    $('#btn-play-pause').addEventListener('click', () => {
-      if (renderer.playing) renderer.pause();
-      else renderer.play(renderer.time >= 9.95);
-    });
-    $('#btn-replay').addEventListener('click', () => renderer.play(true));
-
-    $('#battle-scrubber').addEventListener('input', (e) => {
-      if (renderer.playing) renderer.pause();
-      $('#cinema-overlay').classList.add('is-hidden');
-      renderer.seek(Number(e.target.value));
-    });
-
-    $('#btn-sfx-toggle').addEventListener('click', (e) => {
-      const on = !e.currentTarget.classList.contains('is-on');
-      e.currentTarget.classList.toggle('is-on', on);
-      renderer.setSfx(on);
-    });
+    const startBtn = $('#btn-start-1v1-gba');
+    if (startBtn) startBtn.addEventListener('click', launch1v1Gba);
   }
 
-  function renderFighterCard(side, p, isWinner) {
+  function renderFighterCard(side, p) {
     const slot = $(`#slot-${side}`);
     const tint = TYPE_COLORS[p.t[0]] || '#888';
     slot.style.setProperty('--f-tint', tint);
-    slot.classList.toggle('is-winner', isWinner);
+    slot.classList.remove('is-winner');
     $(`#input-${side}`).value = p.n;
 
     const reg = REGIONS[p.g] || { name: 'Unknown' };
@@ -1353,57 +1334,8 @@
   function updateBattleMatchup() {
     const a = BY_ID.get(state.battleLeftId) || BY_ID.get(6);
     const b = BY_ID.get(state.battleRightId) || BY_ID.get(9);
-    const pred = window.DEX_BATTLE.predictMatchup(a, b);
-
-    renderFighterCard('left', a, pred.winnerSide === 'left');
-    renderFighterCard('right', b, pred.winnerSide === 'right');
-
-    const cL = TYPE_COLORS[a.t[0]] || '#e05a2b';
-    const cR = TYPE_COLORS[b.t[0]] || '#2e86de';
-
-    $('#prediction-verdict').innerHTML = `<span>${escapeHtml(pred.winner.n)}</span> holds the edge`;
-    $('#prediction-confidence').textContent = `${pred.confidenceLabel} · ${pred.winProb}% Win Odds`;
-
-    $('#prob-label-left').innerHTML = `${escapeHtml(a.n)} <span class="pct" style="color:${cL}">${pred.probA}%</span>`;
-    $('#prob-label-right').innerHTML = `<span class="pct" style="color:${cR}">${pred.probB}%</span> ${escapeHtml(b.n)}`;
-
-    $('#prob-seg-left').style.width = `${pred.probA}%`;
-    $('#prob-seg-left').style.background = cL;
-    $('#prob-seg-right').style.width = `${pred.probB}%`;
-    $('#prob-seg-right').style.background = cR;
-
-    $('#reasons-list').innerHTML = pred.reasons.map(r => `
-      <li class="reason-item">
-        <span class="reason-icon" aria-hidden="true">${r.icon}</span>
-        <div>
-          <strong>${escapeHtml(r.title)}</strong>
-          <p>${escapeHtml(r.text)}</p>
-        </div>
-      </li>`).join('');
-
-    $('#compare-bars').innerHTML = STAT_SHORT.map((lbl, i) => {
-      const va = a.s[i], vb = b.s[i];
-      const max = Math.max(va, vb, 100);
-      return `
-        <div class="cmp-row">
-          <span class="cmp-val left${va > vb ? ' is-lead' : ''}">${va}</span>
-          <div class="cmp-track left"><div class="cmp-fill" style="width:${Math.round((va / max) * 100)}%; background:${cL}"></div></div>
-          <span class="cmp-label">${lbl}</span>
-          <div class="cmp-track right"><div class="cmp-fill" style="width:${Math.round((vb / max) * 100)}%; background:${cR}"></div></div>
-          <span class="cmp-val right${vb > va ? ' is-lead' : ''}">${vb}</span>
-        </div>`;
-    }).join('');
-
-    // Render battle script timeline steps
-    $('#battle-log-strip').innerHTML = pred.script.events.map(ev => `
-      <div class="log-step">
-        <span class="lt">${ev.start.toFixed(1)}s – ${ev.end.toFixed(1)}s</span>
-        <strong>${escapeHtml(ev.attackerName)} · ${escapeHtml(ev.moveName)}</strong>
-        <span style="color:var(--ink-muted);">${ev.effLabel ? escapeHtml(ev.effLabel) : `-${ev.damageNum} HP`}</span>
-      </div>`).join('');
-
-    lastPrediction = pred;
-    if (renderer) renderer.setMatchup(pred);
+    renderFighterCard('left', a);
+    renderFighterCard('right', b);
   }
 
   // ==========================================================================
@@ -2134,11 +2066,11 @@
     $('#btn-random-matchup').style.display = isParty ? 'none' : '';
 
     if (isParty) {
-      if (renderer && renderer.playing) renderer.pause();
+      close1v1Gba();
       ensurePartyBattleInit();
       renderPartyBattleView();
     } else {
-      if (partyRenderer && partyRenderer.playing) partyRenderer.pause();
+      closePbGba();
       updateBattleMatchup();
     }
   }
@@ -2190,105 +2122,36 @@
     }
   }
 
+  let pbGba = null;
+  function closePbGba() {
+    if (pbGba) { try { pbGba.destroy(); } catch {} pbGba = null; }
+    const host = $('#pb-gba-host');
+    if (host) { host.hidden = true; host.innerHTML = ''; }
+    const btn = $('#btn-pb-play-gba');
+    if (btn) btn.textContent = '⚔ Start Party Battle';
+  }
+
   function ensurePartyBattleInit() {
     if (partyBattleInited) return;
     partyBattleInited = true;
 
-    const partyCallbacks = {
-      onTime: (t, dur) => {
-        $('#pb-scrubber').value = t.toFixed(2);
-        $('#pb-time').textContent = `${t.toFixed(1)}s`;
-        const events = partyRenderer && partyRenderer.result ? partyRenderer.result.events : [];
-        $$('#pb-round-log .log-step').forEach((el, idx) => {
-          const ev = events[idx];
-          el.classList.toggle('is-now', !!ev && t >= ev.start && t <= ev.end);
-        });
-      },
-      onState: (st) => {
-        const overlay = $('#pb-overlay');
-        const playBtn = $('#btn-pb-play-pause');
-        if (st === 'playing') {
-          overlay.classList.add('is-hidden');
-          playBtn.textContent = 'Pause';
-        } else if (st === 'paused') {
-          playBtn.textContent = 'Resume';
-        } else if (st === 'ended') {
-          playBtn.textContent = 'Replay';
-          overlay.classList.remove('is-hidden');
-          $('#btn-pb-start').innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg> Watch Again`;
-          revealedBattles.set(pairRevealKey(state.pbLeftId, state.pbRightId), pairRevealSig(state.pbLeftId, state.pbRightId));
-          profileMgr.recordPartyBattle(state.pbLeftId, state.pbRightId);
-          if (partyRenderer2d) partyRenderer2d.revealAll();
-          if (partyRenderer3d) partyRenderer3d.revealAll();
-          if (lastPartyBattle) { lastPartyBattle.hideLeft = false; lastPartyBattle.hideRight = false; }
-          renderPartyBattleView({ preserveRenderer: true });
-        } else {
-          playBtn.textContent = 'Play';
-          overlay.classList.remove('is-hidden');
-          $('#btn-pb-start').innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg> View Battle Simulation`;
-        }
-      },
-      onFallback: () => {
-        setBattleDim('2d', { silentFallback: true });
-      }
-    };
-
-    partyRenderer2d = new window.DEX_PARTY_BATTLE.PartyBattleRenderer($('#party-battle-canvas'), partyCallbacks);
-    if (window.DEX_BATTLE_3D && $('#pb-3d-host')) {
-      partyRenderer3d = new window.DEX_BATTLE_3D.Battle3DRenderer($('#pb-3d-host'), {
-        mode: 'party',
-        callbacks: partyCallbacks
-      });
-    }
-    partyRenderer = (battleDim === '3d' && partyRenderer3d) ? partyRenderer3d : partyRenderer2d;
-    syncBattleDimDom();
-
-    $('#btn-pb-start').addEventListener('click', () => partyRenderer.play(true));
-    $('#btn-pb-play-pause').addEventListener('click', () => {
-      if (partyRenderer.playing) partyRenderer.pause();
-      else partyRenderer.play(partyRenderer.time >= partyRenderer.DURATION - 0.1);
-    });
-    $('#btn-pb-replay').addEventListener('click', () => partyRenderer.play(true));
-    $('#pb-scrubber').addEventListener('input', (e) => {
-      if (partyRenderer.playing) partyRenderer.pause();
-      $('#pb-overlay').classList.add('is-hidden');
-      partyRenderer.seek(Number(e.target.value));
-    });
-    $('#btn-pb-sfx').addEventListener('click', (e) => {
-      const on = !e.currentTarget.classList.contains('is-on');
-      e.currentTarget.classList.toggle('is-on', on);
-      partyRenderer.setSfx(on);
-    });
-
-    let pbGba = null;
     const gbaBtn = $('#btn-pb-play-gba');
     const gbaHost = $('#pb-gba-host');
-    const frameParty = $('#cinema-frame-party');
-    const closePbGba = () => {
-      if (pbGba) { try { pbGba.destroy(); } catch {} pbGba = null; }
-      if (gbaHost) { gbaHost.hidden = true; gbaHost.innerHTML = ''; }
-      if (frameParty) frameParty.hidden = false;
-      if (gbaBtn) gbaBtn.textContent = '▶ Play GBA Battle';
-    };
     if (gbaBtn && gbaHost) {
       gbaBtn.addEventListener('click', () => {
-        if (pbGba) { closePbGba(); return; }
         if (!window.DEX_GBA_BATTLE || !lastPartyBattle) return;
-        if (partyRenderer && partyRenderer.playing) partyRenderer.pause();
+        closePbGba();
         const profA = PROFILES[state.pbLeftId];
         const profB = PROFILES[state.pbRightId];
-        const res = lastPartyBattle.res;
-        if (frameParty) frameParty.hidden = true;
         gbaHost.hidden = false;
-        gbaBtn.textContent = '✕ Close GBA Battle';
+        gbaBtn.textContent = '↻ Restart Party Battle';
         pbGba = new window.DEX_GBA_BATTLE.GBABattleView(gbaHost, {
           bgId: 'stadium',
           playerProfile: profA,
           enemyProfile: profB,
-          playerTeam: res.teamA,
-          enemyTeam: res.teamB,
+          playerTeam: lastPartyBattle.teamA,
+          enemyTeam: lastPartyBattle.teamB,
           hideEnemyBench: lastPartyBattle.hideRight,
-          sfx: $('#btn-pb-sfx').classList.contains('is-on'),
           onRun: closePbGba,
           onFinish: (_summary, actionsEl) => {
             revealedBattles.set(pairRevealKey(state.pbLeftId, state.pbRightId), pairRevealSig(state.pbLeftId, state.pbRightId));
@@ -2297,10 +2160,10 @@
             const doneBtn = document.createElement('button');
             doneBtn.className = 'gba-res-btn is-primary';
             doneBtn.type = 'button';
-            doneBtn.textContent = 'BACK TO ARENA';
+            doneBtn.textContent = 'DONE';
             doneBtn.addEventListener('click', () => {
               closePbGba();
-              renderPartyBattleView({ preserveRenderer: true });
+              renderPartyBattleView();
             });
             actionsEl.appendChild(doneBtn);
           }
@@ -2342,14 +2205,14 @@
     };
 
     picker.innerHTML = `
-      ${renderSide('left', state.pbLeftId, state.pbRightId, 'Challenger A')}
+      ${renderSide('left', state.pbLeftId, state.pbRightId, 'Your Party')}
       <div class="versus-center">
         <div class="vs-emblem" aria-hidden="true">VS</div>
         <button class="icon-btn" id="btn-pb-swap" type="button" title="Swap challengers" aria-label="Swap Party Battle challengers">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
         </button>
       </div>
-      ${renderSide('right', state.pbRightId, state.pbLeftId, 'Challenger B')}
+      ${renderSide('right', state.pbRightId, state.pbLeftId, 'Opponent')}
     `;
 
     picker.querySelectorAll('.pb-trainer-btn').forEach(btn => {
@@ -2358,17 +2221,19 @@
         const id = btn.dataset.pbId;
         if (side === 'left') state.pbLeftId = id;
         else state.pbRightId = id;
+        closePbGba();
         renderPartyBattleView();
       });
     });
 
     $('#btn-pb-swap').addEventListener('click', () => {
       [state.pbLeftId, state.pbRightId] = [state.pbRightId, state.pbLeftId];
+      closePbGba();
       renderPartyBattleView();
     });
   }
 
-  function renderPartyBattleView(opts = {}) {
+  function renderPartyBattleView() {
     if (!PROFILE_ORDER.includes(state.pbLeftId)) state.pbLeftId = PROFILE_ORDER[0] || 'link';
     if (!PROFILE_ORDER.includes(state.pbRightId) || state.pbRightId === state.pbLeftId) {
       state.pbRightId = PROFILE_ORDER.find(id => id !== state.pbLeftId) || 'rylo';
@@ -2389,6 +2254,7 @@
     const arenaEl = $('#party-battle-arena');
 
     if (!teamA.length || !teamB.length) {
+      closePbGba();
       arenaEl.hidden = true;
       const missing = !teamA.length && !teamB.length
         ? `Both ${profA.name} and ${profB.name} need at least 1 Pokémon`
@@ -2414,34 +2280,29 @@
     emptyEl.innerHTML = '';
     arenaEl.hidden = false;
 
-    const noteEl = $('#pb-overlay-note');
-    if (noteEl) noteEl.textContent = `${profA.name}’s Party vs ${profB.name}’s Party`;
-
-    const res = window.DEX_PARTY_BATTLE.simulatePartyBattle(teamA, teamB, profA, profB);
     const activeId = profileMgr.activeId;
     const isRevealed = isPairRevealed(profA.id, profB.id);
     const showA = isRevealed || profA.id === activeId;
     const showB = isRevealed || profB.id === activeId;
+    const bstA = teamA.reduce((s, p) => s + getBST(p), 0);
+    const bstB = teamB.reduce((s, p) => s + getBST(p), 0);
 
-    const renderTeamBox = (prof, teamState, bst, isWinner, isUpdated, showRoster) => {
+    const renderTeamBox = (prof, teamArr, bst, isUpdated, showRoster) => {
       const metaText = showRoster
-        ? (isRevealed ? `${teamState.length} Pokémon · ${bst.toLocaleString()} Total BST` : `${teamState.length} Pokémon · Ready for battle`)
-        : `${teamState.length} Pokémon · Hidden until battle`;
+        ? `${teamArr.length} Pokémon · ${bst.toLocaleString()} Total BST`
+        : `${teamArr.length} Pokémon · Hidden until battle`;
 
       const rosterHtml = showRoster
-        ? teamState.map(u => {
-            const imgSrc = u.p.isMega ? artworkUrl(u.p.artId) : miniSpriteUrl(u.p.id);
-            const statusText = isRevealed
-              ? `${u.fainted ? 'Fainted' : `${Math.round(u.hp)}% HP`}${u.kos ? ` · ${u.kos} KO` : ''}`
-              : (u.p.isMega ? '✦ Mega Ready' : 'Ready');
+        ? teamArr.map(p => {
+            const imgSrc = p.isMega ? artworkUrl(p.artId) : miniSpriteUrl(p.id);
             return `
-              <div class="pb-mon${isRevealed && u.fainted ? ' is-fainted' : ''}${u.p.isMega ? ' is-mega' : ''}">
-                <img src="${imgSrc}" alt="${escapeHtml(u.p.n)}" />
-                <strong>${escapeHtml(u.p.n)}</strong>
-                <span>${escapeHtml(statusText)}</span>
+              <div class="pb-mon${p.isMega ? ' is-mega' : ''}">
+                <img src="${imgSrc}" alt="${escapeHtml(p.n)}" />
+                <strong>${escapeHtml(p.n)}</strong>
+                <span>${p.isMega ? '✦ Mega Ready' : `BST ${getBST(p)}`}</span>
               </div>`;
           }).join('')
-        : teamState.map((_, idx) => `
+        : teamArr.map((_, idx) => `
             <div class="pb-mon is-hidden">
               <div class="pb-mystery-orb" aria-hidden="true">?</div>
               <strong>Slot ${idx + 1}</strong>
@@ -2449,7 +2310,7 @@
             </div>`).join('');
 
       return `
-        <div class="pb-team-card${isRevealed && isWinner ? ' is-winner' : ''}" style="--p-accent:${prof.accent}">
+        <div class="pb-team-card" style="--p-accent:${prof.accent}">
           <div class="pb-team-head">
             <img src="${artworkUrl(prof.avatarId)}" alt="${escapeHtml(prof.avatarName)}" />
             <div style="flex:1; min-width:0;">
@@ -2457,7 +2318,6 @@
               <div class="pb-meta">${escapeHtml(metaText)}</div>
             </div>
             <div style="display:flex; flex-direction:column; align-items:flex-end; gap:5px;">
-              ${isRevealed && isWinner ? `<span class="winner-ribbon" style="display:inline-flex;">Winner</span>` : ''}
               ${isUpdated ? rematchBadgeHtml('Updated — Rematch!') : ''}
             </div>
           </div>
@@ -2466,61 +2326,12 @@
     };
 
     $('#party-versus-grid').innerHTML = `
-      ${renderTeamBox(profA, res.teamA, res.bstA, res.winnerSide === 'left', pairRematch.aUpdated, showA)}
+      ${renderTeamBox(profA, teamA, bstA, pairRematch.aUpdated, showA)}
       <div class="versus-center"><div class="vs-emblem" aria-hidden="true">VS</div></div>
-      ${renderTeamBox(profB, res.teamB, res.bstB, res.winnerSide === 'right', pairRematch.bUpdated, showB)}
+      ${renderTeamBox(profB, teamB, bstB, pairRematch.bUpdated, showB)}
     `;
 
-    if (isRevealed) {
-      $('#pb-verdict').innerHTML = `<span>${escapeHtml(res.winnerProfile.name)}</span> wins the party battle!`;
-      $('#pb-confidence').textContent = `${res.winnerAlive}/${res.winnerTotal} Surviving · ${res.winnerSide === 'left' ? res.probA : res.probB}% Win Odds`;
-
-      $('#pb-prob-left').innerHTML = `${escapeHtml(profA.name)} <span class="pct" style="color:${profA.accent}">${res.probA}%</span>`;
-      $('#pb-prob-right').innerHTML = `<span class="pct" style="color:${profB.accent}">${res.probB}%</span> ${escapeHtml(profB.name)}`;
-      $('#pb-seg-left').style.width = `${res.probA}%`;
-      $('#pb-seg-left').style.background = profA.accent;
-      $('#pb-seg-right').style.width = `${res.probB}%`;
-      $('#pb-seg-right').style.background = profB.accent;
-
-      $('#pb-reasons-list').innerHTML = res.reasons.map(r => `
-        <li class="reason-item">
-          <span class="reason-icon" aria-hidden="true">${r.icon}</span>
-          <div>
-            <strong>${escapeHtml(r.title)}</strong>
-            <p>${escapeHtml(r.text)}</p>
-          </div>
-        </li>`).join('');
-
-      $('#pb-round-log').innerHTML = res.events.map(ev => `
-        <div class="log-step">
-          <span class="lt">${ev.start.toFixed(1)}s – ${ev.end.toFixed(1)}s</span>
-          <strong>${escapeHtml(ev.atkOwner)}’s ${escapeHtml(ev.atkName)} · ${escapeHtml(ev.moveName)}</strong>
-          <span style="color:var(--ink-muted);">${ev.isKO ? `K.O. ${escapeHtml(ev.defName)}` : `-${ev.damageNum} HP`}</span>
-        </div>`).join('');
-    } else {
-      $('#pb-verdict').textContent = 'Lineups & Results Hidden';
-      $('#pb-confidence').textContent = 'Ready to Battle';
-      $('#pb-prob-left').innerHTML = `${escapeHtml(profA.name)} <span class="pct" style="color:var(--ink-muted)">??%</span>`;
-      $('#pb-prob-right').innerHTML = `<span class="pct" style="color:var(--ink-muted)">??%</span> ${escapeHtml(profB.name)}`;
-      $('#pb-seg-left').style.width = '50%';
-      $('#pb-seg-left').style.background = profA.accent;
-      $('#pb-seg-right').style.width = '50%';
-      $('#pb-seg-right').style.background = profB.accent;
-      $('#pb-reasons-list').innerHTML = `
-        <li class="reason-item pb-hidden-banner">
-          <span class="reason-icon" aria-hidden="true">🔒</span>
-          <div>
-            <strong>No Peeking Before Battle!</strong>
-            <p>Opposing Pokémon, Mega Evolutions, win odds, and the breakdown unlock automatically once you watch the battle simulation below.</p>
-          </div>
-        </li>`;
-      $('#pb-round-log').innerHTML = `<div class="pb-log-locked">Play-by-play log unlocks once the battle simulation finishes.</div>`;
-    }
-
-    lastPartyBattle = { res, hideLeft: !showA, hideRight: !showB };
-    if (partyRenderer && !opts.preserveRenderer) {
-      partyRenderer.setBattle(res, { hideLeft: !showA, hideRight: !showB });
-    }
+    lastPartyBattle = { teamA, teamB, hideLeft: !showA, hideRight: !showB };
   }
 
   function initBattleModeTabs() {
@@ -2625,29 +2436,34 @@
     const scores = triviaScores.getAll();
     const cloudReady = !!(cloudSync && cloudSync.triviaSyncSupported === true);
 
+    const medalFor = (i) => i === 0 ? '🥇' : i === 1 ? '🥈' : '🥉';
     const cardsHtml = MODES.map(modeId => {
       const meta = MODE_META[modeId];
-      const hs = scores[modeId];
-      const isOwner = hs && hs.profileId === active.id;
-      const hsHtml = hs
-        ? `
-          <div class="trivia-hs-pill${isOwner ? ' is-mine' : ''}" style="--hs-accent:${triviaProfileAccent(hs)}">
-            <img class="trivia-hs-avatar" src="${triviaProfileAvatar(hs)}" alt="" />
-            <div class="trivia-hs-info">
-              <span class="trivia-hs-label">${isOwner ? 'Your High Score' : 'High Score'}</span>
-              <strong class="trivia-hs-holder">${escapeHtml(hs.name)}</strong>
-            </div>
-            <span class="trivia-hs-score">${hs.score}/${QUESTIONS_PER_ROUND}</span>
-          </div>`
-        : `
-          <div class="trivia-hs-pill is-empty">
-            <span class="trivia-hs-empty-icon" aria-hidden="true">🏆</span>
-            <div class="trivia-hs-info">
-              <span class="trivia-hs-label">High Score</span>
-              <strong class="trivia-hs-holder">No record yet</strong>
-            </div>
-            <span class="trivia-hs-score">—/${QUESTIONS_PER_ROUND}</span>
-          </div>`;
+      const topList = triviaScores.getModeTop ? triviaScores.getModeTop(modeId) : (scores[modeId] ? [scores[modeId]] : []);
+      const rowsHtml = [0, 1, 2].map(i => {
+        const entry = topList[i];
+        if (!entry) {
+          return `
+            <li class="trivia-top3-row is-empty">
+              <span class="trivia-rank-medal">${medalFor(i)}</span>
+              <span class="trivia-top3-name">—</span>
+              <span class="trivia-top3-score">—/${QUESTIONS_PER_ROUND}</span>
+            </li>`;
+        }
+        const isMine = entry.profileId === active.id;
+        return `
+          <li class="trivia-top3-row${isMine ? ' is-mine' : ''}${i === 0 ? ' is-first' : ''}" style="--hs-accent:${triviaProfileAccent(entry)}">
+            <span class="trivia-rank-medal">${medalFor(i)}</span>
+            <img class="trivia-top3-avatar" src="${triviaProfileAvatar(entry)}" alt="" />
+            <span class="trivia-top3-name">${escapeHtml(entry.name)}</span>
+            <span class="trivia-top3-score">${entry.score}/${QUESTIONS_PER_ROUND}</span>
+          </li>`;
+      }).join('');
+      const hsHtml = `
+        <div class="trivia-top3-box">
+          <div class="trivia-top3-head">Top 3 High Scores</div>
+          <ol class="trivia-top3-list">${rowsHtml}</ol>
+        </div>`;
 
       const stars = modeId === 'easy' ? '★☆☆☆' : modeId === 'medium' ? '★★☆☆' : modeId === 'hard' ? '★★★☆' : '★★★★';
       return `
@@ -2926,6 +2742,12 @@
         ? `You matched your record of ${res.prev.score}/${total}. Just 1 more to set a new high score!`
         : `You matched ${res.prev.name} at ${res.prev.score}/${total} — try again to take the lead!`;
       bannerAvatars = `<img class="trivia-outcome-avatar" src="${triviaProfileAvatar(res.prev)}" alt="${escapeHtml(res.prev.name)}" />`;
+    } else if (res.outcome === 'top3') {
+      bannerClass = 'is-win';
+      bannerIcon = res.rank === 2 ? '🥈' : '🥉';
+      bannerTitle = `You made the ${meta.label} Top 3 (#${res.rank})!`;
+      bannerSub = `Scored ${t.score}/${total} — #1 to beat is ${res.prev.score}/${total} by ${res.prev.name}.`;
+      bannerAvatars = `<img class="trivia-outcome-avatar is-winner" src="${miniSpriteUrl(active.avatarId)}" alt="${escapeHtml(active.name)}" />`;
     } else if (res.prev) {
       bannerClass = 'is-below';
       bannerIcon = '🎯';
@@ -2938,20 +2760,32 @@
       bannerAvatars = `<img class="trivia-outcome-avatar" src="${triviaProfileAvatar(res.prev)}" alt="${escapeHtml(res.prev.name)}" />`;
     }
 
+    const medalFor = (i) => i === 0 ? '🥇' : i === 1 ? '🥈' : '🥉';
     const scoreboardHtml = MODES.map(modeId => {
       const m = MODE_META[modeId];
-      const hs = scores[modeId];
+      const topList = triviaScores.getModeTop ? triviaScores.getModeTop(modeId) : (scores[modeId] ? [scores[modeId]] : []);
+      const rows = [0, 1, 2].map(i => {
+        const hs = topList[i];
+        if (!hs) {
+          return `
+            <li class="trivia-top3-row is-empty">
+              <span class="trivia-rank-medal">${medalFor(i)}</span>
+              <span class="trivia-top3-name">—</span>
+              <span class="trivia-top3-score">—/${QUESTIONS_PER_ROUND}</span>
+            </li>`;
+        }
+        return `
+          <li class="trivia-top3-row${i === 0 ? ' is-first' : ''}" style="--hs-accent:${triviaProfileAccent(hs)}">
+            <span class="trivia-rank-medal">${medalFor(i)}</span>
+            <img class="trivia-top3-avatar" src="${triviaProfileAvatar(hs)}" alt="" />
+            <span class="trivia-top3-name">${escapeHtml(hs.name)}</span>
+            <span class="trivia-top3-score">${hs.score}/${QUESTIONS_PER_ROUND}</span>
+          </li>`;
+      }).join('');
       return `
         <div class="trivia-sb-cell${modeId === t.mode ? ' is-current' : ''}" style="--mode-accent:${m.accent}">
           <span class="trivia-sb-mode">${escapeHtml(m.label)}</span>
-          ${hs ? `
-            <div class="trivia-sb-holder">
-              <img src="${triviaProfileAvatar(hs)}" alt="" />
-              <span>${escapeHtml(hs.name)}</span>
-            </div>
-            <strong class="trivia-sb-score">${hs.score}/${QUESTIONS_PER_ROUND}</strong>` : `
-            <div class="trivia-sb-holder"><span style="color:var(--ink-muted)">Unclaimed</span></div>
-            <strong class="trivia-sb-score" style="color:var(--ink-muted)">—/${QUESTIONS_PER_ROUND}</strong>`}
+          <ol class="trivia-top3-list is-compact">${rows}</ol>
         </div>`;
     }).join('');
 

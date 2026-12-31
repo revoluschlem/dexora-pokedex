@@ -154,41 +154,60 @@
       return this.initPromise;
     }
 
-    async saveTriviaScores(scores) {
+    async saveTriviaScores(scores, topScores = null) {
       if (!this.configured || this.triviaSyncSupported === false) return false;
       if (!this.ready) await this.init();
       if (!this.ready || !this.db || !this.fs || this.triviaSyncSupported === false) return false;
       const ref = this.fs.doc(this.db, 'trivia', 'highscores');
-      const buildPayload = (modes) => {
+      const mapEntry = (e) => e ? {
+        score: Number(e.score),
+        profileId: String(e.profileId),
+        name: String(e.name),
+        avatarId: Number(e.avatarId) || 25,
+        at: Number(e.at) || Date.now()
+      } : null;
+      const buildPayload = (modes, includeTop) => {
         const payload = { updatedAt: this.fs.serverTimestamp() };
         for (const m of modes) {
-          payload[m] = scores && scores[m] ? {
-            score: Number(scores[m].score),
-            profileId: String(scores[m].profileId),
-            name: String(scores[m].name),
-            avatarId: Number(scores[m].avatarId) || 25,
-            at: Number(scores[m].at) || Date.now()
-          } : null;
+          const topArr = topScores && Array.isArray(topScores[m])
+            ? topScores[m].slice(0, 3).map(mapEntry).filter(Boolean)
+            : (scores && scores[m] ? [mapEntry(scores[m])] : []);
+          payload[m] = topArr[0] || (scores && scores[m] ? mapEntry(scores[m]) : null);
+          if (includeTop) payload[`${m}Top`] = topArr;
         }
         return payload;
       };
       try {
+        if (this.topTriviaSyncSupported !== false) {
+          try {
+            await this.fs.setDoc(ref, buildPayload(['easy', 'medium', 'hard', 'extreme'], true));
+            this.triviaSyncSupported = true;
+            this.extremeTriviaSyncSupported = true;
+            this.topTriviaSyncSupported = true;
+            return true;
+          } catch (topErr) {
+            if (topErr && topErr.code === 'permission-denied') {
+              this.topTriviaSyncSupported = false;
+            } else {
+              throw topErr;
+            }
+          }
+        }
         if (this.extremeTriviaSyncSupported !== false) {
           try {
-            await this.fs.setDoc(ref, buildPayload(['easy', 'medium', 'hard', 'extreme']));
+            await this.fs.setDoc(ref, buildPayload(['easy', 'medium', 'hard', 'extreme'], false));
             this.triviaSyncSupported = true;
             this.extremeTriviaSyncSupported = true;
             return true;
           } catch (extErr) {
             if (extErr && extErr.code === 'permission-denied') {
-              // Older published Firestore rules may only allow easy/medium/hard — fall back silently
               this.extremeTriviaSyncSupported = false;
             } else {
               throw extErr;
             }
           }
         }
-        await this.fs.setDoc(ref, buildPayload(['easy', 'medium', 'hard']));
+        await this.fs.setDoc(ref, buildPayload(['easy', 'medium', 'hard'], false));
         this.triviaSyncSupported = true;
         return true;
       } catch (err) {

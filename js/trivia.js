@@ -886,10 +886,12 @@
   }
 
   // ------------------------------------------------------------------
-  // High Score Storage (localStorage + optional Firestore sync)
+  // Top 3 High Score Storage (localStorage + optional Firestore sync)
   // ------------------------------------------------------------------
+  const MAX_TOP = 3;
+
   function emptyScores() {
-    return { easy: null, medium: null, hard: null, extreme: null };
+    return { easy: [], medium: [], hard: [], extreme: [] };
   }
 
   function sanitizeScoreEntry(e) {
@@ -906,6 +908,22 @@
     };
   }
 
+  function sortAndTrimTop(list) {
+    const seen = new Set();
+    const cleaned = [];
+    for (const raw of (Array.isArray(list) ? list : [list])) {
+      const e = sanitizeScoreEntry(raw);
+      if (!e) continue;
+      // Deduplicate identical synced entries
+      const key = `${e.profileId}|${e.score}|${Math.floor(e.at / 1000)}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      cleaned.push(e);
+    }
+    cleaned.sort((a, b) => b.score - a.score || a.at - b.at);
+    return cleaned.slice(0, MAX_TOP);
+  }
+
   function loadScores() {
     const out = emptyScores();
     try {
@@ -913,7 +931,13 @@
       if (!raw) return out;
       const parsed = JSON.parse(raw);
       for (const m of MODES) {
-        out[m] = sanitizeScoreEntry(parsed && parsed[m]);
+        const topVal = parsed && parsed[`${m}Top`];
+        const legacyVal = parsed && parsed[m];
+        const combined = [];
+        if (Array.isArray(topVal)) combined.push(...topVal);
+        if (Array.isArray(legacyVal)) combined.push(...legacyVal);
+        else if (legacyVal && typeof legacyVal === 'object') combined.push(legacyVal);
+        out[m] = sortAndTrimTop(combined);
       }
     } catch {}
     return out;
@@ -921,13 +945,19 @@
 
   function saveScores(scores) {
     try {
-      localStorage.setItem(SCORES_KEY, JSON.stringify(scores));
+      const payload = {};
+      for (const m of MODES) {
+        const arr = sortAndTrimTop(scores[m]);
+        payload[m] = arr[0] || null; // Legacy #1 compatibility
+        payload[`${m}Top`] = arr;
+      }
+      localStorage.setItem(SCORES_KEY, JSON.stringify(payload));
     } catch {}
   }
 
   class TriviaScoreManager {
     constructor() {
-      this.scores = loadScores();
+      this.scores = loadScores(); // { easy: [...], medium: [...], hard: [...], extreme: [...] }
       this.cloudSync = null;
       this.listeners = new Set();
     }
@@ -947,28 +977,45 @@
       }
     }
 
+    // Returns #1 entry per mode (backward compatible)
     getAll() {
       return {
-        easy: this.scores.easy ? { ...this.scores.easy } : null,
-        medium: this.scores.medium ? { ...this.scores.medium } : null,
-        hard: this.scores.hard ? { ...this.scores.hard } : null,
-        extreme: this.scores.extreme ? { ...this.scores.extreme } : null
+        easy: this.scores.easy[0] ? { ...this.scores.easy[0] } : null,
+        medium: this.scores.medium[0] ? { ...this.scores.medium[0] } : null,
+        hard: this.scores.hard[0] ? { ...this.scores.hard[0] } : null,
+        extreme: this.scores.extreme[0] ? { ...this.scores.extreme[0] } : null
       };
     }
 
+    // Returns Top 3 array per mode
+    getAllTop() {
+      const out = {};
+      for (const m of MODES) {
+        out[m] = (this.scores[m] || []).map(e => ({ ...e }));
+      }
+      return out;
+    }
+
     getModeScore(mode) {
-      return this.scores[mode] ? { ...this.scores[mode] } : null;
+      return this.scores[mode] && this.scores[mode][0] ? { ...this.scores[mode][0] } : null;
+    }
+
+    getModeTop(mode) {
+      return (this.scores[mode] || []).map(e => ({ ...e }));
     }
 
     mergeRemote(remote) {
       if (!remote || typeof remote !== 'object') return false;
       let changed = false;
       for (const m of MODES) {
-        const inc = sanitizeScoreEntry(remote[m]);
-        if (!inc) continue;
-        const cur = this.scores[m];
-        if (!cur || inc.score > cur.score || (inc.score === cur.score && inc.at < cur.at)) {
-          this.scores[m] = inc;
+        const cur = this.scores[m] || [];
+        const candidates = [...cur];
+        if (Array.isArray(remote[`${m}Top`])) candidates.push(...remote[`${m}Top`]);
+        if (Array.isArray(remote[m])) candidates.push(...remote[m]);
+        else if (remote[m] && typeof remote[m] === 'object') candidates.push(remote[m]);
+        const merged = sortAndTrimTop(candidates);
+        if (JSON.stringify(merged) !== JSON.stringify(cur)) {
+          this.scores[m] = merged;
           changed = true;
         }
       }
@@ -981,9 +1028,10 @@
 
     recordResult(mode, score, profile) {
       if (!MODES.includes(mode) || !profile) {
-        return { outcome: 'none', prev: null, current: null };
+        return { outcome: 'none', rank: 0, prev: null, current: null, top: [] };
       }
-      const prev = this.getModeScore(mode);
+      const prevTop = this.getModeTop(mode);
+      const prevBest = prevTop[0] || null;
       const entry = {
         score: Math.max(0, Math.min(QUESTIONS_PER_ROUND, Number(score) || 0)),
         profileId: profile.id,
@@ -992,32 +1040,33 @@
         at: Date.now()
       };
 
-      if (!prev) {
-        this.scores[mode] = entry;
+      const merged = sortAndTrimTop([...prevTop, entry]);
+      const rank = merged.findIndex(e => e.profileId === entry.profileId && e.score === entry.score && Math.abs(e.at - entry.at) <= 1000) + 1;
+      const madeTop3 = rank >= 1 && rank <= MAX_TOP;
+
+      if (madeTop3) {
+        this.scores[mode] = merged;
         saveScores(this.scores);
         if (this.cloudSync && this.cloudSync.saveTriviaScores) {
-          this.cloudSync.saveTriviaScores(this.getAll());
+          this.cloudSync.saveTriviaScores(this.getAll(), this.getAllTop());
         }
         this.emit();
-        return { outcome: 'first', prev: null, current: entry };
       }
 
-      if (entry.score > prev.score) {
-        const beatOther = prev.profileId !== profile.id;
-        this.scores[mode] = entry;
-        saveScores(this.scores);
-        if (this.cloudSync && this.cloudSync.saveTriviaScores) {
-          this.cloudSync.saveTriviaScores(this.getAll());
-        }
-        this.emit();
-        return { outcome: beatOther ? 'beat_other' : 'beat_self', prev, current: entry };
+      if (!prevBest) {
+        return { outcome: 'first', rank: 1, prev: null, current: entry, top: merged };
       }
-
-      if (entry.score === prev.score) {
-        return { outcome: 'tied', prev, current: prev };
+      if (rank === 1 && entry.score > prevBest.score) {
+        const beatOther = prevBest.profileId !== profile.id;
+        return { outcome: beatOther ? 'beat_other' : 'beat_self', rank: 1, prev: prevBest, current: entry, top: merged };
       }
-
-      return { outcome: 'below', prev, current: prev };
+      if (entry.score === prevBest.score) {
+        return { outcome: 'tied', rank: Math.max(1, rank), prev: prevBest, current: entry, top: merged };
+      }
+      if (madeTop3) {
+        return { outcome: 'top3', rank, prev: prevBest, current: entry, top: merged };
+      }
+      return { outcome: 'below', rank: 0, prev: prevBest, current: prevBest, top: prevTop };
     }
   }
 
@@ -1025,6 +1074,7 @@
     MODES,
     MODE_META,
     QUESTIONS_PER_ROUND,
+    MAX_TOP,
     generateQuiz,
     TriviaScoreManager
   };

@@ -1078,17 +1078,41 @@
 
     _showMoves() {
       const pf = this.playerTeam[this.pIdx];
+      const ef = this.enemyTeam[this.eIdx];
       this.screenState = 'moves';
       this.moveIdx = Math.min(this.moveIdx, pf.moves.length - 1);
       this.el.msgBox.hidden = true;
       this.el.cmdBox.hidden = true;
       this.el.partyScreen.hidden = true;
       this.el.movesWrap.hidden = false;
-      this.el.movesGrid.innerHTML = pf.moves.map((m, i) => `
-        <button class="gba-move-btn${m.curPp <= 0 ? ' is-empty' : ''}${i === this.moveIdx ? ' is-active' : ''}" type="button" data-mv="${i}">
-          <span class="gba-mv-name">${escapeHtml(m.name)}</span>
-          <span class="gba-mv-sub">${m.cat === 'phys' ? 'PHY' : 'SPC'} · PWR ${m.power}</span>
-        </button>`).join('');
+      this.el.movesGrid.innerHTML = pf.moves.map((m, i) => {
+        const mult = ef ? getTypeMultiplier(m.type, ef.types) : 1;
+        const isQuad = mult >= 4;
+        const isSuper = mult >= 2;
+        const isWeak = mult > 0 && mult <= 0.5;
+        const isImmune = mult === 0;
+        const effTag = isQuad
+          ? `<span class="gba-eff-tag is-quad">4×</span>`
+          : isSuper
+            ? `<span class="gba-eff-tag is-super">2×</span>`
+            : isImmune
+              ? `<span class="gba-eff-tag is-none">0×</span>`
+              : isWeak
+                ? `<span class="gba-eff-tag is-not">½×</span>`
+                : '';
+        const cls = [
+          'gba-move-btn',
+          m.curPp <= 0 ? 'is-empty' : '',
+          i === this.moveIdx ? 'is-active' : '',
+          isSuper ? 'is-super-eff' : '',
+          isQuad ? 'is-quad' : ''
+        ].filter(Boolean).join(' ');
+        return `
+        <button class="${cls}" type="button" data-mv="${i}">
+          <span class="gba-mv-name">${escapeHtml(m.name)}${effTag}</span>
+          <span class="gba-mv-sub">${m.cat === 'phys' ? 'PHY' : 'SPC'} · PWR ${m.power}${isSuper ? ' · SUPER!' : ''}</span>
+        </button>`;
+      }).join('');
       this.el.movesGrid.querySelectorAll('.gba-move-btn').forEach((btn, i) => {
         btn.addEventListener('mouseenter', () => {
           this.moveIdx = i;

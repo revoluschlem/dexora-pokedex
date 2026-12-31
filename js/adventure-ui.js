@@ -63,67 +63,216 @@
     return { x: p.x * PIX_SCALE, y: p.y * PIX_SCALE };
   }
 
-  // Authentic GBA FireRed/LeafGreen pixel tile palettes for all 10 worlds
+  // Authentic GBA FireRed/LeafGreen rich pixel tile palettes for all 10 worlds
   const TILE_PAL = {
-    meadow:     { base: '#68C058', alt: '#58B048', speck: '#489838', road: '#E8C888', roadBdr: '#886838', tree1: '#287030', tree2: '#48A048', tree3: '#70C858', trunk: '#784828' },
-    canyon:     { base: '#D8A060', alt: '#C89050', speck: '#A87038', road: '#F0D8A8', roadBdr: '#805028', tree1: '#804828', tree2: '#B06838', tree3: '#D88850', trunk: '#603018' },
-    coast:      { base: '#3890D8', alt: '#2880C8', speck: '#70C0F0', road: '#F0D898', roadBdr: '#987848', tree1: '#2068A8', tree2: '#50B0E8', tree3: '#E0F8FF', trunk: '#C8A868' },
-    mistwood:   { base: '#484078', alt: '#3E3668', speck: '#6858A8', road: '#B8A8D8', roadBdr: '#282048', tree1: '#281E48', tree2: '#584090', tree3: '#9078C8', trunk: '#302038' },
-    frostbite:  { base: '#B8E0F0', alt: '#A8D0E4', speck: '#FFFFFF', road: '#E8F4FA', roadBdr: '#5888A8', tree1: '#386888', tree2: '#68A8C8', tree3: '#E8F8FF', trunk: '#486070' },
-    caldera:    { base: '#683830', alt: '#582C26', speck: '#3E1C18', road: '#B87858', roadBdr: '#381814', tree1: '#301414', tree2: '#E85820', tree3: '#F8B030', trunk: '#281010' },
-    stormspire: { base: '#6878A0', alt: '#586890', speck: '#98A8C8', road: '#E0D8A8', roadBdr: '#384060', tree1: '#404E70', tree2: '#A0B0D0', tree3: '#F8D848', trunk: '#283450' },
-    astral:     { base: '#483068', alt: '#3C2658', speck: '#7858A8', road: '#C8B0E8', roadBdr: '#201038', tree1: '#281840', tree2: '#7848B8', tree3: '#D8A8FF', trunk: '#382050' },
-    circuit:    { base: '#983838', alt: '#882E30', speck: '#C86050', road: '#F0D098', roadBdr: '#582020', tree1: '#581820', tree2: '#C84038', tree3: '#F8C860', trunk: '#401018' },
-    summit:     { base: '#504028', alt: '#443620', speck: '#F8D860', road: '#FFF0B0', roadBdr: '#806018', tree1: '#705018', tree2: '#D8A028', tree3: '#FFF8B0', trunk: '#483010' }
+    meadow:     { base: '#6AC258', alt: '#5DB44C', speck: '#4A9C38', road: '#E8C884', road2: '#D8B46C', roadBdr: '#7A5A30', tree1: '#23682A', tree2: '#3E9A42', tree3: '#68C656', trunk: '#784828', water1: '#3888D8', water2: '#68B8F0', accent: '#E84848' },
+    canyon:     { base: '#DC9F5E', alt: '#CE8F4E', speck: '#A86E34', road: '#F2DAA6', road2: '#E4C484', roadBdr: '#784A24', tree1: '#7E4624', tree2: '#B46834', tree3: '#DC8C50', trunk: '#5C2C14', water1: '#4298C8', water2: '#7CD0EC', accent: '#48A048' },
+    coast:      { base: '#348ED4', alt: '#2A80C4', speck: '#68BEF0', road: '#F2D898', road2: '#E0BE74', roadBdr: '#8E6A3C', tree1: '#1E66A4', tree2: '#4EB0E8', tree3: '#E4F8FF', trunk: '#B88448', water1: '#2068A8', water2: '#50AEE8', accent: '#E84038' },
+    mistwood:   { base: '#443B74', alt: '#3A3264', speck: '#6254A0', road: '#B4A4D4', road2: '#9E8EC0', roadBdr: '#241C42', tree1: '#241B44', tree2: '#503C88', tree3: '#8870C2', trunk: '#302038', water1: '#344878', water2: '#6880B8', accent: '#F8D860' },
+    frostbite:  { base: '#BEE4F4', alt: '#AED6E8', speck: '#FFFFFF', road: '#EAF6FC', road2: '#D0E8F4', roadBdr: '#4E7E9E', tree1: '#346484', tree2: '#62A4C4', tree3: '#F0FAFF', trunk: '#4E5C68', water1: '#58B0DC', water2: '#9AE0F8', accent: '#D85838' },
+    caldera:    { base: '#62342C', alt: '#542A24', speck: '#3A1A16', road: '#B67856', road2: '#9A6042', roadBdr: '#301410', tree1: '#2E1412', tree2: '#E8581E', tree3: '#F8B830', trunk: '#261010', water1: '#D84018', water2: '#F8B028', accent: '#FFF080' },
+    stormspire: { base: '#64769E', alt: '#56688E', speck: '#94A6C8', road: '#E4DCA8', road2: '#CFC488', roadBdr: '#343E5C', tree1: '#3E4C6E', tree2: '#A0B2D4', tree3: '#F8D848', trunk: '#283450', water1: '#8CA0C4', water2: '#D8E4F8', accent: '#FFF070' },
+    astral:     { base: '#422C62', alt: '#382454', speck: '#70529E', road: '#C8B0E6', road2: '#B098D2', roadBdr: '#1E0E34', tree1: '#24143C', tree2: '#7848B8', tree3: '#DCAEFF', trunk: '#341E4E', water1: '#2C1C52', water2: '#9870D8', accent: '#F8A0FF' },
+    circuit:    { base: '#963434', alt: '#862C2E', speck: '#C65E4E', road: '#F2D296', road2: '#E0B872', roadBdr: '#541E1E', tree1: '#54161E', tree2: '#C83E36', tree3: '#F8C860', trunk: '#3E0E16', water1: '#3858A8', water2: '#78A0E8', accent: '#FFF090' },
+    summit:     { base: '#4E3E26', alt: '#42341E', speck: '#F8D860', road: '#FFF2B4', road2: '#E8CC70', roadBdr: '#785814', tree1: '#6E4E16', tree2: '#D8A028', tree3: '#FFF8B8', trunk: '#462E0E', water1: '#383058', water2: '#F8D878', accent: '#FFFFFF' }
   };
 
-  function drawPixelTree(ctx, tx, ty, pal, kind) {
-    if (kind === 'meadow' || kind === 'mistwood') {
-      // Classic FRLG rounded pixel tree
-      ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(tx - 5, ty + 3, 11, 3);
-      ctx.fillStyle = pal.trunk; ctx.fillRect(tx - 2, ty + 1, 4, 4);
-      ctx.fillStyle = pal.tree1; ctx.fillRect(tx - 6, ty - 7, 12, 9);
-      ctx.fillStyle = pal.tree2; ctx.fillRect(tx - 5, ty - 9, 10, 8);
-      ctx.fillStyle = pal.tree3; ctx.fillRect(tx - 3, ty - 8, 5, 3); ctx.fillRect(tx + 2, ty - 6, 2, 2);
-    } else if (kind === 'frostbite') {
-      // Snowy pixel pine
-      ctx.fillStyle = pal.trunk; ctx.fillRect(tx - 1, ty + 1, 3, 4);
-      ctx.fillStyle = pal.tree1; ctx.fillRect(tx - 6, ty - 2, 13, 4); ctx.fillRect(tx - 4, ty - 6, 9, 4); ctx.fillRect(tx - 2, ty - 10, 5, 4);
-      ctx.fillStyle = pal.tree3; ctx.fillRect(tx - 1, ty - 10, 3, 2); ctx.fillRect(tx - 3, ty - 6, 3, 1); ctx.fillRect(tx + 1, ty - 2, 3, 1);
+  function hash2(x, y) {
+    let h = Math.imul(x, 374761393) + Math.imul(y, 668265263);
+    h = (h ^ (h >>> 13)) * 1274126177;
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+
+  function drawOakTree(ctx, tx, ty, pal) {
+    ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(tx - 6, ty + 3, 13, 3);
+    ctx.fillStyle = pal.trunk; ctx.fillRect(tx - 2, ty + 1, 4, 4);
+    ctx.fillStyle = '#18381E'; ctx.fillRect(tx - 7, ty - 7, 14, 9);
+    ctx.fillStyle = pal.tree1; ctx.fillRect(tx - 6, ty - 8, 12, 9);
+    ctx.fillStyle = pal.tree2; ctx.fillRect(tx - 5, ty - 10, 10, 8);
+    ctx.fillStyle = pal.tree3; ctx.fillRect(tx - 4, ty - 9, 5, 3); ctx.fillRect(tx + 2, ty - 6, 2, 2);
+  }
+
+  function drawTallGrassPatch(ctx, gx, gy, c1, c2) {
+    for (let i = 0; i < 3; i++) {
+      const bx = gx + i * 5;
+      ctx.fillStyle = c1;
+      ctx.fillRect(bx, gy, 1, 4); ctx.fillRect(bx + 2, gy + 1, 1, 3); ctx.fillRect(bx + 4, gy, 1, 4);
+      ctx.fillStyle = c2;
+      ctx.fillRect(bx + 1, gy + 2, 1, 2); ctx.fillRect(bx + 3, gy + 2, 1, 2);
+    }
+  }
+
+  function drawCottage(ctx, cx, cy, roofColor = '#D84038') {
+    ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(cx - 10, cy + 7, 21, 3);
+    // Roof
+    ctx.fillStyle = '#302020'; ctx.fillRect(cx - 10, cy - 5, 20, 7);
+    ctx.fillStyle = roofColor; ctx.fillRect(cx - 9, cy - 4, 18, 5);
+    ctx.fillStyle = 'rgba(255,255,255,0.28)'; ctx.fillRect(cx - 8, cy - 4, 16, 2);
+    // Walls
+    ctx.fillStyle = '#302820'; ctx.fillRect(cx - 8, cy + 2, 16, 7);
+    ctx.fillStyle = '#F8F0DC'; ctx.fillRect(cx - 7, cy + 2, 14, 6);
+    // Door + windows
+    ctx.fillStyle = '#684028'; ctx.fillRect(cx - 2, cy + 4, 4, 4);
+    ctx.fillStyle = '#68C8F0'; ctx.fillRect(cx - 6, cy + 4, 3, 2); ctx.fillRect(cx + 3, cy + 4, 3, 2);
+  }
+
+  function drawPalmTree(ctx, tx, ty) {
+    ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fillRect(tx - 3, ty + 3, 8, 2);
+    ctx.fillStyle = '#885828';
+    ctx.fillRect(tx - 1, ty, 3, 4); ctx.fillRect(tx, ty - 4, 2, 4); ctx.fillRect(tx + 1, ty - 8, 2, 4);
+    ctx.fillStyle = '#2A8838';
+    ctx.fillRect(tx - 5, ty - 10, 6, 2); ctx.fillRect(tx + 3, ty - 10, 6, 2);
+    ctx.fillRect(tx - 3, ty - 12, 8, 2);
+    ctx.fillStyle = '#62C850';
+    ctx.fillRect(tx - 4, ty - 10, 4, 1); ctx.fillRect(tx + 3, ty - 11, 5, 1);
+  }
+
+  function drawBiomeProp(ctx, tx, ty, pal, kind, seed) {
+    if (kind === 'meadow') {
+      if (seed < 0.14) drawCottage(ctx, tx, ty, '#D84038');
+      else if (seed < 0.65) drawOakTree(ctx, tx, ty, pal);
+      else if (seed < 0.85) {
+        drawTallGrassPatch(ctx, tx - 6, ty - 1, '#2E7830', '#6AD058');
+        ctx.fillStyle = '#F8D848'; ctx.fillRect(tx - 3, ty - 2, 2, 2);
+        ctx.fillStyle = '#F05858'; ctx.fillRect(tx + 4, ty + 2, 2, 2);
+      } else {
+        // Wooden fence + bush
+        ctx.fillStyle = '#784828'; ctx.fillRect(tx - 8, ty, 16, 2); ctx.fillRect(tx - 7, ty - 2, 2, 6); ctx.fillRect(tx + 5, ty - 2, 2, 6);
+        ctx.fillStyle = '#388E3C'; ctx.fillRect(tx - 3, ty - 3, 6, 4);
+      }
     } else if (kind === 'canyon') {
-      // Chunky rock mesa / boulder
-      ctx.fillStyle = pal.tree1; ctx.fillRect(tx - 8, ty - 3, 16, 7);
-      ctx.fillStyle = pal.tree2; ctx.fillRect(tx - 6, ty - 6, 12, 5);
-      ctx.fillStyle = pal.tree3; ctx.fillRect(tx - 5, ty - 6, 10, 2);
+      if (seed < 0.45) {
+        // Layered sandstone mesa with shadow
+        ctx.fillStyle = 'rgba(60,30,10,0.28)'; ctx.fillRect(tx - 10, ty + 3, 22, 4);
+        ctx.fillStyle = '#5C3018'; ctx.fillRect(tx - 10, ty - 4, 20, 8);
+        ctx.fillStyle = pal.tree1; ctx.fillRect(tx - 9, ty - 3, 18, 6);
+        ctx.fillStyle = pal.tree2; ctx.fillRect(tx - 7, ty - 7, 14, 5);
+        ctx.fillStyle = pal.tree3; ctx.fillRect(tx - 6, ty - 7, 12, 2);
+      } else if (seed < 0.72) {
+        // Saguaro cactus
+        ctx.fillStyle = '#286830'; ctx.fillRect(tx - 2, ty - 9, 4, 13);
+        ctx.fillRect(tx - 5, ty - 6, 3, 2); ctx.fillRect(tx - 5, ty - 8, 2, 3);
+        ctx.fillRect(tx + 2, ty - 5, 3, 2); ctx.fillRect(tx + 3, ty - 8, 2, 4);
+        ctx.fillStyle = '#50B048'; ctx.fillRect(tx - 1, ty - 8, 1, 10);
+      } else {
+        // Oasis / boulders
+        ctx.fillStyle = pal.water1; ctx.fillRect(tx - 7, ty - 2, 14, 6);
+        ctx.fillStyle = pal.water2; ctx.fillRect(tx - 5, ty - 1, 8, 3);
+        ctx.fillStyle = '#886848'; ctx.fillRect(tx + 5, ty - 3, 4, 3);
+      }
     } else if (kind === 'coast') {
-      // Tiny island / wave foam
-      ctx.fillStyle = pal.tree3; ctx.fillRect(tx - 6, ty, 4, 1); ctx.fillRect(tx - 2, ty - 1, 5, 1); ctx.fillRect(tx + 3, ty, 4, 1);
-      ctx.fillStyle = pal.tree2; ctx.fillRect(tx - 5, ty + 2, 10, 1);
+      if (seed < 0.36) {
+        // Sand island + palm tree
+        ctx.fillStyle = '#E8CC88'; ctx.fillRect(tx - 11, ty - 2, 22, 8);
+        ctx.fillStyle = '#F8E4A8'; ctx.fillRect(tx - 8, ty - 4, 16, 6);
+        drawPalmTree(ctx, tx, ty - 1);
+      } else if (seed < 0.48) {
+        // Coastal lighthouse!
+        ctx.fillStyle = '#E8CC88'; ctx.fillRect(tx - 10, ty, 20, 6);
+        ctx.fillStyle = '#FFFFFF'; ctx.fillRect(tx - 3, ty - 11, 6, 12);
+        ctx.fillStyle = '#E84038'; ctx.fillRect(tx - 3, ty - 8, 6, 3); ctx.fillRect(tx - 3, ty - 2, 6, 2);
+        ctx.fillStyle = '#FFF080'; ctx.fillRect(tx - 2, ty - 13, 4, 2);
+      } else {
+        // Wave crests & reef shadow
+        ctx.fillStyle = pal.water1; ctx.fillRect(tx - 8, ty + 1, 16, 3);
+        ctx.fillStyle = '#FFFFFF'; ctx.fillRect(tx - 6, ty - 1, 5, 1); ctx.fillRect(tx + 1, ty, 6, 1);
+        ctx.fillStyle = '#88D8F8'; ctx.fillRect(tx - 2, ty + 2, 5, 1);
+      }
+    } else if (kind === 'mistwood') {
+      if (seed < 0.52) drawOakTree(ctx, tx, ty, pal);
+      else if (seed < 0.74) {
+        // Glowing lantern post + fireflies
+        ctx.fillStyle = '#282038'; ctx.fillRect(tx - 1, ty - 6, 2, 10); ctx.fillRect(tx - 3, ty - 7, 6, 2);
+        ctx.fillStyle = '#F8D860'; ctx.fillRect(tx - 1, ty - 5, 3, 3);
+        ctx.fillStyle = 'rgba(248,224,96,0.32)'; ctx.fillRect(tx - 4, ty - 8, 9, 9);
+      } else {
+        // Purple mushrooms & fog tuft
+        ctx.fillStyle = '#9070D0'; ctx.fillRect(tx - 4, ty - 1, 5, 3); ctx.fillRect(tx + 3, ty + 1, 4, 2);
+        ctx.fillStyle = '#D8C8FF'; ctx.fillRect(tx - 3, ty - 1, 2, 1); ctx.fillRect(tx + 4, ty + 1, 1, 1);
+      }
+    } else if (kind === 'frostbite') {
+      if (seed < 0.12) drawCottage(ctx, tx, ty, '#4078A8');
+      else if (seed < 0.55) {
+        // Snow-capped pine
+        ctx.fillStyle = 'rgba(0,0,0,0.16)'; ctx.fillRect(tx - 5, ty + 4, 11, 2);
+        ctx.fillStyle = pal.trunk; ctx.fillRect(tx - 1, ty + 1, 3, 4);
+        ctx.fillStyle = pal.tree1; ctx.fillRect(tx - 7, ty - 2, 14, 4); ctx.fillRect(tx - 5, ty - 6, 10, 4); ctx.fillRect(tx - 3, ty - 10, 6, 4);
+        ctx.fillStyle = '#FFFFFF'; ctx.fillRect(tx - 2, ty - 10, 4, 2); ctx.fillRect(tx - 4, ty - 6, 4, 1); ctx.fillRect(tx + 1, ty - 2, 4, 1);
+      } else if (seed < 0.8) {
+        // Jagged alpine mountain peak
+        ctx.fillStyle = '#6898B8'; ctx.fillRect(tx - 10, ty - 3, 20, 8); ctx.fillRect(tx - 7, ty - 8, 14, 5); ctx.fillRect(tx - 3, ty - 12, 6, 4);
+        ctx.fillStyle = '#FFFFFF'; ctx.fillRect(tx - 3, ty - 12, 6, 4); ctx.fillRect(tx - 5, ty - 8, 3, 2);
+      } else {
+        // Frozen pond glint
+        ctx.fillStyle = pal.water1; ctx.fillRect(tx - 9, ty - 2, 18, 6);
+        ctx.fillStyle = '#FFFFFF'; ctx.fillRect(tx - 6, ty - 1, 6, 1); ctx.fillRect(tx + 1, ty + 1, 5, 1);
+      }
     } else if (kind === 'caldera') {
-      // Glowing lava pool
-      ctx.fillStyle = pal.tree1; ctx.fillRect(tx - 8, ty - 3, 16, 7);
-      ctx.fillStyle = pal.tree2; ctx.fillRect(tx - 6, ty - 2, 12, 5);
-      ctx.fillStyle = pal.tree3; ctx.fillRect(tx - 4, ty - 1, 5, 2); ctx.fillRect(tx + 2, ty + 1, 3, 1);
+      if (seed < 0.36) {
+        // Smoking volcano peak
+        ctx.fillStyle = '#2A1010'; ctx.fillRect(tx - 10, ty - 2, 20, 7); ctx.fillRect(tx - 7, ty - 7, 14, 5);
+        ctx.fillStyle = '#E85820'; ctx.fillRect(tx - 4, ty - 8, 8, 2);
+        ctx.fillStyle = '#F8D040'; ctx.fillRect(tx - 2, ty - 8, 4, 1);
+        ctx.fillStyle = 'rgba(200,190,190,0.45)'; ctx.fillRect(tx - 2, ty - 12, 4, 2); ctx.fillRect(tx + 1, ty - 15, 5, 2);
+      } else if (seed < 0.72) {
+        // Bubbling lava pool
+        ctx.fillStyle = '#2E1412'; ctx.fillRect(tx - 9, ty - 3, 18, 7);
+        ctx.fillStyle = '#E84818'; ctx.fillRect(tx - 7, ty - 2, 14, 5);
+        ctx.fillStyle = '#F8C030'; ctx.fillRect(tx - 4, ty - 1, 5, 2); ctx.fillRect(tx + 2, ty + 1, 3, 1);
+      } else {
+        // Charred basalt rocks + ember
+        ctx.fillStyle = '#381C18'; ctx.fillRect(tx - 6, ty - 2, 12, 5);
+        ctx.fillStyle = '#FF9030'; ctx.fillRect(tx - 1, ty - 6, 2, 2);
+      }
     } else if (kind === 'stormspire') {
-      // Pixel thunder cloud + spark
-      ctx.fillStyle = pal.tree1; ctx.fillRect(tx - 6, ty - 2, 13, 4);
-      ctx.fillStyle = pal.tree2; ctx.fillRect(tx - 5, ty - 5, 10, 4);
-      ctx.fillStyle = pal.tree3; ctx.fillRect(tx, ty + 1, 2, 3); ctx.fillRect(tx - 1, ty + 3, 2, 3);
+      if (seed < 0.48) {
+        // Fluffy layered cumulus cloud
+        ctx.fillStyle = '#687898'; ctx.fillRect(tx - 9, ty + 1, 18, 3);
+        ctx.fillStyle = '#DCE4F4'; ctx.fillRect(tx - 8, ty - 2, 16, 4); ctx.fillRect(tx - 5, ty - 5, 10, 4);
+        ctx.fillStyle = '#FFFFFF'; ctx.fillRect(tx - 4, ty - 5, 7, 2);
+      } else {
+        // Lightning tower + spark
+        ctx.fillStyle = '#283448'; ctx.fillRect(tx - 2, ty - 10, 4, 15);
+        ctx.fillStyle = '#90A4C8'; ctx.fillRect(tx - 1, ty - 9, 2, 13);
+        ctx.fillStyle = '#F8E040'; ctx.fillRect(tx - 2, ty - 12, 4, 2); ctx.fillRect(tx + 3, ty - 7, 2, 2);
+      }
     } else if (kind === 'astral') {
-      // Crystal spire
-      ctx.fillStyle = pal.tree1; ctx.fillRect(tx - 4, ty - 3, 8, 7);
-      ctx.fillStyle = pal.tree2; ctx.fillRect(tx - 2, ty - 7, 5, 9);
-      ctx.fillStyle = pal.tree3; ctx.fillRect(tx - 1, ty - 9, 2, 5);
+      if (seed < 0.45) {
+        // Floating amethyst crystal spire
+        ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fillRect(tx - 3, ty + 4, 6, 2);
+        ctx.fillStyle = '#502888'; ctx.fillRect(tx - 4, ty - 4, 8, 7);
+        ctx.fillStyle = '#A068E8'; ctx.fillRect(tx - 2, ty - 8, 5, 9);
+        ctx.fillStyle = '#F0C8FF'; ctx.fillRect(tx - 1, ty - 10, 2, 5);
+      } else {
+        // Broken ancient temple pillar + star
+        ctx.fillStyle = '#D8CEF0'; ctx.fillRect(tx - 3, ty - 6, 6, 10);
+        ctx.fillStyle = '#8874A8'; ctx.fillRect(tx - 2, ty - 5, 1, 8); ctx.fillRect(tx + 1, ty - 5, 1, 8);
+        ctx.fillStyle = '#F8A0FF'; ctx.fillRect(tx - 7, ty - 8, 2, 2);
+      }
     } else if (kind === 'circuit') {
-      // Stadium banner post
-      ctx.fillStyle = pal.tree1; ctx.fillRect(tx - 1, ty - 9, 3, 13);
-      ctx.fillStyle = pal.tree2; ctx.fillRect(tx + 2, ty - 8, 7, 5);
-      ctx.fillStyle = pal.tree3; ctx.fillRect(tx + 3, ty - 7, 5, 2);
+      if (seed < 0.45) {
+        // Stadium banner & cheering stripes
+        ctx.fillStyle = '#40141A'; ctx.fillRect(tx - 1, ty - 10, 3, 15);
+        ctx.fillStyle = '#F8C848'; ctx.fillRect(tx + 2, ty - 9, 8, 5);
+        ctx.fillStyle = '#FFFFFF'; ctx.fillRect(tx + 4, ty - 8, 2, 3);
+      } else {
+        // Glowing arena brazier
+        ctx.fillStyle = '#483830'; ctx.fillRect(tx - 4, ty, 8, 5);
+        ctx.fillStyle = '#F87020'; ctx.fillRect(tx - 3, ty - 4, 6, 4);
+        ctx.fillStyle = '#FFF070'; ctx.fillRect(tx - 1, ty - 6, 3, 3);
+      }
     } else if (kind === 'summit') {
-      // Golden shrine pillar / star
-      ctx.fillStyle = pal.tree1; ctx.fillRect(tx - 4, ty - 5, 8, 9);
-      ctx.fillStyle = pal.tree2; ctx.fillRect(tx - 3, ty - 8, 6, 4);
-      ctx.fillStyle = pal.tree3; ctx.fillRect(tx - 1, ty - 11, 2, 3);
+      if (seed < 0.5) {
+        // Golden shrine pillar
+        ctx.fillStyle = '#583E10'; ctx.fillRect(tx - 4, ty - 5, 8, 10);
+        ctx.fillStyle = '#E0A828'; ctx.fillRect(tx - 3, ty - 9, 6, 12);
+        ctx.fillStyle = '#FFF8B8'; ctx.fillRect(tx - 1, ty - 12, 2, 4);
+      } else {
+        // Celestial starlight shimmer
+        ctx.fillStyle = '#FFF098';
+        ctx.fillRect(tx, ty - 4, 1, 9); ctx.fillRect(tx - 4, ty, 9, 1);
+        ctx.fillStyle = '#FFFFFF'; ctx.fillRect(tx - 1, ty - 1, 3, 3);
+      }
     }
   }
 
@@ -134,7 +283,7 @@
     const ctx = canvas.getContext('2d');
     ctx.imageSmoothingEnabled = false;
 
-    // 1. Paint 8×8 GBA tile checkerboard per biome
+    // 1. Rich 8×8 GBA tiled terrain + natural variation + ambient streams
     for (let i = 0; i < BIOMES.length; i++) {
       const b = BIOMES[i];
       const pal = TILE_PAL[b.id] || TILE_PAL.meadow;
@@ -144,46 +293,90 @@
       for (let y = 0; y < MAP_PIX_H; y += 8) {
         for (let x = sx; x < ex; x += 8) {
           const w = Math.min(8, ex - x);
-          ctx.fillStyle = ((x / 8 + y / 8) % 2 === 0) ? pal.base : pal.alt;
+          const n = hash2(x >> 3, y >> 3);
+          ctx.fillStyle = (((x >> 3) + (y >> 3)) % 2 === 0) ? pal.base : pal.alt;
           ctx.fillRect(x, y, w, 8);
-          // Subtle grass tufts / tile detail pixels
-          if (((x * 13 + y * 7) % 19) < 4) {
+          if (n > 0.62) {
             ctx.fillStyle = pal.speck;
-            ctx.fillRect(x + 2, y + 3, 2, 1);
-            ctx.fillRect(x + 3, y + 2, 1, 1);
+            ctx.fillRect(x + 1, y + 2, 2, 1);
+            ctx.fillRect(x + 4, y + 5, 2, 1);
+          } else if (n < 0.12 && b.id === 'meadow') {
+            ctx.fillStyle = '#F8E050'; ctx.fillRect(x + 3, y + 3, 1, 1);
+            ctx.fillStyle = '#F06060'; ctx.fillRect(x + 6, y + 2, 1, 1);
+          } else if (n < 0.16 && b.id === 'summit') {
+            ctx.fillStyle = '#FFF0A0'; ctx.fillRect(x + 4, y + 3, 1, 1);
           }
         }
       }
 
-      // World border pixel fence / marker line
+      // Scenic winding river / lava river / frozen stream slicing vertically per biome!
+      if (['meadow', 'frostbite', 'caldera'].includes(b.id)) {
+        const riverCenter = sx + Math.floor((ex - sx) * 0.56);
+        for (let ry = 0; ry < MAP_PIX_H; ry += 2) {
+          const rx = riverCenter + Math.round(Math.sin(ry * 0.08) * 9);
+          ctx.fillStyle = pal.roadBdr; ctx.fillRect(rx - 8, ry, 17, 2);
+          ctx.fillStyle = pal.water1; ctx.fillRect(rx - 6, ry, 13, 2);
+          if (ry % 8 === 0) {
+            ctx.fillStyle = pal.water2; ctx.fillRect(rx - 3, ry, 5, 2);
+          }
+        }
+      }
+
+      // Soft sandy shoreline transition into Azure Coast
+      if (b.id === 'coast') {
+        ctx.fillStyle = '#E8C884'; ctx.fillRect(sx, 0, 8, MAP_PIX_H);
+        ctx.fillStyle = '#F8E6AC'; ctx.fillRect(sx + 2, 0, 4, MAP_PIX_H);
+        ctx.fillStyle = '#E8C884'; ctx.fillRect(ex - 8, 0, 8, MAP_PIX_H);
+      }
+
+      // Carpet edges in Champion Circuit
+      if (b.id === 'circuit') {
+        ctx.fillStyle = '#F8C848'; ctx.fillRect(sx, 10, ex - sx, 3); ctx.fillRect(sx, MAP_PIX_H - 13, ex - sx, 3);
+      }
+
+      // World divider posts
       if (i > 0) {
         for (let y = 0; y < MAP_PIX_H; y += 6) {
-          ctx.fillStyle = 'rgba(255,255,240,0.45)';
+          ctx.fillStyle = 'rgba(255,255,240,0.48)';
           ctx.fillRect(sx, y, 1, 3);
         }
       }
 
-      // Decorative pixel trees / mesas / waves / volcanoes above & below road
+      // Dense, handcrafted pixel props framing BOTH top & bottom of the route!
       for (let s = b.range[0]; s <= b.range[1]; s++) {
         const pt = nodePix(s);
-        // Top row prop
-        if (s % 2 === 1) drawPixelTree(ctx, pt.x - 10, 22 + (s % 3) * 3, pal, b.id);
-        // Bottom row prop
-        if (s % 2 === 0) drawPixelTree(ctx, pt.x + 8, 108 + ((s + 1) % 2) * 4, pal, b.id);
+        const topSeed = hash2(s, 11);
+        const botSeed = hash2(s, 29);
+        const topY = Math.max(14, Math.min(34, pt.y - 36));
+        const botY = Math.min(MAP_PIX_H - 12, Math.max(96, pt.y + 34));
+        drawBiomeProp(ctx, pt.x - 10, topY, pal, b.id, topSeed);
+        drawBiomeProp(ctx, pt.x + 11, botY, pal, b.id, botSeed);
+        // Extra dense tree/detail row at far edges
+        if (s % 2 === 0) {
+          drawBiomeProp(ctx, pt.x + 10, 14 + (s % 2) * 4, pal, b.id, hash2(s, 47));
+          drawBiomeProp(ctx, pt.x - 11, MAP_PIX_H - 10 - (s % 2) * 3, pal, b.id, hash2(s, 59));
+        }
       }
 
-      // Grand golden Summit Temple behind Stage 100!
+      // Grand gilded Summit Citadel behind Stage 100!
       if (b.id === 'summit') {
         const f = nodePix(100);
-        ctx.fillStyle = '#483010'; ctx.fillRect(f.x - 20, f.y - 34, 40, 24);
-        ctx.fillStyle = '#D8A028'; ctx.fillRect(f.x - 18, f.y - 32, 36, 20);
-        ctx.fillStyle = '#FFF0A0'; ctx.fillRect(f.x - 14, f.y - 38, 28, 6);
-        ctx.fillRect(f.x - 6, f.y - 44, 12, 6);
-        ctx.fillStyle = '#705018'; ctx.fillRect(f.x - 5, f.y - 20, 10, 10);
+        // Radiant halo
+        ctx.fillStyle = 'rgba(255,240,140,0.22)'; ctx.fillRect(f.x - 28, f.y - 46, 56, 40);
+        // Base castle
+        ctx.fillStyle = '#382408'; ctx.fillRect(f.x - 24, f.y - 36, 48, 28);
+        ctx.fillStyle = '#D89E24'; ctx.fillRect(f.x - 22, f.y - 34, 44, 24);
+        ctx.fillStyle = '#FFF098'; ctx.fillRect(f.x - 16, f.y - 41, 32, 7);
+        ctx.fillRect(f.x - 8, f.y - 49, 16, 8);
+        // Side spires & crimson banners
+        ctx.fillStyle = '#E04038'; ctx.fillRect(f.x - 18, f.y - 28, 4, 10); ctx.fillRect(f.x + 14, f.y - 28, 4, 10);
+        // Gate doorway
+        ctx.fillStyle = '#503410'; ctx.fillRect(f.x - 6, f.y - 22, 12, 12);
+        ctx.fillStyle = '#FFF8C8'; ctx.fillRect(f.x - 2, f.y - 46, 4, 4);
       }
     }
 
-    // 2. Paint chunky pixel-stepped route road connecting all 100 nodes
+    // 2. Stepped cobblestone pixel route road + plazas under every Boss node
     const drawPixelSegment = (p0, p1, color, half) => {
       const steps = Math.max(Math.abs(p1.x - p0.x), Math.abs(p1.y - p0.y));
       ctx.fillStyle = color;
@@ -195,22 +388,33 @@
       }
     };
 
-    // Dark pixel border pass
+    // Border & clearing shadow
     for (let s = 1; s < TOTAL_STAGES; s++) {
       const pal = TILE_PAL[BIOMES[Math.floor((s - 1) / 10)].id] || TILE_PAL.meadow;
-      drawPixelSegment(nodePix(s), nodePix(s + 1), pal.roadBdr, 4);
+      drawPixelSegment(nodePix(s), nodePix(s + 1), pal.roadBdr, 5);
     }
-    // Inner warm cobblestone fill
+    // Inner cobblestone road
     for (let s = 1; s < TOTAL_STAGES; s++) {
       const pal = TILE_PAL[BIOMES[Math.floor((s - 1) / 10)].id] || TILE_PAL.meadow;
       drawPixelSegment(nodePix(s), nodePix(s + 1), pal.road, 3);
+      // Cobble speckle detail
+      const p0 = nodePix(s), p1 = nodePix(s + 1);
+      ctx.fillStyle = pal.road2;
+      ctx.fillRect(Math.round((p0.x + p1.x) / 2) - 4, Math.round((p0.y + p1.y) / 2), 2, 1);
+      ctx.fillRect(Math.round((p0.x + p1.x) / 2) + 3, Math.round((p0.y + p1.y) / 2) + 1, 2, 1);
     }
-    // Emerald cleared progress path
+    // Circular paved plazas around Boss nodes
+    for (let s = 10; s <= TOTAL_STAGES; s += 10) {
+      const p = nodePix(s);
+      ctx.fillStyle = '#382E20'; ctx.fillRect(p.x - 13, p.y - 10, 26, 20);
+      ctx.fillStyle = s === 100 ? '#F8D860' : '#EAE2C8'; ctx.fillRect(p.x - 11, p.y - 8, 22, 16);
+    }
+    // Cleared emerald road highlight
     for (let s = 1; s < highestCleared && s < TOTAL_STAGES; s++) {
-      drawPixelSegment(nodePix(s), nodePix(s + 1), '#28B848', 2);
+      drawPixelSegment(nodePix(s), nodePix(s + 1), '#209E42', 2);
       drawPixelSegment(nodePix(s), nodePix(s + 1), '#80F070', 1);
     }
-    // Active next-stage dashed red/gold beacon line
+    // Dashed golden path toward next stage
     if (highestCleared >= 1 && highestCleared < TOTAL_STAGES) {
       const p0 = nodePix(highestCleared), p1 = nodePix(highestCleared + 1);
       const steps = Math.max(Math.abs(p1.x - p0.x), Math.abs(p1.y - p0.y));

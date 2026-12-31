@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="dexora-version" content="20261231-gba" />
+  <meta name="dexora-version" content="20261231-v2" />
   <title>SchlemDex — National Pokédex</title>
   <link id="site-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Ccircle cx='18' cy='18' r='16' fill='%23fff' stroke='%2314161a' stroke-width='2.5'/%3E%3Cpath d='M2 18a16 16 0 0 1 32 0H2Z' fill='%23c83b2e' stroke='%2314161a' stroke-width='2.5'/%3E%3Ccircle cx='18' cy='18' r='5.5' fill='%23fff' stroke='%2314161a' stroke-width='2.5'/%3E%3C/svg%3E" />
 
@@ -18,22 +18,12 @@
     })();
   </script>
 
-  <!-- Three.js Import Map for Real-Time 3D Battle Simulator -->
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
-        "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
-      }
-    }
-  </script>
-
   <!-- Refined Editorial Typography + Authentic Pixel Font for GBA Battles & Map -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Press+Start+2P&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/styles.css?v=20261231-gba" />
+  <link rel="stylesheet" href="css/styles.css?v=20261231-v2" />
 </head>
 <body>
   <!-- Profile Selection Gate -->
@@ -301,14 +291,14 @@
     </section>
 
     <!-- ====================================================================
-         VIEW 3: BATTLES (1v1 + Party Battle)
+         VIEW 3: BATTLES (Interactive GBA FireRed/LeafGreen — 1v1 + Party)
          ==================================================================== -->
     <section id="view-battle" class="view-panel">
       <div class="container battle-section">
         <div class="battle-intro">
           <div>
-            <h1>Who Would Win?</h1>
-            <p>Forecast any 1v1 matchup or choose any two trainers’ parties for a full animated team battle.</p>
+            <h1>Pokémon Battles</h1>
+            <p>Play interactive FireRed &amp; LeafGreen style battles turn-by-turn — pick any 1v1 matchup or challenge another trainer’s full party.</p>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;" id="battle-header-actions">
             <button class="btn btn-secondary btn-sm" id="btn-random-matchup" type="button">
@@ -319,133 +309,59 @@
         </div>
 
         <div class="battle-mode-switch" role="tablist" aria-label="Battle mode">
-          <button class="battle-mode-btn is-active" id="battle-mode-1v1" data-bmode="1v1" type="button" role="tab" aria-selected="true">1v1 Matchup</button>
+          <button class="battle-mode-btn is-active" id="battle-mode-1v1" data-bmode="1v1" type="button" role="tab" aria-selected="true">1v1 Battle</button>
           <button class="battle-mode-btn" id="battle-mode-party" data-bmode="party" type="button" role="tab" aria-selected="false">Party Battle</button>
         </div>
 
+        <!-- 1v1 Interactive GBA Battle -->
         <div id="battle-panel-1v1">
-        <div class="preset-strip" aria-label="Popular battle matchups">
-          <span class="preset-label">Featured</span>
-          <button class="preset-btn" data-pair="6,9" type="button">Charizard vs Blastoise</button>
-          <button class="preset-btn" data-pair="25,448" type="button">Pikachu vs Lucario</button>
-          <button class="preset-btn" data-pair="150,384" type="button">Mewtwo vs Rayquaza</button>
-          <button class="preset-btn" data-pair="445,282" type="button">Garchomp vs Gardevoir</button>
-          <button class="preset-btn" data-pair="94,65" type="button">Gengar vs Alakazam</button>
-          <button class="preset-btn" data-pair="1008,1007" type="button">Miraidon vs Koraidon</button>
-        </div>
-
-        <!-- Dual Fighter Selector -->
-        <div class="versus-picker">
-          <div class="fighter-slot" id="slot-left">
-            <div class="fighter-corner-label">
-              <span>Challenger A</span>
-              <span class="winner-ribbon">Favored</span>
-            </div>
-            <div class="combo-wrap">
-              <input id="input-left" class="combo-input" type="text" placeholder="Search Pokémon A…" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-label="Select Challenger A" />
-              <div id="dropdown-left" class="combo-dropdown" role="listbox"></div>
-            </div>
-            <div class="fighter-preview" id="preview-left"></div>
+          <div class="preset-strip" aria-label="Popular battle matchups">
+            <span class="preset-label">Featured</span>
+            <button class="preset-btn" data-pair="6,9" type="button">Charizard vs Blastoise</button>
+            <button class="preset-btn" data-pair="25,448" type="button">Pikachu vs Lucario</button>
+            <button class="preset-btn" data-pair="150,384" type="button">Mewtwo vs Rayquaza</button>
+            <button class="preset-btn" data-pair="445,282" type="button">Garchomp vs Gardevoir</button>
+            <button class="preset-btn" data-pair="94,65" type="button">Gengar vs Alakazam</button>
+            <button class="preset-btn" data-pair="1008,1007" type="button">Miraidon vs Koraidon</button>
           </div>
 
-          <div class="versus-center">
-            <div class="vs-emblem" aria-hidden="true">VS</div>
-            <button class="icon-btn" id="btn-swap-fighters" type="button" title="Swap fighters" aria-label="Swap Challenger A and B">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
-            </button>
-          </div>
-
-          <div class="fighter-slot" id="slot-right">
-            <div class="fighter-corner-label">
-              <span>Challenger B</span>
-              <span class="winner-ribbon">Favored</span>
-            </div>
-            <div class="combo-wrap">
-              <input id="input-right" class="combo-input" type="text" placeholder="Search Pokémon B…" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-label="Select Challenger B" />
-              <div id="dropdown-right" class="combo-dropdown" role="listbox"></div>
-            </div>
-            <div class="fighter-preview" id="preview-right"></div>
-          </div>
-        </div>
-
-        <!-- Matchup Prediction Breakdown -->
-        <div class="prediction-card" id="prediction-card">
-          <div class="prediction-head">
-            <div>
-              <h2 class="prediction-verdict" id="prediction-verdict">Calculating matchup…</h2>
-            </div>
-            <span class="dex-code" id="prediction-confidence"></span>
-          </div>
-
-          <div class="prob-bar-wrap">
-            <div class="prob-labels">
-              <span id="prob-label-left">—</span>
-              <span id="prob-label-right">—</span>
-            </div>
-            <div class="prob-track" role="img" aria-label="Predicted win probability">
-              <div class="prob-seg" id="prob-seg-left" style="width:50%"></div>
-              <div class="prob-seg" id="prob-seg-right" style="width:50%"></div>
-            </div>
-          </div>
-
-          <div class="analysis-grid">
-            <div>
-              <h4 style="margin:0 0 12px; font-family:var(--font-display); font-size:0.95rem;">Why This Outcome Happens</h4>
-              <ul class="reasons-list" id="reasons-list"></ul>
-            </div>
-            <div>
-              <h4 style="margin:0 0 12px; font-family:var(--font-display); font-size:0.95rem;">Head-to-Head Base Stats</h4>
-              <div class="compare-bars" id="compare-bars"></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Animated Battle Simulator -->
-        <div class="cinema-card">
-          <div class="cinema-head">
-            <div>
-              <h2>Battle Simulation</h2>
-              <p>Choreographed in real time from this matchup’s actual moves, speed order, and type effectiveness.</p>
-            </div>
-            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-              <div class="b3d-dim-switch" role="group" aria-label="Battle visual mode">
-                <button class="b3d-dim-btn is-active" data-battle-dim="3d" type="button">3D</button>
-                <button class="b3d-dim-btn" data-battle-dim="2d" type="button">2D</button>
+          <div class="versus-picker">
+            <div class="fighter-slot" id="slot-left">
+              <div class="fighter-corner-label">
+                <span>Your Pokémon</span>
+                <span class="winner-ribbon">Lead</span>
               </div>
-              <button class="pill-toggle is-on" id="btn-sfx-toggle" type="button">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
-                Battle SFX
+              <div class="combo-wrap">
+                <input id="input-left" class="combo-input" type="text" placeholder="Search Pokémon A…" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-label="Select Your Pokémon" />
+                <div id="dropdown-left" class="combo-dropdown" role="listbox"></div>
+              </div>
+              <div class="fighter-preview" id="preview-left"></div>
+            </div>
+
+            <div class="versus-center">
+              <div class="vs-emblem" aria-hidden="true">VS</div>
+              <button class="icon-btn" id="btn-swap-fighters" type="button" title="Swap fighters" aria-label="Swap Challenger A and B">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
               </button>
             </div>
-          </div>
 
-          <div class="cinema-frame" id="cinema-frame-1v1">
-            <div class="battle-3d-host" id="battle-3d-host" aria-label="Interactive 3D Pokémon battle"></div>
-            <canvas id="battle-canvas" width="1280" height="720" aria-label="Animated Pokémon battle" hidden></canvas>
-            <div class="cinema-overlay-start" id="cinema-overlay">
-              <button class="play-big-btn" id="btn-cinema-start" type="button">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
-                View Battle Simulation
-              </button>
-              <span class="cinema-overlay-note" id="cinema-overlay-note">Choreographed from real moves &amp; stats</span>
+            <div class="fighter-slot" id="slot-right">
+              <div class="fighter-corner-label">
+                <span>Opponent</span>
+                <span class="winner-ribbon">Foe</span>
+              </div>
+              <div class="combo-wrap">
+                <input id="input-right" class="combo-input" type="text" placeholder="Search Pokémon B…" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-label="Select Opponent Pokémon" />
+                <div id="dropdown-right" class="combo-dropdown" role="listbox"></div>
+              </div>
+              <div class="fighter-preview" id="preview-right"></div>
             </div>
           </div>
 
-          <div class="cinema-controls">
-            <button class="btn btn-secondary btn-sm" id="btn-play-pause" type="button">Play</button>
-            <button class="btn btn-ghost btn-sm" id="btn-replay" type="button">Replay</button>
-            <div class="scrubber-wrap">
-              <input id="battle-scrubber" class="scrubber" type="range" min="0" max="10" step="0.02" value="0" aria-label="Battle timeline" />
-              <span class="time-code" id="battle-time">0.0s</span>
-            </div>
+          <div class="gba-launch-bar">
+            <button class="btn btn-primary" id="btn-start-1v1-gba" type="button">⚔ Start 1v1 Battle</button>
           </div>
-
-          <div class="battle-log-strip" id="battle-log-strip" aria-label="Battle sequence timeline"></div>
-
-          <div class="cinema-disclaimer">
-            <strong>How the battle simulation works:</strong> SchlemDex renders a real-time 3D WebGL battle directly in your browser using 3D Pokémon models, selectable arenas, camera controls, dynamic elemental effects, and synchronized HP bars—with an instant 2D mode toggle anytime.
-          </div>
-        </div>
+          <div id="battle-1v1-gba-host" hidden style="margin-top:16px;"></div>
         </div>
 
         <!-- Party Battle Panel (Choose any 2 trainers) -->
@@ -455,71 +371,10 @@
 
           <div id="party-battle-arena" hidden>
             <div class="party-versus-grid" id="party-versus-grid"></div>
-
-            <div class="prediction-card" id="pb-prediction-card">
-              <div class="prediction-head">
-                <h2 class="prediction-verdict" id="pb-verdict">Calculating team battle…</h2>
-                <span class="dex-code" id="pb-confidence"></span>
-              </div>
-              <div class="prob-bar-wrap">
-                <div class="prob-labels">
-                  <span id="pb-prob-left">—</span>
-                  <span id="pb-prob-right">—</span>
-                </div>
-                <div class="prob-track" role="img" aria-label="Party battle win probability">
-                  <div class="prob-seg" id="pb-seg-left" style="width:50%"></div>
-                  <div class="prob-seg" id="pb-seg-right" style="width:50%"></div>
-                </div>
-              </div>
-              <div>
-                <h4 style="margin:0 0 12px; font-family:var(--font-display); font-size:0.95rem;">Team Battle Breakdown</h4>
-                <ul class="reasons-list" id="pb-reasons-list" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:11px;"></ul>
-              </div>
+            <div class="gba-launch-bar">
+              <button class="btn btn-primary" id="btn-pb-play-gba" type="button">⚔ Start Party Battle</button>
             </div>
-
-            <div class="cinema-card">
-              <div class="cinema-head">
-                <div>
-                  <h2>Party Battle Arena</h2>
-                  <p>Play interactively in classic GBA FireRed/LeafGreen style, or watch the 3D/2D simulation.</p>
-                </div>
-                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                  <button class="btn btn-primary btn-sm" id="btn-pb-play-gba" type="button">▶ Play GBA Battle</button>
-                  <div class="b3d-dim-switch" role="group" aria-label="Party battle visual mode">
-                    <button class="b3d-dim-btn is-active" data-battle-dim="3d" type="button">3D</button>
-                    <button class="b3d-dim-btn" data-battle-dim="2d" type="button">2D</button>
-                  </div>
-                  <button class="pill-toggle is-on" id="btn-pb-sfx" type="button">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
-                    Battle SFX
-                  </button>
-                </div>
-              </div>
-              <div id="pb-gba-host" hidden style="margin-bottom:14px;"></div>
-
-              <div class="cinema-frame" id="cinema-frame-party">
-                <div class="battle-3d-host" id="pb-3d-host" aria-label="Interactive 3D party battle"></div>
-                <canvas id="party-battle-canvas" width="1280" height="720" aria-label="Animated party battle" hidden></canvas>
-                <div class="cinema-overlay-start" id="pb-overlay">
-                  <button class="play-big-btn" id="btn-pb-start" type="button">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
-                    View Battle Simulation
-                  </button>
-                  <span class="cinema-overlay-note" id="pb-overlay-note">Full sequential team battle</span>
-                </div>
-              </div>
-
-              <div class="cinema-controls">
-                <button class="btn btn-secondary btn-sm" id="btn-pb-play-pause" type="button">Play</button>
-                <button class="btn btn-ghost btn-sm" id="btn-pb-replay" type="button">Replay</button>
-                <div class="scrubber-wrap">
-                  <input id="pb-scrubber" class="scrubber" type="range" min="0" max="40" step="0.05" value="0" aria-label="Party battle timeline" />
-                  <span class="time-code" id="pb-time">0.0s</span>
-                </div>
-              </div>
-
-              <div class="pb-round-log" id="pb-round-log" aria-label="Party battle play-by-play log"></div>
-            </div>
+            <div id="pb-gba-host" hidden style="margin-top:16px;"></div>
           </div>
         </div>
       </div>
@@ -684,18 +539,15 @@
   <script src="js/constants.js?v=20261224-v2"></script>
   <script src="js/region-maps.js?v=20261224-v2"></script>
   <script src="js/firebase-config.js?v=20261224-v2"></script>
-  <script src="js/firebase-sync.js?v=20261231-adventure"></script>
+  <script src="js/firebase-sync.js?v=20261231-v2"></script>
   <script src="js/profiles.js?v=20261226-mega"></script>
   <script src="js/battle-engine.js?v=20261224-v2"></script>
-  <script src="js/move-vfx.js?v=20261224-vfx"></script>
-  <script src="js/battle-canvas.js?v=20261224-vfx"></script>
   <script src="js/party-battle.js?v=20261226-mega"></script>
-  <script src="js/battle-3d.js?v=20261231-adventure"></script>
-  <script src="js/trivia.js?v=20261227-extreme"></script>
+  <script src="js/trivia.js?v=20261231-v2"></script>
   <script src="js/gba-battle.js?v=20261231-gba"></script>
   <script src="js/adventure.js?v=20261231-adventure"></script>
-  <script src="js/adventure-ui.js?v=20261231-gba"></script>
+  <script src="js/adventure-ui.js?v=20261231-v2"></script>
   <script src="js/updater.js?v=20261231-gba"></script>
-  <script src="js/app.js?v=20261231-gba"></script>
+  <script src="js/app.js?v=20261231-v2"></script>
 </body>
 </html>

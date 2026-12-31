@@ -39,14 +39,26 @@ service cloud.firestore {
       );
     }
 
-    // Shared Pokémon Trivia high scores (easy, medium, hard, extreme)
+    function validTriviaTopList(list) {
+      return list is list
+        && list.size() <= 3
+        && (list.size() < 1 || validTriviaEntry(list[0]))
+        && (list.size() < 2 || validTriviaEntry(list[1]))
+        && (list.size() < 3 || validTriviaEntry(list[2]));
+    }
+
+    // Shared Pokémon Trivia high scores (Top 3 per mode + legacy #1 fields)
     match /trivia/highscores {
       allow read: if true;
-      allow create, update: if request.resource.data.keys().hasOnly(['easy', 'medium', 'hard', 'extreme', 'updatedAt'])
+      allow create, update: if request.resource.data.keys().hasOnly(['easy', 'medium', 'hard', 'extreme', 'easyTop', 'mediumTop', 'hardTop', 'extremeTop', 'updatedAt'])
         && (!('easy' in request.resource.data) || validTriviaEntry(request.resource.data.easy))
         && (!('medium' in request.resource.data) || validTriviaEntry(request.resource.data.medium))
         && (!('hard' in request.resource.data) || validTriviaEntry(request.resource.data.hard))
         && (!('extreme' in request.resource.data) || validTriviaEntry(request.resource.data.extreme))
+        && (!('easyTop' in request.resource.data) || validTriviaTopList(request.resource.data.easyTop))
+        && (!('mediumTop' in request.resource.data) || validTriviaTopList(request.resource.data.mediumTop))
+        && (!('hardTop' in request.resource.data) || validTriviaTopList(request.resource.data.hardTop))
+        && (!('extremeTop' in request.resource.data) || validTriviaTopList(request.resource.data.extremeTop))
         && request.resource.data.updatedAt is timestamp;
       allow delete: if false;
     }
