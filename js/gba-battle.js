@@ -562,6 +562,40 @@
         this._tone('triangle', n, n * 0.96, 0.18, 0.05, i * 0.16);
       });
     }
+    heal() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => {
+        this._tone('triangle', n, n * 1.01, 0.12, 0.055, i * 0.075);
+      });
+    }
+  }
+
+  // Authentic GBA FireRed / LeafGreen Battle Bag items
+  const BAG_ITEMS = [
+    { id: 'potion', name: 'POTION', short: 'POT', heal: 20, revive: false, desc: 'Restores 20 HP to one Pokémon.', color: '#8B6FD9', cap: '#4B3798' },
+    { id: 'super',  name: 'SUPER POTION', short: 'S.POT', heal: 50, revive: false, desc: 'Restores 50 HP to one Pokémon.', color: '#E06050', cap: '#982C22' },
+    { id: 'hyper',  name: 'HYPER POTION', short: 'H.POT', heal: 200, revive: false, desc: 'Restores 200 HP to one Pokémon.', color: '#EC68A8', cap: '#9C2862' },
+    { id: 'revive', name: 'REVIVE', short: 'REV', heal: 0, revive: true, desc: 'Revives a fainted Pokémon to half HP.', color: '#F5C030', cap: '#B87800' }
+  ];
+  const BAG_ITEM_MAP = Object.fromEntries(BAG_ITEMS.map(it => [it.id, it]));
+  const DEFAULT_PLAYER_BAG = { potion: 3, super: 2, hyper: 1, revive: 1 };
+  const DEFAULT_ENEMY_BAG  = { potion: 2, super: 1, hyper: 0, revive: 0 };
+
+  function normalizeBag(raw, fallback) {
+    const src = raw && typeof raw === 'object' ? raw : fallback;
+    const out = {};
+    for (const it of BAG_ITEMS) {
+      const val = Number(src[it.id]);
+      out[it.id] = Number.isFinite(val) && val > 0 ? Math.floor(val) : 0;
+    }
+    return out;
+  }
+
+  function formatBagSummary(bag) {
+    const parts = [];
+    for (const it of BAG_ITEMS) {
+      if ((bag[it.id] || 0) > 0) parts.push(`${bag[it.id]}× ${it.short}`);
+    }
+    return parts.length ? parts.join(' · ') : 'NONE';
   }
 
   // Paint crisp pixel-art FireRed/LeafGreen battle backgrounds onto a 240×160 canvas
@@ -666,7 +700,11 @@
       this.pIdx = 0;
       this.eIdx = 0;
 
-      // Display HP (smoothly animates down!)
+      // Battle Bags (Player: 3 Potion, 2 Super, 1 Hyper, 1 Revive by default)
+      this.playerBag = normalizeBag(opts.playerBag, DEFAULT_PLAYER_BAG);
+      this.enemyBag  = normalizeBag(opts.enemyBag, DEFAULT_ENEMY_BAG);
+
+      // Display HP (smoothly animates down or up!)
       this.dispPHp = this.playerTeam[0] ? this.playerTeam[0].hp : 0;
       this.dispEHp = this.enemyTeam[0] ? this.enemyTeam[0].hp : 0;
 
@@ -674,10 +712,12 @@
       this.sfx.enabled = opts.sfx !== false;
 
       // Animation state
-      this.screenState = 'intro'; // intro | menu | moves | party | forced_switch | animating | ended
+      this.screenState = 'intro'; // intro | menu | moves | bag | bag_target | party | forced_switch | animating | ended
       this.dialogText = '';
       this.menuIdx = 0;
       this.moveIdx = 0;
+      this.bagIdx = 0;
+      this.pendingItemId = null;
       this.partyCursor = 0;
       this.wipeProgress = 0; // 0..1 opening wipe
       this.activeAnim = null;
@@ -740,7 +780,7 @@
               <div class="gba-msg-box"><span class="gba-msg-text"></span></div>
               <div class="gba-cmd-box" hidden>
                 <button class="gba-cmd is-active" data-cmd="fight" type="button">FIGHT</button>
-                <button class="gba-cmd is-disabled" data-cmd="bag" type="button">BAG</button>
+                <button class="gba-cmd" data-cmd="bag" type="button">BAG</button>
                 <button class="gba-cmd" data-cmd="pokemon" type="button">POKéMON</button>
                 <button class="gba-cmd is-run" data-cmd="run" type="button">RUN</button>
               </div>
@@ -751,6 +791,19 @@
                   <div class="gba-type-line">TYPE/<span class="gba-type-pill">FIRE</span></div>
                   <button class="gba-back-btn" type="button">← BACK</button>
                 </div>
+              </div>
+            </div>
+
+            <!-- Authentic FRLG Battle Bag Overlay -->
+            <div class="gba-bag-screen" hidden>
+              <div class="gba-bag-head">
+                <span class="gba-bag-title">MEDICINE POCKET</span>
+                <button class="gba-bag-cancel" type="button">CANCEL</button>
+              </div>
+              <div class="gba-bag-list"></div>
+              <div class="gba-bag-foot">
+                <span class="gba-bag-desc"></span>
+                <span class="gba-bag-foe"></span>
               </div>
             </div>
 
@@ -792,6 +845,11 @@
         ppVal: this.host.querySelector('.gba-pp-val'),
         typePill: this.host.querySelector('.gba-type-pill'),
         backBtn: this.host.querySelector('.gba-back-btn'),
+        bagScreen: this.host.querySelector('.gba-bag-screen'),
+        bagList: this.host.querySelector('.gba-bag-list'),
+        bagDesc: this.host.querySelector('.gba-bag-desc'),
+        bagFoe: this.host.querySelector('.gba-bag-foe'),
+        bagCancel: this.host.querySelector('.gba-bag-cancel'),
         partyScreen: this.host.querySelector('.gba-party-screen'),
         partyTitle: this.host.querySelector('.gba-party-title'),
         partyGrid: this.host.querySelector('.gba-party-grid'),
@@ -825,10 +883,21 @@
         }
       });
 
+      this.el.bagCancel.addEventListener('click', () => {
+        if (this.screenState === 'bag') {
+          this.sfx.cancel();
+          this._showMenu();
+        }
+      });
+
       this.el.partyCancel.addEventListener('click', () => {
         if (this.screenState === 'party') {
           this.sfx.cancel();
           this._showMenu();
+        } else if (this.screenState === 'bag_target') {
+          this.sfx.cancel();
+          this.pendingItemId = null;
+          this._showBag();
         }
       });
 
@@ -859,6 +928,13 @@
           else if (['ArrowDown', 's', 'S', 'ArrowUp', 'w', 'W'].includes(e.key)) { this.moveIdx = (this.moveIdx + 2) % 4; this.sfx.cursor(); this._syncMoveCursor(); e.preventDefault(); }
           else if (['Enter', 'z', 'Z', ' '].includes(e.key)) { this._usePlayerMove(this.moveIdx); e.preventDefault(); }
           else if (['Escape', 'x', 'X', 'Backspace'].includes(e.key)) { this.sfx.cancel(); this._showMenu(); e.preventDefault(); }
+        } else if (this.screenState === 'bag') {
+          if (['ArrowDown', 's', 'S', 'ArrowRight', 'd', 'D'].includes(e.key)) { this.bagIdx = (this.bagIdx + 1) % BAG_ITEMS.length; this.sfx.cursor(); this._syncBagCursor(); e.preventDefault(); }
+          else if (['ArrowUp', 'w', 'W', 'ArrowLeft', 'a', 'A'].includes(e.key)) { this.bagIdx = (this.bagIdx + BAG_ITEMS.length - 1) % BAG_ITEMS.length; this.sfx.cursor(); this._syncBagCursor(); e.preventDefault(); }
+          else if (['Enter', 'z', 'Z', ' '].includes(e.key)) { this._selectBagItem(BAG_ITEMS[this.bagIdx].id); e.preventDefault(); }
+          else if (['Escape', 'x', 'X', 'Backspace'].includes(e.key)) { this.sfx.cancel(); this._showMenu(); e.preventDefault(); }
+        } else if (this.screenState === 'bag_target') {
+          if (['Escape', 'x', 'X', 'Backspace'].includes(e.key)) { this.sfx.cancel(); this.pendingItemId = null; this._showBag(); e.preventDefault(); }
         } else if (this.screenState === 'party') {
           if (['Escape', 'x', 'X', 'Backspace'].includes(e.key)) { this.sfx.cancel(); this._showMenu(); e.preventDefault(); }
         }
@@ -888,6 +964,7 @@
       this.el.msgBox.hidden = false;
       this.el.cmdBox.hidden = true;
       this.el.movesWrap.hidden = true;
+      this.el.bagScreen.hidden = true;
       this.el.partyScreen.hidden = true;
       this.dialogText = text;
       this.el.msgText.textContent = text;
@@ -1038,10 +1115,24 @@
       defSt.flash = 0;
     }
 
+    async _playHealAnim(side, isRevive = false) {
+      this.sfx.heal();
+      this.activeAnim = {
+        style: isRevive ? 'revive' : 'heal',
+        targetSide: side,
+        t0: performance.now(),
+        dur: 620
+      };
+      await this._wait(620);
+      this.activeAnim = null;
+    }
+
     _showMenu() {
       if (this.destroyed) return;
       const pf = this.playerTeam[this.pIdx];
       this.screenState = 'menu';
+      this.pendingItemId = null;
+      this.el.bagScreen.hidden = true;
       this.el.partyScreen.hidden = true;
       this.el.movesWrap.hidden = true;
       this.el.msgBox.hidden = false;
@@ -1065,14 +1156,261 @@
         this.sfx.select();
         this._showPartyScreen(false);
       } else if (cmd === 'bag') {
-        this.sfx.cancel();
-        this._enqueue(async () => {
-          await this._say('Items are disabled in this match!', 720);
-          this._showMenu();
-        });
+        this.sfx.select();
+        this._showBag();
       } else if (cmd === 'run') {
         this.sfx.cancel();
         this.onRun();
+      }
+    }
+
+    _showBag() {
+      this.screenState = 'bag';
+      this.pendingItemId = null;
+      this.el.cmdBox.hidden = true;
+      this.el.movesWrap.hidden = true;
+      this.el.partyScreen.hidden = true;
+      this.el.bagScreen.hidden = false;
+      this.bagIdx = Math.min(this.bagIdx, BAG_ITEMS.length - 1);
+
+      this.el.bagList.innerHTML = BAG_ITEMS.map((it, i) => {
+        const qty = this.playerBag[it.id] || 0;
+        const hasTarget = this._hasValidItemTarget(it);
+        const cls = [
+          'gba-bag-item',
+          i === this.bagIdx ? 'is-active' : '',
+          qty <= 0 ? 'is-empty' : (!hasTarget ? 'is-no-target' : '')
+        ].filter(Boolean).join(' ');
+        const iconHtml = it.revive
+          ? `<span class="gba-item-icon is-revive" style="--it-c:${it.color};--it-cap:${it.cap}" aria-hidden="true"></span>`
+          : `<span class="gba-item-icon is-potion" style="--it-c:${it.color};--it-cap:${it.cap}" aria-hidden="true"></span>`;
+        const hint = qty <= 0
+          ? 'EMPTY'
+          : (!hasTarget ? (it.revive ? 'NO KO' : 'FULL HP') : (it.revive ? '½ HP' : `+${it.heal} HP`));
+        return `
+          <button class="${cls}" type="button" data-item="${it.id}" data-idx="${i}">
+            ${iconHtml}
+            <div class="gba-bag-meta">
+              <span class="gba-bag-name">${escapeHtml(it.name)}</span>
+              <span class="gba-bag-sub">${hint}</span>
+            </div>
+            <span class="gba-bag-qty">×${qty}</span>
+          </button>`;
+      }).join('');
+
+      this.el.bagFoe.textContent = `FOE: ${formatBagSummary(this.enemyBag)}`;
+      this.el.bagList.querySelectorAll('.gba-bag-item').forEach((btn, i) => {
+        btn.addEventListener('mouseenter', () => {
+          if (this.screenState !== 'bag') return;
+          this.bagIdx = i;
+          this._syncBagCursor();
+        });
+        btn.addEventListener('click', () => {
+          this.bagIdx = i;
+          this._syncBagCursor();
+          this._selectBagItem(btn.dataset.item);
+        });
+      });
+      this._syncBagCursor();
+    }
+
+    _syncBagCursor() {
+      const it = BAG_ITEMS[this.bagIdx] || BAG_ITEMS[0];
+      this.el.bagList.querySelectorAll('.gba-bag-item').forEach((btn, i) => {
+        btn.classList.toggle('is-active', i === this.bagIdx);
+      });
+      if (it && this.el.bagDesc) {
+        this.el.bagDesc.textContent = it.desc;
+      }
+    }
+
+    _hasValidItemTarget(item) {
+      if (!item) return false;
+      if (item.revive) return this.playerTeam.some(f => f.fainted);
+      return this.playerTeam.some(f => !f.fainted && f.hp < f.maxHp);
+    }
+
+    _selectBagItem(itemId) {
+      const item = BAG_ITEM_MAP[itemId];
+      if (!item) return;
+      const qty = this.playerBag[itemId] || 0;
+      if (qty <= 0) {
+        this.sfx.cancel();
+        this.el.bagDesc.textContent = `All out of ${item.name}!`;
+        return;
+      }
+      if (!this._hasValidItemTarget(item)) {
+        this.sfx.cancel();
+        this.el.bagDesc.textContent = item.revive
+          ? 'No fainted Pokémon to revive!'
+          : 'Your party is already at full HP!';
+        return;
+      }
+      this.sfx.select();
+      this._showPartyScreenForItem(itemId);
+    }
+
+    _showPartyScreenForItem(itemId) {
+      const item = BAG_ITEM_MAP[itemId];
+      if (!item) return;
+      this.screenState = 'bag_target';
+      this.pendingItemId = itemId;
+      this.el.bagScreen.hidden = true;
+      this.el.partyScreen.hidden = false;
+      this.el.partyCancel.hidden = false;
+      this.el.partyTitle.textContent = `Use ${item.name} on who?`;
+
+      this.el.partyGrid.innerHTML = this.playerTeam.map((f, i) => {
+        const pct = Math.max(0, Math.min(100, (f.hp / Math.max(1, f.maxHp)) * 100));
+        const isActive = i === this.pIdx && !f.fainted;
+        const canUse = item.revive ? f.fainted : (!f.fainted && f.hp < f.maxHp);
+        const tag = item.revive
+          ? (f.fainted ? '<span class="gba-ps-tag is-revive">REVIVE</span>' : '<span class="gba-ps-tag">OK</span>')
+          : (f.fainted
+              ? '<span class="gba-ps-tag is-ko">FNT</span>'
+              : (f.hp < f.maxHp ? '<span class="gba-ps-tag is-heal">HEAL</span>' : '<span class="gba-ps-tag">FULL</span>'));
+        return `
+          <button class="gba-party-slot${i === 0 ? ' is-lead' : ''}${isActive ? ' is-active' : ''}${f.fainted ? ' is-fainted' : ''}${canUse ? ' is-item-valid' : ''}" type="button" data-p-slot="${i}"${canUse ? '' : ' disabled'}>
+            <img src="${miniIconUrl(f)}" alt="${escapeHtml(f.fullName)}" />
+            <div class="gba-ps-info">
+              <div class="gba-ps-top">
+                <strong>${escapeHtml(f.fullName)}</strong>
+                <span>Lv50</span>
+              </div>
+              <div class="gba-ps-bar"><div style="width:${pct}%; background:${hpColor(pct)}"></div></div>
+              <div class="gba-ps-bottom">
+                <span>${f.types.map(t => t.toUpperCase()).join('/')}</span>
+                <span>${f.fainted ? 'FNT' : `${f.hp}/${f.maxHp}`}</span>
+              </div>
+            </div>
+            ${tag}
+          </button>`;
+      }).join('');
+
+      this.el.partyGrid.querySelectorAll('[data-p-slot]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.pSlot);
+          const target = this.playerTeam[idx];
+          if (!target) return;
+          const canUse = item.revive ? target.fainted : (!target.fainted && target.hp < target.maxHp);
+          if (!canUse) return;
+          this.sfx.select();
+          this.el.partyScreen.hidden = true;
+          this._usePlayerItem(itemId, idx);
+        });
+      });
+    }
+
+    _usePlayerItem(itemId, targetIdx) {
+      const item = BAG_ITEM_MAP[itemId];
+      const target = this.playerTeam[targetIdx];
+      if (!item || !target || (this.playerBag[itemId] || 0) <= 0) {
+        this._showMenu();
+        return;
+      }
+      this.screenState = 'animating';
+      this.pendingItemId = null;
+      this.playerBag[itemId] = Math.max(0, (this.playerBag[itemId] || 0) - 1);
+
+      this._enqueue(async () => {
+        await this._say(`${this.playerName.toUpperCase()} used\n${item.name}!`, 460);
+        if (item.revive) {
+          target.fainted = false;
+          target.hp = Math.max(1, Math.floor(target.maxHp / 2));
+          this.sfx.heal();
+          this._syncHuds();
+          await this._say(`${target.fullName} was revived\nwith ${target.hp} HP!`, 760);
+        } else {
+          const gained = Math.min(item.heal, target.maxHp - target.hp);
+          target.hp = Math.min(target.maxHp, target.hp + gained);
+          if (targetIdx === this.pIdx) {
+            await Promise.all([
+              this._playHealAnim('player', false),
+              this._animateHpDrain('player', target.hp)
+            ]);
+          } else {
+            this.sfx.heal();
+            await this._wait(320);
+          }
+          await this._say(`${target.fullName}’s HP was\nrestored by ${gained}!`, 720);
+        }
+
+        // Using an item ends the player's turn: opponent takes their turn now!
+        const pf = this.playerTeam[this.pIdx];
+        const ef = this.enemyTeam[this.eIdx];
+        const eItem = this._maybeEnemyUseItem();
+        if (eItem) {
+          await this._executeEnemyItem(eItem);
+          this._showMenu();
+          return;
+        }
+        const eMove = chooseEnemyMove(ef, pf);
+        const pFainted = await this._executeAttack('enemy', ef, pf, eMove);
+        if (pFainted) { await this._handlePlayerFaint(); return; }
+        this._showMenu();
+      });
+    }
+
+    _maybeEnemyUseItem() {
+      const ef = this.enemyTeam[this.eIdx];
+      if (!ef || ef.fainted) return null;
+
+      // 1. Revive check (only available in last 10 stages of Adventure Mode)
+      if ((this.enemyBag.revive || 0) > 0) {
+        const faintedIdx = [];
+        this.enemyTeam.forEach((f, i) => { if (f.fainted) faintedIdx.push(i); });
+        if (faintedIdx.length > 0 && ef.hp > ef.maxHp * 0.25) {
+          const aliveCount = this.enemyTeam.filter(f => !f.fainted).length;
+          const chance = aliveCount === 1 ? 0.9 : 0.65;
+          if (Math.random() < chance) {
+            faintedIdx.sort((a, b) => {
+              const sa = this.enemyTeam[a].p.s.reduce((x, y) => x + y, 0);
+              const sb = this.enemyTeam[b].p.s.reduce((x, y) => x + y, 0);
+              return sb - sa;
+            });
+            return { itemId: 'revive', targetIdx: faintedIdx[0] };
+          }
+        }
+      }
+
+      // 2. Potion check when active enemy drops below 45% HP
+      const ratio = ef.hp / Math.max(1, ef.maxHp);
+      const missing = ef.maxHp - ef.hp;
+      if (ratio < 0.45 && missing >= 15) {
+        let pick = null;
+        if (this.enemyBag.hyper > 0 && missing >= 100) pick = 'hyper';
+        else if (this.enemyBag.super > 0 && missing >= 40) pick = 'super';
+        else if (this.enemyBag.potion > 0 && missing >= 15) pick = 'potion';
+        else if (this.enemyBag.super > 0 && missing >= 25) pick = 'super';
+        else if (this.enemyBag.hyper > 0 && missing >= 60) pick = 'hyper';
+        if (pick && Math.random() < 0.62) {
+          return { itemId: pick, targetIdx: this.eIdx };
+        }
+      }
+      return null;
+    }
+
+    async _executeEnemyItem(decision) {
+      const item = BAG_ITEM_MAP[decision.itemId];
+      const target = this.enemyTeam[decision.targetIdx];
+      if (!item || !target || (this.enemyBag[decision.itemId] || 0) <= 0) return;
+      this.enemyBag[decision.itemId] = Math.max(0, (this.enemyBag[decision.itemId] || 0) - 1);
+
+      await this._say(`Foe ${this.enemyName.toUpperCase()} used\n${item.name}!`, 480);
+      if (item.revive) {
+        target.fainted = false;
+        target.hp = Math.max(1, Math.floor(target.maxHp / 2));
+        await this._playHealAnim('enemy', true);
+        this._syncHuds();
+        await this._say(`Foe ${target.fullName} was\nrevived to half HP!`, 780);
+      } else {
+        const gained = Math.min(item.heal, target.maxHp - target.hp);
+        target.hp = Math.min(target.maxHp, target.hp + gained);
+        await Promise.all([
+          this._playHealAnim('enemy', false),
+          this._animateHpDrain('enemy', target.hp)
+        ]);
+        await this._say(`Foe ${target.fullName}’s HP\nwas restored!`, 720);
       }
     }
 
@@ -1083,6 +1421,7 @@
       this.moveIdx = Math.min(this.moveIdx, pf.moves.length - 1);
       this.el.msgBox.hidden = true;
       this.el.cmdBox.hidden = true;
+      this.el.bagScreen.hidden = true;
       this.el.partyScreen.hidden = true;
       this.el.movesWrap.hidden = false;
       this.el.movesGrid.innerHTML = pf.moves.map((m, i) => {
@@ -1141,6 +1480,8 @@
 
     _showPartyScreen(forced = false) {
       this.screenState = forced ? 'forced_switch' : 'party';
+      this.pendingItemId = null;
+      this.el.bagScreen.hidden = true;
       this.el.partyScreen.hidden = false;
       this.el.partyTitle.textContent = forced ? 'Send out next POKéMON!' : 'Choose a POKéMON';
       this.el.partyCancel.hidden = forced;
@@ -1190,6 +1531,16 @@
       this.el.cmdBox.hidden = true;
 
       this._enqueue(async () => {
+        // In classic GBA Pokémon, trainer items have top priority and end the opponent's turn
+        const eItem = this._maybeEnemyUseItem();
+        if (eItem) {
+          await this._executeEnemyItem(eItem);
+          const eFainted = await this._executeAttack('player', pf, ef, pMove);
+          if (eFainted) { await this._handleEnemyFaint(); return; }
+          this._showMenu();
+          return;
+        }
+
         const eMove = chooseEnemyMove(ef, pf);
         const pPrio = pMove.prio || 0;
         const ePrio = eMove.prio || 0;
@@ -1228,7 +1579,13 @@
         await this._sendOutAnim('player');
         this._syncHuds();
         if (!forced) {
-          // Opponent gets a free turn on switch-in (classic Pokémon!)
+          // Opponent gets a free turn on switch-in (attack or item!)
+          const eItem = this._maybeEnemyUseItem();
+          if (eItem) {
+            await this._executeEnemyItem(eItem);
+            this._showMenu();
+            return;
+          }
           const ef = this.enemyTeam[this.eIdx];
           const eMove = chooseEnemyMove(ef, next);
           const pFainted = await this._executeAttack('enemy', ef, next, eMove);
@@ -1338,6 +1695,7 @@
       this.el.msgBox.hidden = false;
       this.el.cmdBox.hidden = true;
       this.el.movesWrap.hidden = true;
+      this.el.bagScreen.hidden = true;
       this.el.partyScreen.hidden = true;
       this.el.msgText.textContent = won
         ? `Player defeated ${this.enemyName.toUpperCase()}!`
@@ -1388,6 +1746,12 @@
             ctx.fillStyle = 'rgba(255, 248, 180, 0.28)';
             ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
           }
+        } else if (this.activeAnim.style === 'heal') {
+          ctx.fillStyle = `rgba(112, 248, 136, ${Math.sin(p * Math.PI) * 0.22})`;
+          ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+        } else if (this.activeAnim.style === 'revive') {
+          ctx.fillStyle = `rgba(255, 224, 96, ${Math.sin(p * Math.PI) * 0.28})`;
+          ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
         }
       }
 
@@ -1471,6 +1835,25 @@
 
     _renderMoveVfx(ctx, anim, now) {
       const p = Math.min(1, (now - anim.t0) / anim.dur);
+      if (anim.style === 'heal' || anim.style === 'revive') {
+        const isRev = anim.style === 'revive';
+        const tx = anim.targetSide === 'player' ? 64 : 174;
+        const ty = anim.targetSide === 'player' ? 88 : 50;
+        const primary = isRev ? '#FFE058' : '#70F888';
+        const secondary = isRev ? '#FFF8D0' : '#FFFFFF';
+        for (let i = 0; i < 8; i++) {
+          const ang = (i / 8) * Math.PI * 2 + p * 2.2;
+          const r = 10 + Math.round(Math.sin(p * Math.PI) * 18);
+          const sx = Math.round(tx + Math.cos(ang) * r);
+          const sy = Math.round(ty + Math.sin(ang) * (r * 0.55) - p * 22 + (i % 3) * 4);
+          ctx.fillStyle = i % 2 === 0 ? primary : secondary;
+          ctx.fillRect(sx - 1, sy - 4, 2, 8);
+          ctx.fillRect(sx - 4, sy - 1, 8, 2);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(sx - 1, sy - 1, 2, 2);
+        }
+        return;
+      }
       const fromX = anim.attackerSide === 'player' ? 68 : 170;
       const fromY = anim.attackerSide === 'player' ? 88 : 50;
       const toX = anim.attackerSide === 'player' ? 172 : 64;
@@ -1576,6 +1959,9 @@
   window.DEX_GBA_BATTLE = {
     GBABattleView,
     buildMoveset,
-    GBA_TYPE_BG
+    GBA_TYPE_BG,
+    BAG_ITEMS,
+    DEFAULT_PLAYER_BAG,
+    DEFAULT_ENEMY_BAG
   };
 })();

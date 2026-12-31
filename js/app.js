@@ -816,8 +816,6 @@
           ${buildEvolutionTreeHtml(p)}
         </div>
 
-        ${window.REGION_MAPS ? window.REGION_MAPS.renderRegionMapHtml(p, BY_ID) : ''}
-
         ${buildSpecialFormsHtml(p)}
 
         <div class="detail-block">
@@ -890,9 +888,6 @@
       node.addEventListener('click', () => openModal(Number(node.dataset.evoId)));
     });
 
-    if (window.REGION_MAPS) {
-      window.REGION_MAPS.bindRegionMapInteractions(scroll, (evoId) => openModal(evoId));
-    }
     loadLatestTcgCards(p.id, p.n);
     loadLiveMoves(p.id);
   }

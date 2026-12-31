@@ -897,6 +897,13 @@
       bindStageEvents(stage, draft);
     }
 
+    function getEnemyBagForStage(stageNum) {
+      if (stageNum <= 20) return { potion: 0, super: 0, hyper: 0, revive: 0 };
+      if (stageNum <= 70) return { potion: 2, super: 1, hyper: 0, revive: 0 };
+      if (stageNum <= 90) return { potion: 2, super: 1, hyper: 1, revive: 0 };
+      return { potion: 2, super: 1, hyper: 1, revive: 1 };
+    }
+
     function launchInteractiveBattle(stage) {
       const prof = profileMgr.getProfile();
       const playerTeam = advMgr.buildPlayerTeam(prof.id, stage.stage);
@@ -920,6 +927,8 @@
         enemyProfile: { name: stage.trainerName },
         playerTeam,
         enemyTeam,
+        playerBag: { potion: 3, super: 2, hyper: 1, revive: 1 },
+        enemyBag: getEnemyBagForStage(stage.stage),
         hideEnemyBench: false,
         onRun: () => {
           destroyBattle();
